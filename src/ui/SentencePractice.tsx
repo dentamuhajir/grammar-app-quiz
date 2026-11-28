@@ -166,6 +166,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const [revealed, setRevealed] = useState(false);
   const [confetti, setConfetti] = useState(0);
   const celebratedQuestion = useRef<Question | null>(null);
+  const successAudio = useRef<HTMLAudioElement>(null);
+  const incorrectAudio = useRef<HTMLAudioElement>(null);
   const [praise, setPraise] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -220,11 +222,27 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
       return;
     }
     setResult(r);
-    if (!r.correct) setHasIncorrectAttempt(true);
+    if (!r.correct) {
+      setHasIncorrectAttempt(true);
+      successAudio.current?.pause();
+      const audio = incorrectAudio.current;
+      if (audio) {
+        audio.currentTime = 0;
+        // Audio may be blocked by the browser; keep answer feedback working.
+        void audio.play().catch(() => {});
+      }
+    }
     if (r.correct && celebratedQuestion.current !== question) {
       celebratedQuestion.current = question;
       setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
       setConfetti((c) => c + 1);
+      incorrectAudio.current?.pause();
+      const audio = successAudio.current;
+      if (audio) {
+        audio.currentTime = 0;
+        // Audio may be blocked by the browser; keep answer feedback working.
+        void audio.play().catch(() => {});
+      }
     }
   }, [input, next, practiceMode, question, solved]);
 
@@ -255,6 +273,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
 
   return (
     <>
+      <audio ref={successAudio} src={new URL("../assets/sentence-success.mp3", import.meta.url).href} preload="auto" />
+      <audio ref={incorrectAudio} src={new URL("../assets/sentence-incorrect.mp3", import.meta.url).href} preload="auto" />
       <Confetti fire={confetti} />
       {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>← Kembali ke Grammar Topics</button>}
 
