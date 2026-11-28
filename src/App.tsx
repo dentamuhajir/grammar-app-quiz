@@ -13,6 +13,7 @@ import { SkillWriting, type WritingSession } from "./ui/SkillWriting";
 import { TensesExplorer } from "./ui/TensesExplorer";
 import type { Question } from "./grammar/types";
 import { ThemePicker } from "./ui/ThemePicker";
+import { BackgroundMusic } from "./ui/BackgroundMusic";
 import { BEGINNER_FILTER, type MultiQuizFilter } from "./grammar/generator";
 
 const DYNAMIC_LESSONS: Record<string, Partial<MultiQuizFilter>> = {
@@ -309,7 +310,10 @@ export default function App() {
             Dr<span className="brand-i">i</span>ll
           </span>
         </h1>
-        <ThemePicker />
+        <div className="header-controls">
+          <BackgroundMusic />
+          <ThemePicker />
+        </div>
       </header>
 
       {isCorePractice && !writing && <WritingReviewLink key={practice} from={practice} onOpen={openWriting} />}

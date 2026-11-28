@@ -246,7 +246,7 @@ textarea::placeholder {
 .page {
   max-width: 560px;
   margin: 0 auto;
-  padding: 1.35rem 1.15rem 6.8rem;
+  padding: 1.35rem 1.15rem calc(6.8rem + env(safe-area-inset-bottom, 0px));
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -257,14 +257,15 @@ textarea::placeholder {
 .header {
   position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
   align-items: center;
   text-align: center;
   padding: 0.15rem 0 0.1rem;
 }
 
 .brand {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   margin: 0;
   font-family: "Baloo 2", "Fredoka", "Plus Jakarta Sans", ui-sans-serif,
@@ -276,15 +277,20 @@ textarea::placeholder {
   color: var(--ink-navy);
 }
 
+.header-controls {
+  display: flex;
+  align-items: center;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
 .theme-picker {
   position: relative;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
 }
 
 .theme-toggle {
@@ -1247,6 +1253,122 @@ button:focus-visible {
   margin-top: 0.45rem;
 }
 
+/* ---- Optional background music ---- */
+.background-music {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.background-music-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.background-music-icon::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.background-music-icon.is-playing {
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+}
+
+.background-music-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.background-music-toggle {
+  gap: 0.45rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.background-music-toggle[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+}
+
+.background-music-toggle:hover,
+.background-music-icon:hover {
+  background: var(--surface-hover);
+}
+
+.background-music-volume {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 0.65rem);
+  right: 0;
+  width: min(240px, calc(100vw - 2rem));
+  padding: 0.9rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--shadow);
+  display: grid;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.background-music-volume > strong {
+  font-size: 0.85rem;
+}
+
+.background-music-volume label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.background-music-volume input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.background-music-volume input:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.background-music-volume small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.background-music-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: 0.8rem;
+}
+
 /* ---- Fixed Bottom Navigation Bar ---- */
 .bottom-nav {
   position: fixed;
@@ -2014,7 +2136,7 @@ button:focus-visible {
 /* ---- responsive (mobile) ---- */
 @media (max-width: 640px) {
   .page {
-    padding: 1.1rem 1rem 6.4rem;
+    padding: 1.1rem 1rem calc(6.4rem + env(safe-area-inset-bottom, 0px));
     gap: 0.95rem;
   }
 
