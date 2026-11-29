@@ -12,7 +12,7 @@ import {
   type BasicsTopic,
 } from "../grammar/basics/engine";
 import { BottomSheet } from "./BottomSheet";
-import { SuccessBadge } from "./FeedbackIcons";
+import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
 import { SwipeGuide } from "./SwipeGuide";
@@ -151,8 +151,8 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
                   aria-invalid={status === "incorrect"}
                 />
                 {!finished && <div className="qa-composer-tools">
-                  <button className="btn btn-primary qa-send" type="submit">
-                    Periksa jawaban <span aria-hidden="true">↗</span>
+                  <button className="btn btn-primary qa-send" type="submit" title="Periksa jawaban">
+                    <CheckIcon /><span lang="en">Check</span>
                   </button>
                 </div>}
               </div>

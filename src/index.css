@@ -317,49 +317,9 @@ textarea::placeholder {
   inset: -6px;
 }
 
-.theme-options {
-  position: absolute;
-  z-index: 100;
-  top: calc(100% + 0.65rem);
-  right: 0;
-  width: min(230px, calc(100vw - 32px));
-  display: grid;
-  gap: 0.3rem;
-  padding: 0.5rem;
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 5px 0 var(--shadow);
-}
-
-.theme-options button {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.theme-options button[aria-pressed="true"] {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-}
-
-.theme-toggle:focus-visible,
-.theme-options button:focus-visible {
+.theme-toggle:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
-}
-
-.theme-selected {
-  margin-left: auto;
 }
 
 :root[data-theme="dark"] .sheet-form select {
@@ -1967,6 +1927,7 @@ button:focus-visible {
 .qa-composer-tools .voice-mic-btn, .qa-composer-tools .voice-aux-btn { min-height: 38px; box-shadow: none; border: 1px solid var(--line); }
 .qa-composer-tools .voice-mic-btn:not(.listening) { background: var(--paper); }
 .qa-composer-tools .qa-send { flex: 0 1 auto; display: inline-flex; align-items: center; gap: .55rem; margin: 0 0 3px auto; padding: .55rem .85rem; min-height: 42px; border-radius: 10px; font-size: .9rem; box-shadow: 0 3px 0 var(--shadow); }
+.check-action-icon { flex-shrink: 0; }
 
 .sentence-answer-label {
   display: block;
@@ -3538,6 +3499,13 @@ button:focus-visible {
   background: var(--yellow-card);
 }
 
+.voice-mic-btn.voice-mic-icon-only {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+}
+
 .voice-mic-btn:disabled {
   opacity: 0.55;
   cursor: default;
@@ -3560,7 +3528,9 @@ button:focus-visible {
 }
 
 .voice-mic-dot {
-  font-size: 0.88rem;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1.1rem;
   line-height: 1;
 }
 
@@ -4286,11 +4256,11 @@ button:focus-visible {
   --muted: #525663;
   --line: #d8d0c0;
   --line-strong: #141414;
-  --brand: #3739d8;
-  --brand-lip: #2325a8;
-  --brand-accent: #6c3ce9;
+  --brand: var(--accent-brand, #3739d8);
+  --brand-lip: var(--accent-lip, #2325a8);
+  --brand-accent: var(--accent-brand, #6c3ce9);
   --brand-ink: #ffffff;
-  --brand-soft: #ede9fe;
+  --brand-soft: var(--accent-soft, #ede9fe);
   --yellow-card: #fde48c;
   --blue-btn: #35a7f4;
   --blue-btn-lip: #2176b8;
@@ -4307,7 +4277,7 @@ button:focus-visible {
   --radius-sm: 0.85rem;
   --border: #141414;
   --shadow: #141414;
-  --focus-ring: #3739d8;
+  --focus-ring: var(--accent-brand, #3739d8);
   --on-accent: #ffffff;
   --surface-glass: rgba(255, 255, 255, 0.75);
   --surface-glass-strong: rgba(255, 255, 255, 0.85);
@@ -4346,7 +4316,7 @@ button:focus-visible {
   --red-200: #fecaca;
   --green-150: #bbf7d0;
   --green-ink: #14532d;
-  --brand-hover: #4345e6;
+  --brand-hover: var(--accent-hover, #4345e6);
   --surface-raised: #f5efe0;
   --violet-100: #e6dffb;
   --violet-ink: #45337a;

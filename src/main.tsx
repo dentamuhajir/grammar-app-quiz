@@ -2,9 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
-import { applyTheme, loadTheme } from "./ui/theme";
+import "./appearance.css";
+import { applyAppearance, loadAppearance } from "./ui/theme";
 
-applyTheme(loadTheme());
+applyAppearance(loadAppearance());
 
 if (
   "serviceWorker" in navigator &&

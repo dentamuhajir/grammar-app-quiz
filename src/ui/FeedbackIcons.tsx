@@ -1,3 +1,13 @@
+export function CheckIcon() {
+  return <svg className="check-action-icon" width="22" height="22" viewBox="0 0 28 28" fill="none"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <circle cx="14" cy="16" r="10" fill="#141414" />
+    <circle cx="14" cy="13" r="10" fill="#fde48c" stroke="#141414" strokeWidth="2.2" />
+    <path d="M7 10A7.5 7.5 0 0 1 13 6" stroke="#fff7cc" strokeWidth="2" />
+    <path d="m9 13 3.2 3.2L19 9.5" stroke="var(--brand)" strokeWidth="3" />
+  </svg>;
+}
+
 export function SuccessBadge() {
   return <svg className="success-badge-icon success-trophy" width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true">
     <g stroke="#141414" strokeWidth="2.2" strokeLinejoin="round">

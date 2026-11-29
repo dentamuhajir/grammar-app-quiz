@@ -224,6 +224,11 @@ export function VoiceInputBar({
   if (!supported) return null;
 
   const hasText = value.trim().length > 0;
+  const micLabel = listening
+    ? "Berhenti merekam suara"
+    : hasText
+      ? "Sambung bicara (tanpa menghapus teks yang sudah ada)"
+      : "Jawab dengan suara (Bahasa Inggris)";
 
   return (
     <div className="voice-input-bar">
@@ -231,27 +236,22 @@ export function VoiceInputBar({
         <button
           type="button"
           disabled={disabled}
-          className={`voice-mic-btn ${listening ? "listening" : ""}`}
+          className={`voice-mic-btn${compact ? " voice-mic-icon-only" : ""}${listening ? " listening" : ""}`}
           onClick={toggleListening}
           aria-pressed={listening}
-          title={
-            listening
-              ? "Berhenti merekam suara"
-              : hasText
-                ? "Sambung bicara (tanpa menghapus teks yang sudah ada)"
-                : "Jawab dengan suara (Bahasa Inggris)"
-          }
+          aria-label={micLabel}
+          title={micLabel}
         >
           <span className="voice-mic-dot" aria-hidden="true">
             {listening ? "⏹" : "🎙️"}
           </span>
-          <span>
-            {compact ? (listening ? "Berhenti" : "Dikte") : listening
+          {!compact && <span>
+            {listening
               ? "Mendengarkan… (Klik untuk selesai)"
               : hasText
                 ? "Sambung Suara"
                 : "Jawab pakai Suara"}
-          </span>
+          </span>}
         </button>
 
         {multiline && hasText && !disabled && (

@@ -136,7 +136,7 @@ test("Topics navigation contains all topics once and has no writing route or rev
   assert.equal(BASICS_LABELS.relatives, "Relative Clauses");
   for (const topic of ["agreement", "passiveVoice", "wishes", "ellipsis", "gerunds", "articles"] as const) {
     const html = renderToStaticMarkup(createElement(BasicsSession, { filter: topic }));
-    assert.match(html, /Periksa jawaban/);
+    assert.match(html, /lang="en">Check<\/span>/);
     assert.match(html, /Jawaban Anda/);
     assert.doesNotMatch(html, /Pakai dalam kalimat|Tulis satu kalimat|Latihan ulang/);
   }

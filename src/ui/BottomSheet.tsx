@@ -4,6 +4,7 @@ interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
   closeButtonOnly?: boolean;
+  swipeToClose?: boolean;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
@@ -13,6 +14,7 @@ export function BottomSheet({
   open,
   onClose,
   closeButtonOnly = false,
+  swipeToClose = true,
   title,
   children,
   footer,
@@ -42,10 +44,10 @@ export function BottomSheet({
     >
       <div
         className="sheet-panel"
-        onTouchStart={closeButtonOnly ? undefined : (e) => {
+        onTouchStart={closeButtonOnly || !swipeToClose ? undefined : (e) => {
           startY.current = e.touches[0].clientY;
         }}
-        onTouchEnd={closeButtonOnly ? undefined : (e) => {
+        onTouchEnd={closeButtonOnly || !swipeToClose ? undefined : (e) => {
           if (startY.current === null) return;
           const deltaY = e.changedTouches[0].clientY - startY.current;
           startY.current = null;

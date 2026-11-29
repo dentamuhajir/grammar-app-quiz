@@ -1,0 +1,84 @@
+﻿/* Accent choices affect app controls; grammar and feedback colors retain their roles. */
+:root[data-accent="teal"] {
+  --accent-brand: #0f766e;
+  --accent-hover: #115e59;
+  --accent-lip: #134e4a;
+  --accent-soft: #d9efea;
+  --accent-soft-dark: #203e39;
+  --accent-highlight: #93ddd0;
+}
+:root[data-accent="rose"] {
+  --accent-brand: #b33460;
+  --accent-hover: #98264e;
+  --accent-lip: #7d2043;
+  --accent-soft: #fbe3eb;
+  --accent-soft-dark: #442b39;
+  --accent-highlight: #f5b2ca;
+}
+:root[data-accent="amber"] {
+  --accent-brand: #925408;
+  --accent-hover: #794507;
+  --accent-lip: #633906;
+  --accent-soft: #f9eacb;
+  --accent-soft-dark: #413620;
+  --accent-highlight: #f1ce83;
+}
+:root[data-accent]:not([data-accent="indigo"]) {
+  --brand: var(--accent-brand);
+  --brand-hover: var(--accent-hover);
+  --brand-lip: var(--accent-lip);
+  --brand-accent: var(--accent-brand);
+  --brand-soft: var(--accent-soft);
+  --focus-ring: var(--accent-brand);
+  --logo-violet-start: var(--brand-accent);
+  --logo-violet-mid: var(--brand-accent);
+  --logo-purple: var(--brand-accent);
+  --logo-violet-end: var(--brand-accent);
+}
+:root[data-theme="dark"][data-accent]:not([data-accent="indigo"]) {
+  --brand-accent: var(--accent-highlight);
+  --brand-soft: var(--accent-soft-dark);
+  --focus-ring: var(--accent-highlight);
+}
+:root[data-accent]:not([data-accent="indigo"]) .bottom-nav {
+  --nav-active: var(--brand-soft);
+  --nav-active-edge: var(--line);
+}
+:root[data-accent]:not([data-accent="indigo"]) .bottom-nav-item[aria-pressed="true"] { color: var(--brand-accent); }
+
+/* Reuse the practice settings sheet for the compact appearance controls. */
+.appearance-dialog { position: relative; z-index: 100; text-align: left; }
+.appearance-dialog .sheet-panel { max-width: 460px; }
+.appearance-dialog .sheet-body { overscroll-behavior-y: contain; }
+.appearance-settings { display: grid; gap: 1.35rem; }
+.appearance-group { padding: 0; margin: 0; border: 0; min-width: 0; }
+.appearance-group legend { padding: 0; margin-bottom: .65rem; font-weight: 800; font-size: .9rem; }
+.appearance-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.appearance-modes button {
+  display: flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 44px; padding: .6rem .35rem; border: 1.5px solid var(--line);
+  border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer;
+}
+.appearance-modes button[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand-accent); color: var(--brand-accent); font-weight: 800; }
+.appearance-accents { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+.appearance-accents button {
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  min-height: 68px; padding: .6rem .25rem; background: var(--surface); color: var(--ink);
+  border: 1.5px solid var(--line); border-radius: 12px; font: inherit; font-size: .75rem; cursor: pointer;
+}
+.appearance-accents button[aria-pressed="true"] { border-color: var(--brand-accent); background: var(--brand-soft); }
+.appearance-swatch { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--swatch); color: white; font-weight: 800; }
+[data-swatch="indigo"] { --swatch: #3739d8; }
+[data-swatch="teal"] { --swatch: #0f766e; }
+[data-swatch="rose"] { --swatch: #b33460; }
+[data-swatch="amber"] { --swatch: #925408; }
+.appearance-settings button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.appearance-settings button:hover { border-color: var(--brand-accent); }
+.appearance-save-note { margin: 0; padding-top: .85rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .78rem; line-height: 1.6; }
+@media (max-width: 380px) {
+  .appearance-dialog .sheet-body { padding-inline: .85rem; }
+}
+@media (forced-colors: active) {
+  .appearance-settings button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .appearance-swatch { border: 1px solid ButtonText; }
+}

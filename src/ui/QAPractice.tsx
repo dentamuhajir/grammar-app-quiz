@@ -12,7 +12,7 @@ import {
 } from "../grammar/qa/engine";
 import { QADialoguePractice } from "./QADialoguePractice";
 import { BottomSheet } from "./BottomSheet";
-import { SuccessBadge } from "./FeedbackIcons";
+import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { useSwipeCard } from "./useSwipeCard";
@@ -147,7 +147,7 @@ function QASession({ filter }: { filter: QAFilter }) {
                 setResult(null);
               }}
             />
-              <button type="submit" className="btn btn-primary qa-send">Periksa jawaban <span aria-hidden="true">↗</span></button>
+              <button type="submit" className="btn btn-primary qa-send" title="Periksa jawaban"><CheckIcon /><span lang="en">Check</span></button>
             </div>}
             </div>
           </div>

@@ -21,7 +21,7 @@ import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
 import { Confetti } from "../ui/Confetti";
 import { DiffView } from "../ui/DiffView";
-import { BookIcon, SuccessBadge, HintIcon } from "./FeedbackIcons";
+import { BookIcon, SuccessBadge, HintIcon, CheckIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
@@ -406,8 +406,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                   setPraise("");
                 }}
                 />
-                <button type="submit" className="btn btn-primary qa-send">
-                  Periksa jawaban <span aria-hidden="true">↗</span>
+                <button type="submit" className="btn btn-primary qa-send" title="Periksa jawaban">
+                  <CheckIcon /><span lang="en">Check</span>
                 </button>
               </div>}
             </form>
