@@ -2,6 +2,7 @@ import type { BasicsQuestion, BasicsTopicGuide } from "./engine";
 import { NOUN_CLAUSE_GUIDE_VISUALS } from "./clauseGuideVisuals";
 import { DETERMINER_GUIDE_VISUALS } from "./formsGuideVisuals";
 import { INVERSION_GUIDE_VISUALS, PARTICIPLE_GUIDE_VISUALS, REPORTED_GUIDE_VISUALS } from "./advancedClauseGuideVisuals";
+import { MANDATIVE_RULES } from "./topicExpansion";
 
 export const EXTENDED_QUESTIONS: BasicsQuestion[] = [
   { id: "ext-det-this", topic: "determiners", rule: "This / these", prompt: "___ books here are mine.", cue: "this / these", answer: "these", hint: "Books jamak dan berada di dekat pembicara.", explanation: "These digunakan untuk benda jamak yang dekat." },
@@ -52,6 +53,7 @@ export const EXTENDED_GUIDES: Record<"determiners" | "reportedSpeech" | "nounCla
     { visual: NOUN_CLAUSE_GUIDE_VISUALS.indirect, label: "Pertanyaan tidak langsung", detail: "Gunakan urutan subjek lalu verb di dalam klausa: I know where she lives, bukan I know where does she live. Apakah seluruh kalimat memakai tanda tanya bergantung pada klausa utamanya: I know where she lives. tetapi Do you know where she lives?" },
     { visual: NOUN_CLAUSE_GUIDE_VISUALS.whether, label: "Whether / if: apakah", detail: "Whether memperkenalkan pilihan atau pertanyaan yes/no tidak langsung: I don't know whether the shop is open or closed. If juga dapat digunakan pada kalimat seperti I don't know if the shop is open. Keduanya tidak selalu dapat saling menggantikan pada semua pola." },
     { visual: NOUN_CLAUSE_GUIDE_VISUALS.what, label: "What: hal yang …", detail: "What you mean berarti hal yang kamu maksud. Dalam I understand what you mean, seluruh klausa what you mean menjadi objek understand. What sudah memuat makna hal yang; berbeda dari relative clause yang menerangkan benda sebelumnya, seperti the words that you used." },
+    ...MANDATIVE_RULES,
   ], examples: ["That she passed is good news.", "I don't know whether he is home.", "I understand what you mean."] },
   participles: { summary: "Participle dan reduced relative clause dapat menerangkan kata benda dengan bentuk yang lebih ringkas.", rules: [
     { visual: PARTICIPLE_GUIDE_VISUALS.active, label: "Makna aktif", detail: "The woman standing near the door dapat diperluas menjadi the woman who is standing near the door." },

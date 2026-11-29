@@ -828,7 +828,7 @@ textarea::placeholder {
 }
 
 /* ---- answer input ---- */
-.answer-input input, .answer-input .writing-pair {
+.answer-input input {
   width: 100%;
   padding: 0.95rem 1.1rem;
   margin-bottom: 5px;
@@ -844,15 +844,13 @@ textarea::placeholder {
     background 0.15s ease;
 }
 
-.writing-pair { resize: vertical; line-height: 1.5; }
-
-.answer-input input::placeholder, .writing-pair::placeholder {
+.answer-input input::placeholder {
   color: var(--ink-soft);
   font-weight: 600;
   opacity: 0.9;
 }
 
-.answer-input input:focus-visible, .writing-pair:focus-visible {
+.answer-input input:focus-visible {
   outline: none;
   background: var(--surface);
   box-shadow: 0 6px 0 0 var(--brand);
@@ -2024,15 +2022,6 @@ button:focus-visible {
   color: var(--ink);
   font: inherit;
   font-size: 1.05rem;
-}
-
-.writing-hint p {
-  margin: 0;
-}
-
-.writing-hint {
-  display: grid;
-  gap: 0.65rem;
 }
 
 .sentence-start-hint {
@@ -4210,7 +4199,6 @@ button:focus-visible {
   .implicit-context-box,
   .qa-composer,
   .answer-input input,
-  .writing-pair,
   .story-textarea,
   .feedback,
   .inline-popup-link,
@@ -4377,7 +4365,6 @@ button:focus-visible {
 
 :root[data-theme="dark"] :is(
   .qa-composer,
-  .writing-pair,
   .feedback,
   .basics-prompt,
   .sentence-table-wrap,

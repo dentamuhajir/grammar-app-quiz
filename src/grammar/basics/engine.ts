@@ -1,9 +1,6 @@
 import { BASICS_LABELS } from "../labels";
-import { FOR_SINCE, FOR_SINCE_LESSONS, timeExplanation, timeHint } from "../forSince";
-import { INTERESTED_IN, INTEREST_LESSONS, activityHint, prepositionHint } from "../interestedIn";
-import { ARTICLE_WRITING, ARTICLE_LESSONS, knownHint, soundHint } from "../articleWriting";
-import type { WritingSkill } from "../writingPacks";
-import { TOPIC_WRITING_LESSONS } from "../topicWriting";
+import { ARTICLE_OVERRIDES, CURATED_QUESTIONS } from "./curated";
+import { EXPANSION_GUIDES, EXPANSION_QUESTIONS } from "./topicExpansion";
 import { EXTENDED_GUIDES, EXTENDED_QUESTIONS } from "./extended";
 import { STRUCTURE_GUIDES, STRUCTURE_QUESTIONS } from "./structures";
 import { GERUND_GUIDE_VISUALS, type GuideVisual } from "./guideVisuals";
@@ -14,11 +11,10 @@ import { COMPARATIVE_GUIDE_VISUALS, HABIT_GUIDE_VISUALS, PLURAL_GUIDE_VISUALS } 
 import { CAUSATIVE_GUIDE_VISUALS, COLLOCATION_GUIDE_VISUALS, PHRASAL_GUIDE_VISUALS } from "./expressionGuideVisuals";
 
 export type BasicsTopic = keyof typeof BASICS_LABELS;
-export type BasicsFilter = BasicsTopic | "all" | WritingSkill;
+export type BasicsFilter = BasicsTopic | "all";
 export const NO_WORD = "∅";
 
 export interface BasicsQuestion {
-  skillId?: WritingSkill;
   id: string;
   topic: BasicsTopic;
   rule: string;
@@ -67,10 +63,7 @@ export function buildQuestionPool(): BasicsQuestion[] {
   // 1. Articles (a / an / the / - )
   const articleHint = "Ketik a, an, the, atau - jika tidak memerlukan artikel. Perhatikan bunyi awal kata dan apakah benda sudah spesifik.";
   function addArticle(question: BasicsQuestion) {
-    const lesson = ARTICLE_LESSONS.find(item => item.id === question.id);
-    if (!lesson) return add(question);
-    return add({ ...question, skillId: ARTICLE_WRITING, cue: "a / an / the",
-      context: lesson.basicsContext ?? question.context, hint: lesson.group === "known" ? knownHint : soundHint });
+    return add({ ...question, ...ARTICLE_OVERRIDES[question.id] });
   }
   for (const name of ["Maya", "Rina"]) {
     for (const role of ROLES) {
@@ -304,26 +297,6 @@ export function buildQuestionPool(): BasicsQuestion[] {
       hint: `${item.hintDetail} Bedakan: used to + V1 (kebiasaan masa lalu yang sudah berhenti) vs be used to + V-ing (sekarang sudah terbiasa).`,
       answer: item.answer,
       explanation: item.explanation,
-    });
-  }
-
-  for (const lesson of FOR_SINCE_LESSONS) {
-    const expression = lesson.blank.split("___ ")[1].replace(/\.$/, "");
-    add({
-      id: lesson.id, skillId: FOR_SINCE, topic: "prepositions", rule: "Durasi dan titik awal",
-      cue: "for / since", prompt: lesson.blank, answer: lesson.preposition,
-      hint: timeHint(expression), explanation: timeExplanation(lesson.preposition, expression),
-    });
-  }
-
-  for (const lesson of INTEREST_LESSONS) {
-    const preposition = lesson.answer === "in";
-    add({ id: lesson.id, skillId: INTERESTED_IN, topic: preposition ? "prepositions" : "gerunds",
-      prompt: lesson.blank, rule: preposition ? "Kata depan setelah interested" : "Bentuk kata kerja setelah preposisi",
-      answer: lesson.answer, cue: lesson.cue, hint: preposition ? prepositionHint : activityHint,
-      explanation: preposition
-        ? "Gunakan in untuk menghubungkan interested dengan kegiatan yang menarik bagi subjek."
-        : `Setelah interested in, kegiatan dinyatakan dengan kata kerja berbentuk -ing. Di sini “${lesson.cue}” menjadi “${lesson.answer}”.`,
     });
   }
 
@@ -2098,16 +2071,8 @@ export function buildQuestionPool(): BasicsQuestion[] {
   EXTENDED_QUESTIONS.forEach(add);
   STRUCTURE_QUESTIONS.forEach(add);
 
-  for (const lesson of TOPIC_WRITING_LESSONS) {
-    add({
-      id: lesson.id, skillId: `writing_${lesson.topic}`, topic: lesson.topic,
-      rule: BASICS_LABELS[lesson.topic], prompt: lesson.prompt,
-      context: lesson.context, cue: lesson.cue,
-      answer: lesson.answer, acceptedAnswers: lesson.acceptedAnswers,
-      hint: lesson.hint ?? "Perhatikan kata di sekitar bagian kosong dan makna kalimatnya. Buka panduan topik jika perlu.",
-      explanation: lesson.explanation,
-    });
-  }
+  CURATED_QUESTIONS.forEach(add);
+  EXPANSION_QUESTIONS.forEach(add);
   return pool;
 }
 
@@ -2115,7 +2080,7 @@ export const BASICS_POOL = buildQuestionPool();
 
 /** Shuffle a complete cycle, without repeating its last item at the next boundary. */
 export function createDeck(filter: BasicsFilter, previousId?: string): BasicsQuestion[] {
-  const deck = BASICS_POOL.filter((q) => filter === "all" || q.topic === filter || q.skillId === filter);
+  const deck = BASICS_POOL.filter((q) => filter === "all" || q.topic === filter);
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -2125,13 +2090,15 @@ export function createDeck(filter: BasicsFilter, previousId?: string): BasicsQue
 }
 
 export function checkBasicsAnswer(q: BasicsQuestion, input: string): "empty" | "correct" | "incorrect" {
-  const normalized = input.trim().toLowerCase().replace(/\s+/g, " ");
+  const clean = (value: string) => value.trim().toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ");
+  const normalized = clean(input);
   if (!normalized) return "empty";
   if (q.answer === NO_WORD && (normalized === "-" || normalized === "none" || normalized === NO_WORD)) {
     return "correct";
   }
   const accepted = q.acceptedAnswers ?? [q.answer];
-  return accepted.some((ans) => ans.toLowerCase() === normalized) ? "correct" : "incorrect";
+  return accepted.some((ans) => clean(ans) === normalized) ? "correct" : "incorrect";
 }
 
 export function completedSentence(q: BasicsQuestion): string {
@@ -2141,7 +2108,7 @@ export function completedSentence(q: BasicsQuestion): string {
 
 export function mistakeHint(q: BasicsQuestion, input: string): string {
   if (q.id.startsWith("foundation-") || q.id.startsWith("ext-")) return q.hint;
-  if (q.skillId === `writing_${q.topic}`) return q.explanation;
+  if (q.id.startsWith("write-") || q.id.startsWith("question-formation-") || q.id.startsWith("topic-")) return q.hint;
   const word = input.trim().toLowerCase().replace(/\s+/g, " ");
   if (q.topic === "articles") {
     if (word === "the") return "The menunjuk sesuatu yang sudah spesifik/dapat diidentifikasi. Periksa apakah konteks ini menyebut sesuatu secara umum.";
@@ -2288,6 +2255,7 @@ export interface BasicsTopicGuide {
 
 export const BASICS_TOPIC_GUIDES: Record<BasicsTopic, BasicsTopicGuide> = {
   ...EXTENDED_GUIDES,
+  ...EXPANSION_GUIDES,
   ...STRUCTURE_GUIDES,
   articles: {
     summary: "Articles (a, an, the, atau tanpa artikel) menentukan apakah suatu kata benda bersifat umum (belum spesifik) atau sudah spesifik/diketahui bersama.",

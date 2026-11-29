@@ -7,8 +7,6 @@ import { VERBS } from "../src/grammar/data/verbs";
 import { INDEFINITE_PERSONS, SUBJECTS } from "../src/grammar/data/subjects";
 import { COMPLEMENTS } from "../src/grammar/data/complements";
 import { TIME_SIGNALS } from "../src/grammar/data/timeSignals";
-import { WRITING_PACKS } from "../src/grammar/writingPacks";
-import { TOPIC_WRITING_LESSONS } from "../src/grammar/topicWriting";
 import { changeExplorerQuestion, EXPLORER_VERBS, EXPLORER_COMPLEMENTS, explorerRestriction, initialExplorerQuestion } from "../src/grammar/explorer";
 import { sentenceReading } from "../src/grammar/sentenceReadings";
 import { DEFAULT_FILTER, DEFAULT_MULTI_FILTER, createQuestionCycle, quizCombinations, generateQuestion, generateStativeTrap, subjectFitsForm, type MultiQuizFilter } from "../src/grammar/generator";
@@ -1523,14 +1521,12 @@ test("generator exposes new subjects and uses suitable device actions across eve
   }
 });
 
-test("offline reading guide covers sentence vocabulary, inflections, time expressions and guided packs", () => {
+test("offline reading guide covers sentence vocabulary, inflections and time expressions", () => {
   const corpus = [
     ...VERBS.flatMap(v => [v.base, v.past, v.participle, v.thirdSingular, v.ing, v.object]),
     ...SUBJECTS.flatMap(s => [s.text, s.objectForm ?? ""]),
     ...COMPLEMENTS.flatMap(c => [c.text, c.plural ?? ""]),
     ...Object.values(TIME_SIGNALS).flatMap(groups => [...groups.action, ...groups.role, ...groups.state].map(s => s.text)),
-    ...WRITING_PACKS.flatMap(p => p.lessons.map(q => q.reference)),
-    ...TOPIC_WRITING_LESSONS.flatMap(lesson => lesson.variants),
   ];
   for (const text of corpus.filter(Boolean)) assert.ok(sentenceReading(text), text);
 });

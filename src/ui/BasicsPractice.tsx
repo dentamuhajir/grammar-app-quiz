@@ -15,22 +15,18 @@ import { BottomSheet } from "./BottomSheet";
 import { SuccessBadge } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
-import { WRITING_PACKS } from "../grammar/writingPacks";
-import { useWritingAttempt } from "./useWritingAttempt";
 import { SwipeGuide } from "./SwipeGuide";
 import { TopicGuide } from "./TopicGuide";
 
-type WritingLink = { onWrite: (lessonId: string) => void };
-
-const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
+export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
-  { label: "Kata kerja & bentuknya", topics: ["gerunds", "modals", "habits", "causatives"] },
+  { label: "Kata kerja & bentuknya", topics: ["agreement", "gerunds", "modals", "passiveVoice", "habits", "causatives"] },
   { label: "Kata sifat, keterangan & preposisi", topics: ["adjectives", "comparatives", "prepositions"] },
-  { label: "Kalimat & klausa", topics: ["sentenceStructure", "thereIt", "questions", "relatives", "conjunctions", "conditionals", "reportedSpeech", "nounClauses", "participles", "inversion"] },
-  { label: "Ungkapan", topics: ["collocations", "phrasalVerbs"] },
+  { label: "Kalimat & klausa", topics: ["sentenceStructure", "thereIt", "questions", "relatives", "conjunctions", "conditionals", "wishes", "reportedSpeech", "nounClauses", "participles", "inversion"] },
+  { label: "Ungkapan", topics: ["collocations", "phrasalVerbs", "ellipsis"] },
 ];
 
-function BasicsSession({ filter, onWrite }: { filter: BasicsFilter } & WritingLink) {
+export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   const [deck, setDeck] = useState<BasicsQuestion[]>(() => createDeck(filter));
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
@@ -43,29 +39,22 @@ function BasicsSession({ filter, onWrite }: { filter: BasicsFilter } & WritingLi
   const question = deck[index];
   const topicGuide = BASICS_TOPIC_GUIDES[question.topic];
   const finished = status === "correct" || status === "revealed";
-  const attempt = useWritingAttempt();
 
   function record(outcome: "correct" | "incorrect" | "revealed") {
-    if (question.skillId) {
-      attempt.record({ lessonId: question.id, activity: "basics" }, outcome);
-    }
     setStatus(outcome);
     if (outcome === "incorrect") setHasIncorrectAttempt(true);
   }
 
   function openHint() {
     if (!hasIncorrectAttempt && !finished) return;
-    attempt.hint();
     setHintOpen(true);
   }
 
   function openMaterial() {
-    attempt.hint();
     setTopicGuideOpen(true);
   }
 
   function next() {
-    attempt.reset();
     if (index + 1 < deck.length) setIndex(index + 1);
     else {
       setDeck(createDeck(filter, question.id));
@@ -177,8 +166,8 @@ function BasicsSession({ filter, onWrite }: { filter: BasicsFilter } & WritingLi
               {status === "incorrect" && (
                 <div className="feedback feedback-bad basics-feedback">
                   <strong>Belum tepat — coba lagi.</strong>
-                  <p className="hint">{question.skillId ? question.hint : mistakeHint(question, input)}</p>
-                  {!question.skillId && <p className="basics-explanation">{question.explanation}</p>}
+                  <p className="hint">{mistakeHint(question, input)}</p>
+                  <p className="basics-explanation">{question.explanation}</p>
                 </div>
               )}
               {finished && (
@@ -200,8 +189,6 @@ function BasicsSession({ filter, onWrite }: { filter: BasicsFilter } & WritingLi
                     <span>Tanpa kata tambahan (ketik -).</span>
                   )}
                   <p className="basics-explanation">{question.explanation}</p>
-                  {question.skillId && <button type="button" className="btn btn-primary"
-                    onClick={() => onWrite(question.id)}>Pakai dalam kalimat</button>}
                 </div>
               )}
             </div>
@@ -251,13 +238,12 @@ function BasicsSession({ filter, onWrite }: { filter: BasicsFilter } & WritingLi
   );
 }
 
-export function BasicsPractice({ onWrite }: WritingLink) {
+export function BasicsPractice() {
   const [filter, setFilter] = useState<BasicsFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const summary =
-    filter === "all" ? "Campuran · semua topik" : filter in BASICS_LABELS
-      ? BASICS_LABELS[filter as BasicsTopic] : WRITING_PACKS.find(pack => pack.skill === filter)?.label;
+    filter === "all" ? "Campuran · semua topik" : BASICS_LABELS[filter];
 
   return (
     <>
@@ -272,7 +258,7 @@ export function BasicsPractice({ onWrite }: WritingLink) {
         </span>
         <span className="filter-pill-action">⚙ Pilih Topik</span>
       </button>
-      <BasicsSession key={filter} filter={filter} onWrite={onWrite} />
+      <BasicsSession key={filter} filter={filter} />
 
       <BottomSheet
         open={filtersOpen}

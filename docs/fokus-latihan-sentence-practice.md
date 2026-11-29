@@ -1,18 +1,20 @@
 # Fokus latihan dari Grammar Basics untuk Sentence Practice
 
-Catatan desain untuk mode Susun. Grammar Basics memiliki 16 topik. Semuanya bisa dipraktikkan dalam kalimat utuh. Pemilihan fokus di layar sebaiknya mengikuti keputusan yang perlu dibuat pelajar. Satu soal bisa mengandung beberapa unsur grammar sekaligus.
+Catatan awal desain untuk mode Susun. Pemetaan di bawah menggunakan 16 topik awal; daftar topik terkini ada di `labels.ts`. Pemilihan fokus di layar sebaiknya mengikuti keputusan yang perlu dibuat pelajar. Satu soal bisa mengandung beberapa unsur grammar sekaligus.
 
 ## Peran masing-masing latihan
 
-Grammar Basics menyediakan aturan, contoh dan soal isian. Sejumlah soal juga sudah terhubung ke latihan menulis berdasarkan situasi dengan variasi jawaban yang diterima. Sentence Practice menghasilkan soal dari kombinasi tense, jenis dan bentuk kalimat. Fokus khusus yang tersedia saat ini adalah relative clause dengan sisipan berkoma tentang orang atau benda.
+Grammar Topics menyediakan panduan, contoh dan soal isian. Alur menulis terpandu, tombol “Pakai dalam kalimat”, dan antrean ulasan menulis telah dihapus; soal isian asalnya dipertahankan di `basics/curated.ts`. Sentence Practice tetap menjadi tempat latihan kalimat lengkap.
 
-Usulan label di mode Susun adalah **Fokus latihan**, dengan pilihan awal **Latihan umum** dan **Relative clause**. Tambahkan pilihan saat sudah ada latihan dengan target yang jelas. Label *simple sentence* atau *complex sentence* bisa muncul dalam analisis jawaban jika membantu menjelaskan hubungan antarklausa.
+Topics kini juga mencakup Subject–Verb Agreement, Passive Voice (termasuk reporting passive), Wishes & Unreal Past, serta Ellipsis & Substitution. Noun Clauses diperluas dengan mandative subjunctive. Materi dan 84 soal tambahan berada di `basics/topicExpansion.ts`; penambahan ini khusus Topics.
+
+Usulan awal label di mode Susun adalah **Fokus latihan**, dengan pilihan **Latihan umum** dan **Relative clause**. Tambahkan pilihan saat sudah ada latihan dengan target yang jelas. Label *simple sentence* atau *complex sentence* bisa muncul dalam analisis jawaban jika membantu menjelaskan hubungan antarklausa.
 
 ## Pemetaan 16 topik
 
 | Topik Grammar Basics | Apa yang bisa dilatih dalam Susun | Pertimbangan untuk soal dan pemeriksaan |
 |---|---|---|
-| Articles | Memperkenalkan satu benda, lalu merujuk kembali dengan *the*. | Berikan konteks sebelumnya untuk membedakan *a book* dan *the book*. Paket menulis artikel sudah memakai dua kalimat. |
+| Articles | Memperkenalkan satu benda, lalu merujuk kembali dengan *the*. | Berikan konteks sebelumnya untuk membedakan *a book* dan *the book*. Konteks soal isian tetap dipertahankan. |
 | Prepositions | Memilih *at*, *on*, *in* atau tanpa preposisi untuk waktu. Lokasi dan durasi bisa menyusul. | Hari, jam dan bulan bisa dijadikan bahan soal. Untuk lokasi, tunjukkan hubungan ruang. *The keys* dan *the box* saja memungkinkan beberapa jawaban. |
 | Question Formation | Memilih urutan subjek dan kata bantu saat bertanya. | Gunakan filter pertanyaan yes/no dan WH yang sudah ada. Pertanyaan subjek dan pertanyaan tidak langsung layak menjadi perluasan tersendiri. |
 | Singular & Plural | Mengubah *child* menjadi *children* dan menyesuaikan verb dengan jumlah subjek. | Beri jumlah dan kata benda dasar. Kalau chip sudah berbunyi *two children*, yang dilatih tinggal kesesuaian verb atau urutan kata. |
@@ -21,7 +23,7 @@ Usulan label di mode Susun adalah **Fokus latihan**, dengan pilihan awal **Latih
 | Comparatives & Superlatives | Membandingkan dua benda atau memilih satu dari suatu kelompok. | Dua ukuran atau harga membuat arah perbandingan jelas. Beri target benda jika urutan perbandingan dinilai. |
 | Adjectives & Adverbs | Membentuk *She drives carefully* dan *She is careful* dari *careful*. | Fungsi kata dalam kalimat menentukan bentuk. Terima posisi adverb lain jika wajar dan maknanya sama. |
 | Gerund & Infinitive | Merangkai *enjoy reading* atau *want to read* dari verb dasar. | Mulai dengan verba yang polanya jelas. Untuk *like*, kedua bentuk dapat benar. |
-| Relative Pronouns | Fokus saat ini mencakup *who* dan *which* dalam sisipan berkoma. | Klausa pembatas perlu aturan tersendiri, misalnya *the book I bought*. Penghilangan kata penghubung sah jika berfungsi sebagai objek dalam pola tersebut. |
+| Relative Clauses | Fokus awal mencakup *who* dan *which* dalam sisipan berkoma. | Klausa pembatas perlu aturan tersendiri, misalnya *the book I bought*. Penghilangan kata penghubung sah jika berfungsi sebagai objek dalam pola tersebut. |
 | Modals | Menyatakan kemampuan, saran, atau kewajiban dalam satu kalimat. | Berikan maksud pembicara. Pilihan modal dan bentuk verb sesudahnya perlu diperiksa, termasuk alternatif yang sesuai situasi. |
 | Conjunctions | Menghubungkan dua gagasan sebagai sebab, akibat atau pertentangan. | Nyatakan hubungan yang ingin diungkapkan. Untuk hubungan sebab, klausa dengan *because* dapat muncul di awal atau di akhir. |
 | Conditionals (If) | Merangkai syarat dan hasil. | Mulai dari kemungkinan nyata di masa depan. Pasangan bentuk verb mengikuti makna kondisi dan hasil. Kedua urutan klausa perlu diterima. |
@@ -41,7 +43,8 @@ Ketiga usulan memiliki bahan yang menentukan jawaban, bisa menghasilkan variasi 
 
 - [Daftar topik Grammar Basics](../src/grammar/labels.ts)
 - [Bank soal dan panduan Grammar Basics](../src/grammar/basics/engine.ts)
-- [Paket latihan menulis per topik](../src/grammar/writingPacks.ts)
+- [Soal isian yang dipertahankan](../src/grammar/basics/curated.ts)
+- [Materi dan soal perluasan Topics](../src/grammar/basics/topicExpansion.ts)
 - [Generator dan filter Sentence Practice](../src/grammar/generator.ts)
 - [Generator relative clause](../src/grammar/relativeSentences.ts)
 - [Pemeriksaan jawaban Sentence Practice](../src/grammar/check/index.ts)

@@ -4,13 +4,12 @@ import { BASICS_POOL, BASICS_TOPIC_GUIDES, checkBasicsAnswer, completedSentence,
 import { BASICS_LABELS } from "../src/grammar/labels";
 import { checkAnswer } from "../src/grammar/check";
 import { DEFAULT_FILTER, generateQuestion } from "../src/grammar/generator";
-import { FOR_SINCE, FOR_SINCE_LESSONS, checkForSinceWriting, referenceSentence } from "../src/grammar/forSince";
-import { dueReviews, reviewLesson, saveAttempt } from "../src/grammar/writingReview";
-import { INTERESTED_IN, INTEREST_LESSONS, checkInterestWriting } from "../src/grammar/interestedIn";
-import { packForLesson, WRITING_PACKS } from "../src/grammar/writingPacks";
-import { ARTICLE_WRITING, ARTICLE_LESSONS, checkArticleWriting } from "../src/grammar/articleWriting";
-import { TOPIC_WRITING_LESSONS, checkTopicWriting } from "../src/grammar/topicWriting";
-import { normalize } from "../src/grammar/check/normalize";
+import { CURATED_QUESTIONS, ARTICLE_OVERRIDES } from "../src/grammar/basics/curated";
+import { EXPANSION_QUESTIONS, EXPANSION_GUIDES } from "../src/grammar/basics/topicExpansion";
+import { TOPIC_GROUPS, BasicsSession } from "../src/ui/BasicsPractice";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server.browser";
+import { readFileSync } from "node:fs";
 
 test("sentence structure and there/it topics provide guides and independent exercise decks", () => {
   for (const topic of ["sentenceStructure", "thereIt"] as const) {
@@ -31,139 +30,119 @@ test("sentence structure and there/it topics provide guides and independent exer
   assert.equal(checkBasicsAnswer(question("conjunction-before-time"), "after"), "incorrect");
 });
 
-test("writing applies the rule to a new sentence and rejects copying the recognition answer", () => {
-  for (const pack of WRITING_PACKS) for (const lesson of pack.lessons) {
-    const source = question(lesson.id);
-    const previous = completedSentence(source).replace(/\([^)]*\)/g, "").trim();
-    assert.notEqual(normalize(lesson.reference), normalize(previous), lesson.id);
-    assert.equal(lesson.check(previous).status, "retry", lesson.id);
-    assert.equal(lesson.check(lesson.reference).status, "correct", lesson.id);
+test("retired writing packs retain all recognition exercises, article cues and meaning contexts", () => {
+  assert.equal(CURATED_QUESTIONS.length, 116);
+  for (const source of CURATED_QUESTIONS) {
+    const preserved = question(source.id);
+    assert.deepEqual(preserved, source);
+    assert.ok(createDeck(source.topic).some(q => q.id === source.id));
+    assert.equal(checkBasicsAnswer(preserved, preserved.answer), "correct");
+    assert.ok(!("skillId" in preserved));
+    assert.ok(!("variants" in preserved));
+    assert.ok(!("situation" in preserved));
   }
-  const pack = packForLesson("write-collocations-decision");
-  const lesson = pack.lessons.find(item => item.id === "write-collocations-decision")!;
-  assert.equal(lesson.reference, "Olivia needs to make a decision before Friday.");
-  assert.equal(question(lesson.id).prompt, "We need to ___ a decision.");
-  assert.equal(lesson.check("Olivia need to make a decision before Friday.").status, "retry");
-  assert.match(lesson.explanation, /needs/);
+  assert.equal(Object.keys(ARTICLE_OVERRIDES).length, 6);
+  for (const [id, overrides] of Object.entries(ARTICLE_OVERRIDES)) {
+    const item = question(id);
+    assert.equal(item.context, overrides.context);
+    assert.equal(item.hint, overrides.hint);
+    assert.equal(item.cue, "a / an / the");
+  }
+  const duration = CURATED_QUESTIONS.filter(q => q.id.startsWith("prep-dur-"));
+  assert.equal(duration.length, 6);
+  for (const item of duration) assert.doesNotMatch(item.hint, /\b(for|since)\b/i);
+  for (const id of ["write-gerunds-stop-purpose", "write-gerunds-remember-memory", "write-gerunds-try-method"]) {
+    assert.ok(question(id).context);
+  }
+  assert.equal(checkBasicsAnswer(question("write-causatives-help"), "to carry"), "correct");
+  assert.equal(checkBasicsAnswer(question("write-gerunds-stop-purpose"), "buying"), "incorrect");
 });
 
-test("guided topics link their writing situations to blank questions and accept curated alternatives", () => {
-  assert.equal(TOPIC_WRITING_LESSONS.length, 104);
-  const topics = new Set(TOPIC_WRITING_LESSONS.map(lesson => lesson.topic));
-  assert.equal(topics.size, 14);
-  for (const topic of topics) {
-    assert.ok(TOPIC_WRITING_LESSONS.filter(lesson => lesson.topic === topic).length >= 3);
+test("new topics provide independent decks and progressive visual guides through advanced patterns", () => {
+  const expected = { agreement: 22, passiveVoice: 19, wishes: 16, ellipsis: 19 } as const;
+  for (const [topic, count] of Object.entries(expected)) {
+    const deck = createDeck(topic as BasicsTopic);
+    assert.equal(deck.length, count, topic);
+    assert.ok(deck.every(q => q.topic === topic));
+    const guide = BASICS_TOPIC_GUIDES[topic as BasicsTopic];
+    assert.ok(guide.rules.length >= 7);
+    assert.match(guide.rules[0].label, /^Dasar/);
+    assert.match(guide.rules.at(-1)!.label, /^Lanjutan/);
+    for (const rule of guide.rules) assert.ok(rule.visual?.examples.length);
+    assert.ok(guide.rules.some(rule => rule.visual!.examples.some(example => example.tokens.some(t => t.kind)
+      || example.groups?.some(group => group.tokens.some(t => t.kind)))));
   }
-  for (const lesson of TOPIC_WRITING_LESSONS) {
-    const q = question(lesson.id);
-    assert.equal(q.topic, lesson.topic);
-    assert.equal(checkBasicsAnswer(q, lesson.answer), "correct");
-    assert.equal(packForLesson(lesson.id).skill, q.skillId);
-    assert.ok(createDeck(lesson.topic).some(item => item.id === lesson.id));
-    for (const variant of lesson.variants) {
-      assert.equal(checkTopicWriting(lesson, "  " + variant.toUpperCase() + "! ").status, "correct", variant);
-      assert.equal(checkTopicWriting(lesson, variant + " not").status, "retry");
-    }
-    assert.equal(checkTopicWriting(lesson, "").status, "empty");
-    assert.equal(checkTopicWriting(lesson, "I like apples").status, "retry");
+  assert.equal(EXPANSION_QUESTIONS.length, 84);
+  for (const item of EXPANSION_QUESTIONS) {
+    assert.equal(checkBasicsAnswer(item, "  " + item.answer.toUpperCase() + "!  "), "correct");
+    for (const accepted of item.acceptedAnswers ?? []) assert.equal(checkBasicsAnswer(item, accepted), "correct");
+    assert.equal(checkBasicsAnswer(item, item.answer + " unrelated"), "incorrect");
+    assert.equal(mistakeHint(item, "wrong"), item.hint);
   }
+  assert.equal(Object.keys(EXPANSION_GUIDES).length, 4);
+  assert.ok(BASICS_TOPIC_GUIDES.nounClauses.rules.some(r => /subjunctive/.test(r.label)));
+  assert.equal(createDeck("nounClauses").filter(q => q.id.startsWith("topic-")).length, 8);
 });
 
-test("guided writing rejects mistakes in grammar and meaning while accepting contractions", () => {
-  const cases = [
-    ["write-plurals-books", "Emma has three book"],
-    ["write-pronouns-her", "This is she bicycle"],
-    ["write-quantifiers-many", "How much notebooks do you need"],
-    ["write-comparatives-taller", "James is tallest than Daniel"],
-    ["write-adjectives-carefully", "He walks careful"],
-    ["write-relatives-who", "The man who work at the library is a teacher"],
-    ["write-modals-rest", "He should to rest"],
-    ["write-conjunctions-because", "She stayed home so she was tired"],
-    ["write-conditionals-rain", "If it will rain Emma will take the bus"],
-    ["write-collocations-decision", "Olivia needs to do a decision before Friday"],
+test("new topic answer keys distinguish agreement, passive time, unreal meaning and conversational context", () => {
+  const cases: [string, string, string[]][] = [
+    ["agreement-a-number", "are", ["is"]], ["agreement-the-number", "is", ["are"]],
+    ["agreement-either-or", "is", ["are"]], ["agreement-neither-nor", "are", ["is"]],
+    ["agreement-as-well-as", "is", ["are"]], ["agreement-gerund-subject", "requires", ["require"]],
+    ["agreement-collective-us", "has", ["have"]],
+    ["passiveVoice-continuous", "is being repaired", ["is repairing", "is been repaired"]],
+    ["passiveVoice-perfect", "has been checked", ["has checked", "has being checked"]],
+    ["passiveVoice-report-person", "to live", ["that lives", "living"]],
+    ["passiveVoice-report-earlier", "to have left", ["to leave", "to have leave"]],
+    ["passiveVoice-report-received", "to have been destroyed", ["to have destroyed", "to be destroyed"]],
+    ["passiveVoice-transitive", "arrived", ["was arrived"]],
+    ["wishes-present", "knew", ["know", "had known"]],
+    ["wishes-past", "had studied", ["studied", "would study"]],
+    ["wishes-high-time", "went", ["go", "will go"]],
+    ["wishes-rather-same", "stay", ["stayed", "to stay"]],
+    ["wishes-rather-different", "waited", ["wait", "to wait"]],
+    ["wishes-rather-past", "had told", ["told", "have told"]],
+    ["wishes-as-if-real", "is", ["were"]],
+    ["ellipsis-so-am", "So am I", ["So do I", "So I am"]],
+    ["ellipsis-neither-can", "Neither can I", ["Neither cannot I", "Neither do I"]],
+    ["ellipsis-ones", "ones", ["one"]], ["ellipsis-some", "some", ["ones"]],
+    ["ellipsis-uncountable", "some", ["one"]], ["ellipsis-after-to", "to", ["do"]],
+    ["ellipsis-because-subject", "she", ["-"]], ["ellipsis-so-confirmation", "he has", ["has he"]],
+    ["nounClauses-mandative-go", "go", ["goes", "to go"]],
+    ["nounClauses-mandative-past", "leave", ["left", "leaves"]],
+    ["nounClauses-mandative-negative", "not be", ["does not be", "not is"]],
+    ["nounClauses-mandative-passive", "be checked", ["is checked", "be checking"]],
+    ["nounClauses-indicative-suggest", "is", ["be"]],
   ];
-  for (const [id, input] of cases) {
-    const lesson = TOPIC_WRITING_LESSONS.find(item => item.id === id)!;
-    assert.equal(checkTopicWriting(lesson, input).status, "retry", input);
+  for (const [id, correct, wrong] of cases) {
+    const item = question(`topic-${id}`);
+    assert.equal(checkBasicsAnswer(item, correct), "correct", id);
+    for (const input of wrong) assert.equal(checkBasicsAnswer(item, input), "incorrect", `${id}: ${input}`);
   }
-  for (const [id, input] of [
-    ["write-quantifiers-much", "I don't have much money."],
-    ["write-conditionals-rich", "If he were rich, he'd buy a house."],
-    ["write-conditionals-rain", "Emma will take the bus if it rains."],
-  ]) {
-    const lesson = TOPIC_WRITING_LESSONS.find(item => item.id === id)!;
-    assert.equal(checkTopicWriting(lesson, input).status, "correct", input);
-  }
+  for (const [id, variants] of [
+    ["agreement-collective-uk", ["has", "have"]], ["agreement-neither-of", ["is", "are"]],
+    ["wishes-be", ["was", "were"]], ["wishes-as-if-unreal", ["was", "were"]],
+    ["nounClauses-mandative-go", ["go", "should go"]],
+    ["nounClauses-mandative-negative", ["not be", "shouldn't be", "shouldn’t be"]],
+  ] as const) for (const input of variants) assert.equal(checkBasicsAnswer(question(`topic-${id}`), input), "correct");
+  assert.equal(checkBasicsAnswer(question("topic-passiveVoice-no-agent"), "-"), "correct");
+  assert.equal(checkBasicsAnswer(question("topic-ellipsis-shared-subject"), "-"), "correct");
 });
 
-test("expanded practice includes question formation and 122 writing situations without duplicate IDs", () => {
-  assert.equal(BASICS_POOL.filter(q => q.topic === "questions").length, 15);
-  const writing = WRITING_PACKS.flatMap(pack => pack.lessons);
-  assert.equal(writing.length, 122);
-  assert.equal(new Set(writing.map(lesson => lesson.id)).size, writing.length);
-  for (const topic of Object.keys(BASICS_LABELS)) {
-    assert.ok(BASICS_POOL.some(q => q.topic === topic));
+test("Topics navigation contains all topics once and has no writing route or review prompt", () => {
+  const menuTopics = TOPIC_GROUPS.flatMap(group => group.topics);
+  assert.deepEqual(new Set(menuTopics), new Set(Object.keys(BASICS_LABELS)));
+  assert.equal(new Set(menuTopics).size, menuTopics.length);
+  assert.equal(BASICS_LABELS.relatives, "Relative Clauses");
+  for (const topic of ["agreement", "passiveVoice", "wishes", "ellipsis", "gerunds", "articles"] as const) {
+    const html = renderToStaticMarkup(createElement(BasicsSession, { filter: topic }));
+    assert.match(html, /Periksa jawaban/);
+    assert.match(html, /Jawaban Anda/);
+    assert.doesNotMatch(html, /Pakai dalam kalimat|Tulis satu kalimat|Latihan ulang/);
   }
-});
-
-test("expanded patterns reject grammar mistakes and changes to the requested meaning", () => {
-  const mistakes = [
-    ["write-gerunds-remember-memory", "I remember to meet Ana"],
-    ["write-gerunds-remember-task", "Please remember calling Ana later"],
-    ["write-gerunds-stop-purpose", "I stopped eating lunch"],
-    ["write-gerunds-try-method", "Try to read a book"],
-    ["write-phrasalVerbs-figure", "We finally figured out it"],
-    ["write-causatives-get-person", "I will get a mechanic check my car"],
-    ["write-causatives-have-thing", "I had my bike repair yesterday"],
-    ["write-collocations-mind", "Would you mind to close the door?"],
-    ["write-gerunds-enjoy", "They enjoy to cook dinner"],
-    ["write-gerunds-want", "She wants visiting London"],
-    ["write-gerunds-avoid", "I avoid to drive at night"],
-    ["write-gerunds-decide", "We decided staying home"],
-    ["write-gerunds-finish", "She finished to clean the kitchen yesterday"],
-    ["write-gerunds-hope", "I hope visiting you soon"],
-    ["write-quantifiers-a-few", "We have few questions"],
-    ["write-quantifiers-few", "A few students understood the lesson"],
-    ["write-quantifiers-a-little", "She has little money left"],
-    ["write-quantifiers-little", "There is a little water left"],
-    ["write-pronouns-his", "This is him notebook"],
-    ["write-pronouns-hers", "This bicycle is her"],
-    ["write-pronouns-ours", "These seats are our"],
-    ["write-pronouns-him", "We invited he yesterday"],
-    ["write-modals-could", "I could rode a bike when I was seven"],
-    ["write-modals-may", "They may arrives late"],
-    ["write-modals-must-not", "You do not have to park here"],
-    ["write-modals-cannot", "She can reach the shelf"],
-    ["write-conditionals-third", "If she left earlier she would catch the bus"],
-    ["write-conditionals-third-negative", "If I had set the alarm I would have been late"],
-    ["write-conditionals-first-negative", "If we will not hurry we will miss the bus"],
-    ["write-conditionals-second-negative", "If I were you I will not eat that food"],
-    ["write-comparatives-as", "This room is as larger as that one"],
-    ["write-comparatives-less", "This coat is least expensive than that jacket"],
-    ["write-relatives-whose", "The woman who dog is brown is my neighbor"],
-    ["write-relatives-which", "The train which leave at nine goes to London"],
-    ["write-conjunctions-although", "Although she was nervous but she gave the presentation"],
-    ["write-conjunctions-unless", "I will stay home unless the weather does not improve"],
-    ["write-plurals-uncountable", "This advice are useful"],
-    ["write-collocations-attention", "Please pay attention the teacher"],
-  ];
-  for (const [id, input] of mistakes) {
-    const lesson = TOPIC_WRITING_LESSONS.find(item => item.id === id)!;
-    assert.equal(checkTopicWriting(lesson, input).status, "retry", input);
-  }
-  for (const [id, input] of [
-    ["write-modals-must-not", "You mustn't park here."],
-    ["write-causatives-have-person", "I'll have a mechanic check my car."],
-    ["write-causatives-help", "Ana helped me to carry the bag yesterday."],
-    ["write-modals-cannot", "She can't reach the shelf."],
-    ["write-conditionals-third", "She'd have caught the bus if she'd left earlier."],
-    ["write-conditionals-third-negative", "If I'd set the alarm, I wouldn't have been late."],
-    ["write-conditionals-first-negative", "We'll miss the bus if we don't hurry."],
-    ["write-conditionals-second-negative", "If I were you, I wouldn't eat that food."],
-  ]) {
-    const lesson = TOPIC_WRITING_LESSONS.find(item => item.id === id)!;
-    assert.equal(checkTopicWriting(lesson, input).status, "correct", input);
-  }
+  const app = readFileSync("src/App.tsx", "utf8");
+  assert.doesNotMatch(app, /SkillWriting|WritingReview|openBasicsWriting|DYNAMIC_LESSONS|writingPacks/);
+  assert.match(app, /<BasicsPractice\s*\/>/);
 });
 
 function question(id: string) {
@@ -171,144 +150,6 @@ function question(id: string) {
   assert.ok(result, id);
   return result;
 }
-
-test("the six for/since blanks each link to a writing situation and give a meaning hint before the answer", () => {
-  const deck = createDeck(FOR_SINCE);
-  assert.equal(deck.length, 6);
-  assert.deepEqual(new Set(deck.map(q => q.id)), new Set(FOR_SINCE_LESSONS.map(item => item.id)));
-  for (const lesson of FOR_SINCE_LESSONS) {
-    const blank = question(lesson.id);
-    assert.equal(blank.skillId, FOR_SINCE);
-    assert.equal(checkBasicsAnswer(blank, lesson.preposition), "correct");
-    assert.doesNotMatch(blank.hint, /\b(for|since)\b/i);
-    assert.equal(checkForSinceWriting(lesson, referenceSentence(lesson)).status, "correct");
-    assert.equal(checkForSinceWriting(lesson, referenceSentence(lesson).replace(lesson.preposition, lesson.preposition === "for" ? "since" : "for")).status, "retry");
-    assert.equal(checkForSinceWriting(lesson, " ").status, "empty");
-  }
-});
-
-test("writing accepts natural variants and preserves duration, polarity, subject, and stative meaning", () => {
-  const [work, live, know, study] = FOR_SINCE_LESSONS;
-  for (const answer of ["I’ve worked here for 3 years.", "For three years, I have been working here.", "I've worked here for the past three years."]) {
-    assert.equal(checkForSinceWriting(work, answer).status, "correct", answer);
-  }
-  for (const answer of ["I haven't worked here for three years.", "I have worked here for two years.", "We have worked here for three years."]) {
-    assert.equal(checkForSinceWriting(work, answer).status, "retry", answer);
-  }
-  assert.equal(checkForSinceWriting(live, "Ever since 2021, I've been living in Bandung.").status, "correct");
-  assert.equal(checkForSinceWriting(study, "She's studied English since January.").status, "correct");
-  assert.equal(checkForSinceWriting(know, "I've been knowing Rina for two years.").status, "retry");
-});
-
-test("interest pack links six blanks to six guided sentences and keeps both original topic entries", () => {
-  const deck = createDeck(INTERESTED_IN);
-  assert.equal(deck.length, 6);
-  const pack = packForLesson("prep-adj-interested-in");
-  assert.deepEqual(new Set(deck.map(q => q.id)), new Set(pack.lessons.map(q => q.id)));
-  assert.equal(question("prep-adj-interested-in").topic, "prepositions");
-  assert.equal(question("gerund-prep-in-learn").topic, "gerunds");
-  for (const lesson of pack.lessons) {
-    const blank = question(lesson.id);
-    assert.equal(checkBasicsAnswer(blank, blank.answer), "correct");
-    assert.ok(!blank.hint.toLowerCase().split(/\W+/).includes(blank.answer));
-    assert.equal(lesson.check(lesson.reference).status, "correct");
-    assert.equal(lesson.check(" ").status, "empty");
-  }
-});
-
-test("interest feedback covers subject, preposition and activity form while accepting contractions and equivalents", () => {
-  const [japanese, chess, birds, bread] = INTEREST_LESSONS;
-  for (const input of ["I’m interested in learning Japanese.", "I am really interested in learning Japanese."]) {
-    assert.equal(checkInterestWriting(japanese, input).status, "correct");
-  }
-  assert.equal(checkInterestWriting(chess, "She's interested in joining the chess club.").status, "correct");
-  assert.equal(checkInterestWriting(bread, "Rina’s interested in baking her own bread.").status, "correct");
-  const alternate = checkInterestWriting(birds, "We're interested in photographing birds.");
-  assert.equal(alternate.status, "correct");
-  assert.match(alternate.message, /photographing birds/);
-  for (const input of ["She is interested in learning Japanese.", "I am not interested in learning Japanese.",
-    "I am interesting in learning Japanese.", "I am interested on learning Japanese.", "I am interested in learn Japanese.",
-    "I am interested in learning Korean."]) assert.equal(checkInterestWriting(japanese, input).status, "retry", input);
-  assert.match(checkInterestWriting(japanese, "I'm interested in learn Japanese.").message, /kegiatan/);
-});
-
-test("article pack links existing recognition items to two-sentence writing in the same review group", () => {
-  const deck = createDeck(ARTICLE_WRITING);
-  assert.equal(deck.length, 6);
-  assert.deepEqual(deck.map(q => q.answer).sort(), ["a", "a", "an", "an", "the", "the"]);
-  for (const blank of deck) {
-    assert.equal(blank.topic, "articles");
-    assert.ok(blank.context);
-    assert.doesNotMatch(blank.hint, /\b(a|an|the)\b/i);
-    const pack = packForLesson(blank.id);
-    assert.equal(pack.skill, ARTICLE_WRITING);
-    const lesson = pack.lessons.find(q => q.id === blank.id)!;
-    assert.equal(lesson.check(lesson.reference).status, "correct");
-    assert.equal(lesson.check(" ").status, "empty");
-    const review = reviewLesson({ activity: "basics", lessonId: blank.id, practicedId: blank.id, dueAt: 0 });
-    assert.notEqual(review.id, blank.id);
-    assert.equal(review.group, lesson.group);
-    assert.equal(packForLesson(review.id).skill, ARTICLE_WRITING);
-  }
-});
-
-test("article checker accepts guided alternatives and identifies the sentence needing revision", () => {
-  const [cat, uniform, umbrella, box, man, bike] = ARTICLE_LESSONS;
-  assert.equal(checkArticleWriting(cat, "Yesterday, I saw a cat. The cat was asleep.").status, "correct");
-  assert.equal(checkArticleWriting(box, "I opened a box.\nThe box turned out to be empty.").status, "correct");
-  assert.equal(checkArticleWriting(bike, "WE RENTED A BICYCLE\nThe bike was red").status, "correct");
-  assert.match(checkArticleWriting(uniform, "I bought an uniform. The uniform was blue.").message, /bunyi/);
-  assert.match(checkArticleWriting(man, "I met a honest man. The man helped me.").message, /bunyi/);
-  assert.match(checkArticleWriting(umbrella, "I found the umbrella. The umbrella was wet.").message, /memperkenalkan/);
-  assert.match(checkArticleWriting(cat, "I saw a cat. A cat was sleeping.").message, /sebelumnya/);
-  assert.match(checkArticleWriting(cat, "I saw a cat. It was sleeping.").message, /Kata ganti/);
-  assert.equal(checkArticleWriting(cat, "I saw a cat. The cat was not sleeping.").status, "retry");
-  assert.equal(checkArticleWriting(cat, "I saw a cat.").status, "retry");
-});
-
-test("local review keeps the first attempt, waits three days, changes situation and clears only on unaided review", t => {
-  const entries = new Map<string, string>();
-  const storage = { getItem: (key: string) => entries.get(key) ?? null,
-    setItem: (key: string, value: string) => entries.set(key, value), removeItem: (key: string) => entries.delete(key) };
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
-  t.after(() => previous ? Object.defineProperty(globalThis, "localStorage", previous) : Reflect.deleteProperty(globalThis, "localStorage"));
-  const slot = { lessonId: FOR_SINCE_LESSONS[0].id, activity: "basics" } as const;
-  const threeDays = 3 * 86400000;
-  saveAttempt(slot, "incorrect", "incorrect", false, undefined, 0);
-  saveAttempt(slot, "incorrect", "correct", true, undefined, 1);
-  const latest = JSON.parse([...entries].find(([key]) => key.endsWith(".last"))![1]);
-  assert.equal(latest.first, "incorrect");
-  assert.equal(latest.outcome, "correct");
-  assert.equal(latest.hintUsed, true);
-  assert.equal(dueReviews(threeDays - 1).length, 0);
-  saveAttempt(slot, "correct", "correct", false, undefined, 2);
-  const [due] = dueReviews(threeDays);
-  const fresh = reviewLesson(due);
-  assert.notEqual(fresh.id, slot.lessonId);
-  assert.equal(fresh.group, FOR_SINCE_LESSONS[0].preposition);
-  const writing = { lessonId: fresh.id, activity: "sentence" } as const;
-  saveAttempt(writing, "correct", "correct", true, due, threeDays);
-  assert.equal(dueReviews(threeDays).length, 0);
-  const [again] = dueReviews(2 * threeDays);
-  const next = reviewLesson(again);
-  assert.notEqual(next.id, fresh.id);
-  saveAttempt({ ...writing, lessonId: next.id }, "correct", "correct", false, again, 2 * threeDays);
-  assert.equal(dueReviews(3 * threeDays).length, 0);
-
-  // Existing for/since schedules and the second pack share a queue but retain independent storage keys.
-  storage.setItem("grammar-drill.for_since.v1.basics." + slot.lessonId,
-    JSON.stringify({ ...slot, practicedId: slot.lessonId, dueAt: threeDays }));
-  const interest = { lessonId: INTEREST_LESSONS[0].id, activity: "basics" } as const;
-  saveAttempt(interest, "revealed", "revealed", false, undefined, 1);
-  const both = dueReviews(threeDays + 1);
-  assert.deepEqual(both.map(row => row.lessonId), [slot.lessonId, interest.lessonId]);
-  const otherInterest = reviewLesson(both[1]);
-  assert.notEqual(otherInterest.id, interest.lessonId);
-  assert.equal(packForLesson(otherInterest.id).skill, INTERESTED_IN);
-  saveAttempt({ lessonId: otherInterest.id, activity: "sentence" }, "correct", "correct", false, both[1], threeDays + 2);
-  assert.deepEqual(dueReviews(threeDays + 2).map(row => row.lessonId), [slot.lessonId]);
-});
 
 test("all generated questions have one blank, hints, and unique IDs", () => {
   assert.equal(new Set(BASICS_POOL.map((q) => q.id)).size, BASICS_POOL.length);
@@ -484,18 +325,5 @@ test("every basics topic has a complete topic guide and questions avoid spoiler 
     if (q.topic === "conditionals" || q.topic === "quantifiers" || q.topic === "modals" || q.topic === "prepositions") {
       assert.equal(q.context, undefined, `unexpected spoiler context on ${q.id}`);
     }
-  }
-});
-
-
-test("question writing distinguishes subject questions and indirect word order", () => {
-  const lesson = (id: number) => TOPIC_WRITING_LESSONS.find(row => row.id === `question-formation-${id}`)!;
-  assert.equal(lesson(5).variants[0], "Who called Emma yesterday?");
-  assert.equal(checkTopicWriting(lesson(5), "Who did called Emma yesterday?").status, "retry");
-  assert.equal(checkTopicWriting(lesson(11), "Could you tell me where does Olivia work?").status, "retry");
-  for (let index = 0; index < 12; index++) {
-    assert.ok(question(`question-formation-${index}`).skillId);
-    assert.equal(checkTopicWriting(lesson(index), lesson(index).variants[0]).status, "correct");
-    assert.ok(packForLesson(lesson(index).id).lessons.some(row => row.id === lesson(index).id));
   }
 });
