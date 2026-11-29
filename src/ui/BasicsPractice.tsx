@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { BASICS_LABELS } from "../grammar/labels";
 import {
   BASICS_TOPIC_GUIDES,
@@ -17,6 +17,9 @@ import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
 import { SwipeGuide } from "./SwipeGuide";
 import { TopicGuide } from "./TopicGuide";
+import { useDesktopLayout } from "./useDesktopLayout";
+import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
+import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
 
 export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
@@ -27,6 +30,7 @@ export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
 ];
 
 export function BasicsSession({ filter }: { filter: BasicsFilter }) {
+  const desktop = useDesktopLayout();
   const [deck, setDeck] = useState<BasicsQuestion[]>(() => createDeck(filter));
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
@@ -36,23 +40,42 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   const [hintOpen, setHintOpen] = useState(false);
   const [topicGuideOpen, setTopicGuideOpen] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
+  const [studyOpen, setStudyOpen] = useState(false);
+  const [studyView, setStudyView] = useState<SentenceStudyView>("material");
+  const studyOpenButton = useRef<HTMLButtonElement>(null);
+  const [session, recordSession] = useReducer(sentenceSessionReducer, INITIAL_SENTENCE_SESSION);
   const question = deck[index];
   const topicGuide = BASICS_TOPIC_GUIDES[question.topic];
   const finished = status === "correct" || status === "revealed";
 
   function record(outcome: "correct" | "incorrect" | "revealed") {
     setStatus(outcome);
+    recordSession({ type: outcome, question });
     if (outcome === "incorrect") setHasIncorrectAttempt(true);
   }
 
   function openHint() {
     if (!hasIncorrectAttempt && !finished) return;
-    setHintOpen(true);
+    if (desktop) {
+      setStudyOpen(true);
+      setStudyView(finished ? "analysis" : "material");
+    } else setHintOpen(true);
   }
 
   function openMaterial() {
-    setTopicGuideOpen(true);
+    if (desktop) {
+      setStudyOpen(true);
+      setStudyView("material");
+    } else setTopicGuideOpen(true);
   }
+
+  useEffect(() => {
+    if (!desktop || (!hintOpen && !topicGuideOpen)) return;
+    setStudyOpen(true);
+    setStudyView(hintOpen && finished ? "analysis" : "material");
+    setHintOpen(false);
+    setTopicGuideOpen(false);
+  }, [desktop, hintOpen, topicGuideOpen, finished]);
 
   function next() {
     if (index + 1 < deck.length) setIndex(index + 1);
@@ -64,6 +87,8 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
     setStatus(null);
     setHintOpen(false);
     setTopicGuideOpen(false);
+    setStudyOpen(false);
+    setStudyView("material");
     setHasIncorrectAttempt(false);
   }
 
@@ -72,17 +97,30 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
     setStatus(null);
   }
 
+  function skip() {
+    recordSession({ type: "skipped", question });
+    next();
+  }
+
   const { swipeHandlers, cardStyle, cardClass, swipeDirection, swipeProgress, swipeBlocked } = useSwipeCard({
     animated: true,
     questionKey: question.id,
     canSkip: !input.trim() || finished,
-    onSwipeLeft: next,
+    onSwipeLeft: skip,
     onSwipeRight: openMaterial,
   });
 
   return (
     <>
-      <div className="swipe-card-surface" {...swipeHandlers}>
+      <div className="sentence-practice-column">
+      {desktop && <div className="sentence-workspace-toolbar">
+        <h2 className="sentence-question-title">Latihan topik grammar</h2>
+        <div className="sentence-session-progress" role="status" aria-label="Progres sesi topik" aria-atomic="true">
+          <span><strong>{session.completed}</strong> selesai</span>
+          <span><strong>{session.streak}</strong> streak</span>
+        </div>
+      </div>}
+      <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main
           className={`card basics-card ${cardClass}`}
           style={cardStyle}
@@ -151,6 +189,8 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
                   aria-invalid={status === "incorrect"}
                 />
                 {!finished && <div className="qa-composer-tools">
+                  {desktop && <button type="button" className="sentence-skip-action" disabled={Boolean(input.trim())}
+                    onClick={skip}>Lewati soal</button>}
                   <button className="btn btn-primary qa-send" type="submit" title="Periksa jawaban">
                     <CheckIcon /><span lang="en">Check</span>
                   </button>
@@ -201,11 +241,33 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
             </div>}
           </form>
         </main>
-        <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />
+        {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>
+      </div>
+      {desktop && <SentenceStudyPanel key={question.id} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
+        view={studyView} onViewChange={setStudyView} solved={finished} supportsAnalysis
+        title="Materi topik" emptyTitle="Pelajari topik ini"
+        emptyDescription="Lihat aturan, penjelasan, dan contoh untuk topik pada soal ini."
+        onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
+        <div className="sheet-content-stack">
+          <div className="tags"><span className="tag tag-tense">{BASICS_LABELS[question.topic]}</span></div>
+          {studyView === "analysis" && finished ? <div className="topics-answer-analysis">
+            <span className="sheet-section-label">{question.rule}</span>
+            <section><h3>Kalimat lengkap</h3><SpokenSentence text={completedSentence(question)} /></section>
+            {question.answer === NO_WORD && <p className="note">Tanpa kata tambahan (ketik -).</p>}
+            <section><h3>Mengapa bentuknya begitu?</h3><p>{question.explanation}</p></section>
+          </div> : <>
+            {hasIncorrectAttempt && !finished && <section className="topics-question-hint">
+              <h3>Petunjuk soal</h3><p>{question.hint}</p>
+              <button type="button" className="inline-popup-link" onClick={() => record("revealed")}>Lihat contoh jawaban</button>
+            </section>}
+            <TopicGuide guide={topicGuide} />
+          </>}
+        </div>
+      </SentenceStudyPanel>}
 
       <BottomSheet
-        open={hintOpen}
+        open={!desktop && hintOpen}
         closeButtonOnly
         onClose={() => setHintOpen(false)}
         title="Hint & Aturan Soal"
@@ -227,7 +289,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
       </BottomSheet>
 
       <BottomSheet
-        open={topicGuideOpen}
+        open={!desktop && topicGuideOpen}
         closeButtonOnly
         onClose={() => setTopicGuideOpen(false)}
         title={`Panduan: ${BASICS_LABELS[question.topic]}`}
@@ -238,16 +300,67 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   );
 }
 
+export function BasicsTopicPicker({ filter, onChange, compact = false }: {
+  filter: BasicsFilter;
+  onChange: (filter: BasicsFilter) => void;
+  compact?: boolean;
+}) {
+  const groupName = useId();
+  if (compact) return <div className="sheet-form topics-filter-list">
+    <fieldset className="sentence-filter-group">
+      <legend>Fokus latihan</legend>
+      <label className="sentence-compact-choice">
+        <input type="radio" name={groupName} value="all" checked={filter === "all"} onChange={() => onChange("all")} />
+        <span>Campuran · semua topik</span>
+      </label>
+      {TOPIC_GROUPS.map(group => <details className="topics-filter-group" key={group.label}
+        open={filter !== "all" && group.topics.includes(filter)}>
+        <summary>{group.label}</summary>
+        <fieldset className="sentence-filter-group" aria-label={group.label}>
+          {group.topics.map(topic => <label key={topic} className="sentence-compact-choice">
+            <input type="radio" name={groupName} value={topic} checked={filter === topic} onChange={() => onChange(topic)} />
+            <span>{BASICS_LABELS[topic]}</span>
+          </label>)}
+        </fieldset>
+      </details>)}
+    </fieldset>
+  </div>;
+
+  return <>
+    <div className="topic-grid">
+      <button type="button" className={`topic-pill ${filter === "all" ? "active" : ""}`} onClick={() => onChange("all")}>
+        Campuran · semua topik
+      </button>
+    </div>
+    {TOPIC_GROUPS.map(group => <section key={group.label} className="topic-group">
+      <h3 className="topic-group-heading">{group.label}</h3>
+      <div className="topic-grid">
+        {group.topics.map(topic => <button type="button" key={topic}
+          className={`topic-pill ${filter === topic ? "active" : ""}`} onClick={() => onChange(topic)}>
+          {BASICS_LABELS[topic]}
+        </button>)}
+      </div>
+    </section>)}
+  </>;
+}
+
 export function BasicsPractice() {
+  const desktop = useDesktopLayout();
   const [filter, setFilter] = useState<BasicsFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => { if (desktop) setFiltersOpen(false); }, [desktop]);
+
+  function selectTopic(topic: BasicsFilter) {
+    setFilter(topic);
+    setFiltersOpen(false);
+  }
 
   const summary =
     filter === "all" ? "Campuran · semua topik" : BASICS_LABELS[filter];
 
   return (
     <>
-      <button
+      {!desktop && <button
         type="button"
         className="filter-pill-bar"
         onClick={() => setFiltersOpen(true)}
@@ -257,44 +370,30 @@ export function BasicsPractice() {
           <span className="filter-toggle-summary">{summary}</span>
         </span>
         <span className="filter-pill-action">⚙ Pilih Topik</span>
-      </button>
-      <BasicsSession key={filter} filter={filter} />
+      </button>}
+      <section className="sentence-workspace topics-workspace" aria-label="Latihan Grammar Topics">
+        {desktop && <aside className="sentence-settings-sidebar topics-settings-sidebar" aria-labelledby="topics-settings-title">
+          <div className="sentence-settings-header">
+            <div className="sentence-settings-title-row">
+              <h2 id="topics-settings-title">Pengaturan topik</h2>
+              <button type="button" className="sentence-settings-reset" title="Reset ke semua topik"
+                onClick={() => selectTopic("all")}>Reset</button>
+            </div>
+            <p>Pilih satu topik atau latihan campuran.</p>
+          </div>
+          <div className="sentence-settings-body">
+            <BasicsTopicPicker compact filter={filter} onChange={selectTopic} />
+          </div>
+        </aside>}
+        <BasicsSession key={filter} filter={filter} />
+      </section>
 
       <BottomSheet
-        open={filtersOpen}
+        open={!desktop && filtersOpen}
         onClose={() => setFiltersOpen(false)}
         title="Pilih Topik Grammar"
       >
-        <div className="topic-grid">
-          <button
-            type="button"
-            className={`topic-pill ${filter === "all" ? "active" : ""}`}
-            onClick={() => {
-              setFilter("all");
-              setFiltersOpen(false);
-            }}
-          >
-            Campuran · semua topik
-          </button>
-        </div>
-        {TOPIC_GROUPS.map(group => <section key={group.label} className="topic-group">
-          <h3 className="topic-group-heading">{group.label}</h3>
-          <div className="topic-grid">
-          {group.topics.map((topic) => (
-            <button
-              type="button"
-              key={topic}
-              className={`topic-pill ${filter === topic ? "active" : ""}`}
-              onClick={() => {
-                setFilter(topic);
-                setFiltersOpen(false);
-              }}
-            >
-              {BASICS_LABELS[topic]}
-            </button>
-          ))}
-          </div>
-        </section>)}
+        <BasicsTopicPicker filter={filter} onChange={selectTopic} />
       </BottomSheet>
     </>
   );

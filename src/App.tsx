@@ -138,7 +138,7 @@ export default function App() {
   </nav>;
 
   return (
-    <div className={`page${practice === "sentences" ? " page-sentences" : ""}`}>
+    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : ""}`}>
       <header className="header">
         <h1 className="brand">
           Grammar{" "}

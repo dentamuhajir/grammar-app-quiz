@@ -6,7 +6,8 @@ import { checkAnswer } from "../src/grammar/check";
 import { DEFAULT_FILTER, generateQuestion } from "../src/grammar/generator";
 import { CURATED_QUESTIONS, ARTICLE_OVERRIDES } from "../src/grammar/basics/curated";
 import { EXPANSION_QUESTIONS, EXPANSION_GUIDES } from "../src/grammar/basics/topicExpansion";
-import { TOPIC_GROUPS, BasicsSession } from "../src/ui/BasicsPractice";
+import { TOPIC_GROUPS, BasicsSession, BasicsTopicPicker } from "../src/ui/BasicsPractice";
+import { SentenceStudyPanel } from "../src/ui/SentenceStudyPanel";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server.browser";
 import { readFileSync } from "node:fs";
@@ -143,6 +144,46 @@ test("Topics navigation contains all topics once and has no writing route or rev
   const app = readFileSync("src/App.tsx", "utf8");
   assert.doesNotMatch(app, /SkillWriting|WritingReview|openBasicsWriting|DYNAMIC_LESSONS|writingPacks/);
   assert.match(app, /<BasicsPractice\s*\/>/);
+});
+
+test("desktop topic choices include every supported filter and keep exactly one selected", () => {
+  const filters = ["all", ...Object.keys(BASICS_LABELS)] as (BasicsTopic | "all")[];
+  for (const filter of filters) {
+    const markup = renderToStaticMarkup(createElement(BasicsTopicPicker, { compact: true, filter, onChange() {} }));
+    const inputs = markup.match(/<input\b[^>]*>/g) ?? [];
+    assert.equal(inputs.length, filters.length);
+    assert.ok(inputs.every(input => input.includes('type="radio"')));
+    assert.equal(new Set(inputs.map(input => input.match(/name="([^"]+)"/)?.[1])).size, 1);
+    for (const value of filters) assert.equal(inputs.filter(input => input.includes(`value="${value}"`)).length, 1);
+    const selected = inputs.filter(input => input.includes('checked=""'));
+    assert.equal(selected.length, 1);
+    assert.ok(selected[0].includes(`value="${filter}"`));
+    assert.equal((markup.match(/<details[^>]*open=""/g) ?? []).length, filter === "all" ? 0 : 1);
+    const deck = createDeck(filter);
+    assert.ok(deck.length);
+    assert.ok(deck.every(item => filter === "all" || item.topic === filter));
+  }
+  const mobile = renderToStaticMarkup(createElement(BasicsTopicPicker, { filter: "gerunds", onChange() {} }));
+  assert.equal((mobile.match(/class="topic-pill(?: active)?\s*"/g) ?? []).length, filters.length);
+  assert.equal((mobile.match(/class="topic-pill active"/g) ?? []).length, 1);
+});
+
+test("the Topics companion starts with guidance and keeps answer analysis unavailable before completion", () => {
+  const props = {
+    open: false, onOpen() {}, view: "material" as const, onViewChange() {}, onClose() {},
+    solved: false, supportsAnalysis: true, title: "Materi topik", emptyTitle: "Pelajari topik ini",
+    children: createElement("p", null, "Topic explanation"),
+  };
+  const closed = renderToStaticMarkup(createElement(SentenceStudyPanel, props));
+  assert.match(closed, /Pelajari topik ini/);
+  assert.match(closed, /Buka materi/);
+  assert.doesNotMatch(closed, /Topic explanation|Analisis jawaban/);
+  const opened = renderToStaticMarkup(createElement(SentenceStudyPanel, { ...props, open: true }));
+  assert.match(opened, /Materi topik/);
+  assert.match(opened, /Topic explanation/);
+  assert.match(opened, /disabled="">Analisis jawaban/);
+  const finished = renderToStaticMarkup(createElement(SentenceStudyPanel, { ...props, open: true, solved: true }));
+  assert.doesNotMatch(finished, /disabled=""/);
 });
 
 function question(id: string) {

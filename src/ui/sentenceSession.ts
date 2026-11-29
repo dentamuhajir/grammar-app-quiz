@@ -1,16 +1,19 @@
 import type { Question } from "../grammar/types";
+import type { BasicsQuestion } from "../grammar/basics/engine";
+
+type SessionQuestion = Question | BasicsQuestion;
 
 export interface SentenceSession {
   completed: number;
   streak: number;
-  finishedQuestion: Question | null;
+  finishedQuestion: SessionQuestion | null;
 }
 
 export const INITIAL_SENTENCE_SESSION: SentenceSession = { completed: 0, streak: 0, finishedQuestion: null };
 
 export function sentenceSessionReducer(session: SentenceSession, event: {
   type: "correct" | "incorrect" | "revealed" | "skipped";
-  question: Question;
+  question: SessionQuestion;
 }): SentenceSession {
   if (session.finishedQuestion === event.question) return session;
   if (event.type === "incorrect" || event.type === "skipped") {
