@@ -12,7 +12,7 @@ import {
   type BasicsTopic,
 } from "../grammar/basics/engine";
 import { BottomSheet } from "./BottomSheet";
-import { BookIcon, SuccessBadge, CheckIcon } from "./FeedbackIcons";
+import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
 import { SwipeGuide } from "./SwipeGuide";
@@ -116,14 +116,9 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
       <div className="sentence-practice-column">
       {desktop && <div className="sentence-workspace-toolbar">
         <h2 className="sentence-question-title">Latihan topik grammar</h2>
-        <div className="topics-toolbar-meta">
-          <div className="sentence-session-progress" role="status" aria-label="Progres sesi topik" aria-atomic="true">
-            <span><strong>{session.completed}</strong> selesai</span>
-            <span><strong>{session.streak}</strong> streak</span>
-          </div>
-          {!studyOpen && <button type="button" className="topics-toolbar-guide-btn" onClick={openMaterial}>
-            <BookIcon /><span>Materi topik</span>
-          </button>}
+        <div className="sentence-session-progress" role="status" aria-label="Progres sesi topik" aria-atomic="true">
+          <span><strong>{session.completed}</strong> selesai</span>
+          <span><strong>{session.streak}</strong> streak</span>
         </div>
       </div>}
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>

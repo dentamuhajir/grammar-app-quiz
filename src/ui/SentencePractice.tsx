@@ -15,6 +15,7 @@ import {
 import { implicitContextCue, sentenceGuide } from "../grammar/explanations";
 import type { ClauseCues, Question } from "../grammar/types";
 import { SentenceFilters } from "./SentenceFilters";
+import { SentenceSidebar } from "./SentenceSidebar";
 import { TIME_PREPOSITION_PATTERNS } from "../grammar/timePrepositionSentences";
 import { SentenceExplanation } from "./SentenceExplanation";
 import { BottomSheet } from "./BottomSheet";
@@ -255,10 +256,6 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     } else setGuideOpen(true);
   }
 
-  useEffect(() => {
-    if (desktop) setFiltersOpen(false);
-  }, [desktop]);
-
   // An open mobile sheet becomes a supporting pane when the window grows.
   // Shrinking the window never opens a modal automatically.
   useEffect(() => {
@@ -349,6 +346,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     onSwipeRight: openMaterial,
   });
 
+  const fullSummary = `${!filter.focus ? `${matchingSentencePreset(filter)?.label ?? "Kustom"} · ` : ""}${filterSummary(filter)}${practiceMode === "context" ? " · Tanpa nama tense" : practiceMode === "translate" ? " · Terjemahkan" : ""}`;
+
   return (
     <>
       <audio ref={successAudio} src={new URL("../assets/sentence-success.mp3", import.meta.url).href} preload="auto" />
@@ -357,13 +356,13 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
       {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>← Kembali ke Grammar Topics</button>}
 
       <section className="sentence-workspace" aria-label="Latihan kalimat">
-      {(desktop || filtersOpen) && <SentenceFilters
+      {desktop && <SentenceSidebar
         filter={filter}
         generalFilter={generalFilter.current}
         practiceMode={practiceMode}
-        variant={desktop ? "sidebar" : "dialog"}
-        onClose={() => setFiltersOpen(false)}
-        onApply={applyFilter}
+        summaryText={fullSummary}
+        onSelect={applyFilter}
+        onOpenSettings={() => setFiltersOpen(true)}
       />}
       <div className="sentence-practice-column">
       <div className="sentence-workspace-toolbar">
@@ -374,8 +373,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
       >
         <span className="filter-toggle-text">
           <span className="filter-toggle-label">Pengaturan latihan</span>
-          <span className="filter-toggle-summary">{!filter.focus && `${matchingSentencePreset(filter)?.label ?? "Kustom"} · `}{filterSummary(filter)}
-            {practiceMode === "context" ? " · Tanpa nama tense" : practiceMode === "translate" ? " · Terjemahkan" : ""}</span>
+          <span className="filter-toggle-summary">{fullSummary}</span>
         </span>
         <span className="filter-pill-action">⚙ Ubah</span>
       </button>}
@@ -591,6 +589,15 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
           : material}
       </SentenceStudyPanel>}
       </section>
+
+      {filtersOpen && <SentenceFilters
+        filter={filter}
+        generalFilter={generalFilter.current}
+        practiceMode={practiceMode}
+        variant="dialog"
+        onClose={() => setFiltersOpen(false)}
+        onApply={applyFilter}
+      />}
 
       <BottomSheet
         open={!desktop && materialOpen}

@@ -31,6 +31,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server.browser";
 import { SentencePractice } from "../src/ui/SentencePractice";
 import { SentenceFilters } from "../src/ui/SentenceFilters";
+import { SentenceSidebar } from "../src/ui/SentenceSidebar";
 import { SentenceExplanation } from "../src/ui/SentenceExplanation";
 import { buildFrequencyQuestion, FREQUENCY_ADVERBS, FREQUENCY_TENSES } from "../src/grammar/frequencySentences";
 import { buildModalQuestion, MODAL_PATTERNS, MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatterns, modalSummary } from "../src/grammar/modalSentences";
@@ -644,6 +645,34 @@ test("compact preset radios identify a single package and leave custom combinati
     assert.equal(selected.length, preset ? 1 : 0);
     if (preset) assert.ok(selected[0].includes(`value="${preset.id}"`));
     assert.match(markup, /class="sentence-mode-options"/);
+  }
+});
+
+test("hybrid SentenceSidebar lists all 16 focus choices with Indonesian sublabels, presets, and customize modal trigger", () => {
+  const allItems = SENTENCE_FOCUS_GROUPS.flatMap(group => group.items);
+  for (const item of allItems) {
+    assert.ok(item.sublabel.length > 5, item.label);
+    const filter = selectSentenceFocus(STARTER_SENTENCE_FILTER, STARTER_SENTENCE_FILTER, item.value);
+    const html = renderToStaticMarkup(createElement(SentenceSidebar, {
+      filter,
+      generalFilter: STARTER_SENTENCE_FILTER,
+      practiceMode: "arrange",
+      summaryText: "Ringkasan filter",
+      onSelect() {},
+      onOpenSettings() {},
+    }));
+    assert.match(html, /class="sentence-settings-sidebar sentence-nav-sidebar"/);
+    assert.match(html, /Atur pola &amp; filter…/);
+    assert.match(html, /Cari fokus kalimat/);
+    const inputs = html.match(/<input\b[^>]*>/g) ?? [];
+    assert.ok(inputs.some(tag => tag.includes(`value="${item.value ?? "general"}"`) && tag.includes('checked=""')), item.label);
+    if (!item.value) {
+      assert.match(html, /Paket cepat/);
+      assert.doesNotMatch(html, />Reset<\/button>/);
+    } else {
+      assert.doesNotMatch(html, /Paket cepat/);
+      assert.match(html, />Reset<\/button>/);
+    }
   }
 });
 

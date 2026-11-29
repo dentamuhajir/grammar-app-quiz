@@ -395,7 +395,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
     {validationMessage && <div className="sentence-settings-feedback">{feedback}</div>}
   </aside>;
 
-  return <BottomSheet open closeButtonOnly onClose={onClose} title="Pengaturan latihan"
+  return <BottomSheet open swipeToClose={false} onClose={onClose} title="Pengaturan latihan"
     panelClassName="sentence-settings-panel" footer={footer}>
     {fields}
   </BottomSheet>;

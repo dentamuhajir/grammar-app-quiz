@@ -29,21 +29,28 @@ export function matchingSentencePreset(filter: MultiQuizFilter) {
     && same(p.filter.modes, filter.modes) && same(p.filter.forms, filter.forms) && p.filter.includeRare === filter.includeRare) : undefined;
 }
 type Focus = MultiQuizFilter["focus"];
-export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; label: string }[] }[] = [
+export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; label: string; sublabel: string }[] }[] = [
   { label: "Kalimat dasar", items: [
-    { value: undefined, label: "Latihan umum" }, { value: "sentenceStructure", label: "Struktur & Urutan Kalimat" },
-    { value: "thereIt", label: "There & It" },
+    { value: undefined, label: "Latihan umum", sublabel: "Semua tense · verbal, nominal & pasif" },
+    { value: "sentenceStructure", label: "Struktur & Urutan Kalimat", sublabel: "Susunan S–V–O & posisi keterangan" },
+    { value: "thereIt", label: "There & It", sublabel: "Keberadaan (ada), cuaca & penilaian" },
   ] },
   { label: "Pola kata", items: [
-    { value: "frequencyAdverbs", label: "Adverbs of Frequency" }, { value: "modals", label: "Modals" },
-    { value: "timePrepositions", label: "Preposisi waktu" }, { value: "comparisons", label: "Comparatives & Superlatives" },
-    { value: "gerundInfinitive", label: "Gerund & To-infinitive" }, { value: "quantifiers", label: "Quantifiers" },
-    { value: "habits", label: "Used to & Be Used to" }, { value: "causatives", label: "Causative Verbs" },
+    { value: "frequencyAdverbs", label: "Adverbs of Frequency", sublabel: "Posisi usually, often, always" },
+    { value: "modals", label: "Modals", sublabel: "Can, must, should, have to & able to" },
+    { value: "timePrepositions", label: "Preposisi waktu", sublabel: "Kapan memakai at, on, in, atau tanpa preposisi" },
+    { value: "comparisons", label: "Comparatives & Superlatives", sublabel: "Perbandingan dua hal & kelompok" },
+    { value: "gerundInfinitive", label: "Gerund & To-infinitive", sublabel: "32 pola V-ing vs to + V1" },
+    { value: "quantifiers", label: "Quantifiers", sublabel: "Much, many, some/any, a few/a little" },
+    { value: "habits", label: "Used to & Be Used to", sublabel: "Kebiasaan dulu vs terbiasa sekarang" },
+    { value: "causatives", label: "Causative Verbs", sublabel: "Menyuruh / meminta (have, get, make)" },
   ] },
   { label: "Hubungan antarklausa", items: [
-    { value: "relativeClause", label: "Relative clause" }, { value: "reasonClause", label: "Penghubung antarklausa" },
-    { value: "conditionals", label: "If / Conditionals" }, { value: "reportedSpeech", label: "Reported & Indirect Speech" },
-    { value: "wishes", label: "Wishes & Unreal Past" },
+    { value: "relativeClause", label: "Relative clause", sublabel: "Sisipan penjelas who, which & that" },
+    { value: "reasonClause", label: "Penghubung antarklausa", sublabel: "Because, although, when, before, after" },
+    { value: "conditionals", label: "If / Conditionals", sublabel: "Kalimat pengandaian tipe 0–3" },
+    { value: "reportedSpeech", label: "Reported & Indirect Speech", sublabel: "Kalimat tidak langsung (said / asked)" },
+    { value: "wishes", label: "Wishes & Unreal Past", sublabel: "Harapan & pengandaian (wish, would rather)" },
   ] },
 ];
 
