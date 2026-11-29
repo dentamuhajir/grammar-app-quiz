@@ -86,6 +86,13 @@ export const PHRASAL_GUIDE_VISUALS = {
     examples: [contextual("correct", "Kereta siap berangkat dalam waktu sangat dekat.", "Is about to leave menunjukkan tindakan belum dimulai tetapi segera terjadi.", t("The train "), t("is about to leave", "chunk"), t(".")),
       ex("incorrect", "Setelah be about to, gunakan V1 leave.", t("The train is about to "), t("leaving", "error"), t("."))],
   },
+  separableThreeWord: {
+    formulaLabel: "Separable vs Inseparable & 3-Word Phrasal Verbs",
+    formula: [t("turn it down / look it up", "chunk"), t(" (separable) · "), t("look after + objek", "chunk"), t(" (inseparable) · "), t("put up with / come up with", "chunk")],
+    examples: [ex("correct", "Pada separable phrasal verb, kata ganti (it/them) wajib di tengah.", t("Please "), t("turn it down", "chunk"), t(" and "), t("look it up", "chunk"), t(".")),
+      ex("correct", "Look after adalah inseparable; objek berada sesudah after.", t("She agreed to "), t("look after our cat", "chunk"), t(".")),
+      ex("correct", "Put off = menunda; call off = membatalkan; put up with = mentoleransi.", t("They "), t("put off", "chunk"), t(" the meeting, rather than "), t("calling it off", "chunk"), t("."))],
+  },
 } satisfies Record<string, GuideVisual>;
 
 export const CAUSATIVE_GUIDE_VISUALS = {
@@ -107,10 +114,10 @@ export const CAUSATIVE_GUIDE_VISUALS = {
   },
   makeLetHelp: {
     collapsible: true,
-    formula: [t("make / let + orang + V1 · help + orang + (to) V1", "verb")],
+    formula: [t("make / let + orang + V1 · help + orang + (to) V1 · be made to V1 (pasif)", "verb")],
     examples: [ex("compare", "Make menyatakan menyebabkan atau memaksa seseorang melakukan tindakan.", t("They "), t("made me wait", "verb"), t(".")),
-      ex("compare", "Let menyatakan izin untuk melakukan tindakan.", t("They "), t("let me leave", "verb"), t(".")),
-      ex("correct", "Help menerima V1 tanpa to; help me to carry juga benar.", t("Please "), t("help me carry", "verb"), t(" this box.")),
-      ex("incorrect", "Dalam kalimat aktif ini, make + orang memakai V1 tanpa to.", t("They made me "), t("to wait", "error"), t("."))],
+      ex("compare", "Dalam bentuk pasif (be made), wajib gunakan to + V1.", t("We "), t("were made to wait", "infinitive"), t(" outside.")),
+      ex("compare", "Let menyatakan izin (pasif: be allowed to + V1).", t("They "), t("let me leave", "verb"), t(". / I "), t("was allowed to leave", "infinitive"), t(".")),
+      ex("correct", "Help menerima V1 tanpa to; help me to carry juga benar.", t("Please "), t("help me carry", "verb"), t(" this box."))],
   },
 } satisfies Record<string, GuideVisual>;

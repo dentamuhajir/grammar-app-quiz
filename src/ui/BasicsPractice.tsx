@@ -23,10 +23,11 @@ import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSess
 
 export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
-  { label: "Kata kerja & bentuknya", topics: ["agreement", "gerunds", "modals", "passiveVoice", "habits", "causatives"] },
+  { label: "Kata kerja & pola verb", topics: ["agreement", "modals", "gerunds", "passiveVoice", "causatives", "habits"] },
   { label: "Kata sifat, keterangan & preposisi", topics: ["adjectives", "comparatives", "prepositions"] },
-  { label: "Kalimat & klausa", topics: ["sentenceStructure", "thereIt", "questions", "relatives", "conjunctions", "conditionals", "wishes", "reportedSpeech", "nounClauses", "participles", "inversion"] },
-  { label: "Ungkapan", topics: ["collocations", "phrasalVerbs", "ellipsis"] },
+  { label: "Struktur kalimat & pertanyaan", topics: ["sentenceStructure", "thereIt", "questions", "reportedSpeech"] },
+  { label: "Klausa & pengandaian", topics: ["conjunctions", "relatives", "nounClauses", "conditionals", "wishes"] },
+  { label: "Struktur lanjutan & ungkapan", topics: ["participles", "inversion", "ellipsis", "collocations", "phrasalVerbs"] },
 ];
 
 export function BasicsSession({ filter }: { filter: BasicsFilter }) {

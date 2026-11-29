@@ -29,7 +29,7 @@ export const BASICS_LABELS = {
   modals: "Modals",
   conjunctions: "Conjunctions",
   conditionals: "Conditionals (If)",
-  habits: "Used to & Kebiasaan",
+  habits: "Used to, Would & Be Used to",
   collocations: "Collocations & Chunks",
   phrasalVerbs: "Phrasal Verbs & Everyday Expressions",
   causatives: "Causative Verbs",

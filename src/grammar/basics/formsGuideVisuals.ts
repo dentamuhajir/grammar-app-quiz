@@ -29,6 +29,13 @@ export const PLURAL_GUIDE_VISUALS = {
       ex("correct", "Sheep tetap sama bentuknya meskipun jumlahnya lebih dari satu.", t("There are three "), t("sheep", "noun"), t(" in the field.")),
       ex("incorrect", "Jangan tambahkan -s lagi pada children.", t("The "), t("childrens", "error"), t(" are playing."))],
   },
+  specialNouns: {
+    formulaLabel: "Uncountable, selalu jamak, & akhiran -ics",
+    formula: [t("furniture / luggage", "noun"), t(" (uncountable tunggal) · "), t("police / scissors", "noun"), t(" (jamak) · "), t("Mathematics", "noun"), t(" (-ics tunggal)")],
+    examples: [ex("correct", "Furniture adalah uncountable noun (tanpa -s) dan memakai is.", t("All the "), t("furniture", "noun"), t(" "), t("is", "verb"), t(" new.")),
+      ex("correct", "Police dan benda berpasangan seperti scissors memakai verb jamak are.", t("The "), t("police", "noun"), t(" "), t("are", "verb"), t(" investigating.")),
+      ex("correct", "Kata sifat berangka dengan tanda hubung (-) sebelum noun tetap tunggal.", t("We had a "), t("fifteen-minute", "adjective"), t(" "), t("break", "noun"), t("."))],
+  },
 } satisfies Record<string, GuideVisual>;
 
 export const COMPARATIVE_GUIDE_VISUALS = {
@@ -39,9 +46,9 @@ export const COMPARATIVE_GUIDE_VISUALS = {
       ex("incorrect", "Jangan gabungkan more dan akhiran -er untuk perbandingan yang sama.", t("Maya is "), t("more taller", "error"), t(" than Rina."))],
   },
   superlative: {
-    formula: [t("the + adjective-est / the most + adjective", "adjective"), t(" + kelompok pembanding")],
+    formula: [t("the + adjective-est / the most + adjective", "adjective"), t(" + in (tempat) / of (periode)")],
     examples: [contextual("correct", "Memilih orang tertinggi di kelas.", "Tallest menyatakan yang paling tinggi dalam kelompok itu.", t("Maya is "), t("the tallest", "adjective"), t(" student in the class.")),
-      contextual("correct", "Memilih tas dengan harga tertinggi di toko.", "Expensive memakai the most expensive.", t("This is "), t("the most expensive", "adjective"), t(" bag in the shop.")),
+      contextual("correct", "Memilih hari paling bahagia dalam rentang hidup.", "Gunakan of sebelum periode waktu seperti my life atau the year.", t("It was "), t("the happiest", "adjective"), t(" day "), t("of", "preposition"), t(" my life.")),
       ex("incorrect", "Gunakan the tallest, bukan the most tallest.", t("Maya is "), t("the most tallest", "error"), t(" student in the class."))],
   },
   irregular: {
@@ -57,6 +64,14 @@ export const COMPARATIVE_GUIDE_VISUALS = {
     examples: [ex("correct", "Big menggandakan g sebelum -er.", t("This room is "), t("bigger", "adjective"), t(" than mine.")),
       ex("correct", "Konsonan + y pada happy menjadi i sebelum -er.", t("She looks "), t("happier", "adjective"), t(" today.")),
       ex("incorrect", "Gunakan happier, bukan happyer.", t("She looks "), t("happyer", "error"), t(" today."))],
+  },
+  modifiersDouble: {
+    collapsible: true,
+    formulaLabel: "Penguat perbandingan & The ..., the ...",
+    formula: [t("much / far / a lot + comparative", "adjective"), t(" · "), t("The + comparative ..., the + comparative ...", "clause")],
+    examples: [ex("correct", "Gunakan much atau far (bukan very) untuk memperkuat comparative.", t("The train is "), t("much faster", "adjective"), t(" than driving.")),
+      ex("correct", "Double comparative menyatakan semakin ..., semakin ... .", t("The more", "adjective"), t(" you practice, "), t("the more confident", "adjective"), t(" you become.")),
+      ex("correct", "The same selalu berpasangan dengan as (bukan like).", t("My phone is "), t("the same model as", "adjective"), t(" yours."))],
   },
 } satisfies Record<string, GuideVisual>;
 
@@ -75,8 +90,8 @@ export const DETERMINER_GUIDE_VISUALS = {
   },
   eachEvery: {
     formula: [t("each / every", "determiner"), t(" + benda tunggal + verb tunggal")],
-    examples: [contextual("compare", "Menyoroti siswa satu per satu.", "Each diikuti student tunggal dan has.", t("Each student", "determiner"), t(" "), t("has", "verb"), t(" a book.")),
-      contextual("compare", "Mencakup seluruh siswa dalam kelompok.", "Every juga diikuti student tunggal dan has.", t("Every student", "determiner"), t(" "), t("has", "verb"), t(" a book.")),
+    examples: [contextual("compare", "Menyoroti siswa satu per satu (bisa untuk 2 hal atau lebih).", "Each diikuti student tunggal dan has.", t("Each student", "determiner"), t(" "), t("has", "verb"), t(" a book.")),
+      contextual("compare", "Mencakup seluruh siswa dalam kelompok (3 hal atau lebih).", "Every juga diikuti student tunggal dan has.", t("Every student", "determiner"), t(" "), t("has", "verb"), t(" a book.")),
       ex("incorrect", "Setelah every pada pola ini, gunakan student tunggal.", t("Every "), t("students", "error"), t(" has a book."))],
   },
   two: {
@@ -86,6 +101,21 @@ export const DETERMINER_GUIDE_VISUALS = {
       contextual("compare", "Dari dua jawaban, tidak ada yang benar.", "Neither menyatakan tidak satu pun dari keduanya.", t("Neither answer", "determiner"), t(" is correct.")),
       ex("incorrect", "Dalam pola both + noun ini, gunakan students jamak.", t("Both "), t("student", "error"), t(" passed the test."))],
   },
+  anotherOther: {
+    formulaLabel: "Another vs Other vs The Other(s)",
+    formula: [t("another", "determiner"), t(" + tunggal · "), t("other", "determiner"), t(" + jamak · "), t("the other", "determiner"), t(" (sisa spesifik) · "), t("others / the others", "object"), t(" (mandiri)")],
+    examples: [contextual("compare", "Meminta satu cangkir tambahan lagi (belum spesifik).", "Another (= an + other) diikuti countable noun tunggal.", t("May I have "), t("another", "determiner"), t(" "), t("cup", "noun"), t("?")),
+      contextual("compare", "Menunjuk satu sisa terakhir dari dua saudara.", "The other menunjuk sisa spesifik yang sudah jelas.", t("One is a teacher, and "), t("the other", "determiner"), t(" is an engineer.")),
+      contextual("compare", "Menerangkan benda jamak vs berdiri sendiri tanpa noun.", "Other diikuti people; others berdiri sendiri sebagai kata ganti.", t("Some "), t("other people", "noun"), t(" arrived early, while "), t("others", "object"), t(" came late."))],
+  },
+  allWholeNoNone: {
+    collapsible: true,
+    formulaLabel: "All vs Whole · No vs None",
+    formula: [t("all (the) + noun", "determiner"), t(" vs "), t("the whole + tunggal", "determiner"), t(" · "), t("no + noun", "determiner"), t(" vs "), t("none (of)", "object")],
+    examples: [ex("compare", "The berada sebelum whole pada kata benda tunggal.", t("She spent "), t("the whole afternoon", "determiner"), t(" reading.")),
+      ex("compare", "All berada sebelum the.", t("All the lights", "determiner"), t(" went out.")),
+      ex("compare", "No diikuti kata benda; none berdiri sendiri atau diikuti of.", t("There is "), t("no milk", "determiner"), t(" left, and "), t("none of", "object"), t(" the shops are open."))],
+  },
 } satisfies Record<string, GuideVisual>;
 
 export const HABIT_GUIDE_VISUALS = {
@@ -93,6 +123,13 @@ export const HABIT_GUIDE_VISUALS = {
     formula: [t("used to + V1", "verb"), t(" (kebiasaan / keadaan masa lalu)")],
     examples: [contextual("correct", "Dulu tinggal di Bali; sekarang sudah tidak.", "Used to live menyebut keadaan masa lalu.", t("She "), t("used to live", "verb"), t(" in Bali.")),
       ex("incorrect", "Setelah used to untuk kebiasaan lampau, gunakan V1 live.", t("She used to "), t("living", "error"), t(" in Bali."))],
+  },
+  wouldVsUsedTo: {
+    formulaLabel: "Would vs Used to (Masa Lalu)",
+    formula: [t("would + V1", "verb"), t(" (hanya aksi berulang) · "), t("used to + V1", "verb"), t(" (aksi berulang & keadaan/state)")],
+    examples: [contextual("compare", "Tindakan berulang saat liburan masa kecil.", "Would + V1 dan used to + V1 sama-sama dapat dipakai untuk aksi berulang.", t("Every summer, we "), t("would visit", "verb"), t(" our grandparents.")),
+      contextual("compare", "Keadaan/kepemilikan di masa lalu (state).", "Untuk stative verbs (be, live, have, own), wajib gunakan used to — tidak boleh would.", t("This shop "), t("used to be", "verb"), t(" a cinema.")),
+      ex("incorrect", "Jangan gunakan would untuk keadaan masa lalu (state).", t("This shop "), t("would be", "error"), t(" a cinema thirty years ago."))],
   },
   accustomed: {
     formula: [t("be used "), t("to", "preposition"), t(" + "), t("V-ing", "gerund"), t(" / kata benda (sudah terbiasa)")],

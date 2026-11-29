@@ -355,16 +355,46 @@ test("existing sentence generator and checker still agree", () => {
 });
 
 test("every basics topic has a complete topic guide and questions avoid spoiler contexts", () => {
+  assert.equal(TOPIC_GROUPS.length, 6);
   for (const topic of Object.keys(BASICS_LABELS) as BasicsTopic[]) {
     const guide = BASICS_TOPIC_GUIDES[topic];
     assert.ok(guide, `missing guide for ${topic}`);
     assert.ok(guide.summary.length > 20, topic);
-    assert.ok(guide.rules.length >= 3, topic);
+    assert.ok(guide.rules.length >= 4, topic);
     assert.ok(guide.examples.length >= 3, topic);
+    const deck = createDeck(topic);
+    assert.ok(deck.length >= 10, `${topic} deck too small: ${deck.length}`);
   }
   for (const q of BASICS_POOL) {
     if (q.topic === "conditionals" || q.topic === "quantifiers" || q.topic === "modals" || q.topic === "prepositions") {
       assert.equal(q.context, undefined, `unexpected spoiler context on ${q.id}`);
     }
   }
+  // Verify mistakeHint returns question-specific hint for structure and thereIt topics instead of plural fallback
+  assert.equal(mistakeHint(question("structure-adverbs"), "at home quietly"), question("structure-adverbs").hint);
+  assert.equal(mistakeHint(question("there-it-weather"), "there"), question("there-it-weather").hint);
+  // Verify expanded bestseller questions
+  assert.equal(checkBasicsAnswer(question("habit-used-to-vs-would-state"), "used to"), "correct");
+  assert.equal(checkBasicsAnswer(question("habit-used-to-vs-would-state"), "would"), "incorrect");
+  assert.equal(checkBasicsAnswer(question("ext-det-the-other-two"), "the other"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-report-neg-command"), "not to"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-part-perfect-having"), "having finished"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-invert-hardly"), "had I left"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-invert-cleft-what"), "what"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-tag-am-i"), "aren't I"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-tag-lets"), "shall we"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-word-such-noun"), "such"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-modal-deduction-cant-be"), "can't be"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-phrasal-turn-off-pronoun"), "turn it down"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-caus-passive-made"), "to wait"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-art-inst-hospital"), "-"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-plur-uncount-furniture"), "furniture"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-pro-each-other"), "each other"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-quant-most-of-the"), "most of"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-comp-double-the-more"), "the more confident"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-prep-by-deadline"), "by"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-conj-despite-noun"), "in spite of"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-rel-quantifier-of-whom"), "whom"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-cond-in-case"), "in case"), "correct");
+  assert.equal(checkBasicsAnswer(question("ext-gerund-passive-being"), "being"), "correct");
 });
