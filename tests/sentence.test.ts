@@ -516,8 +516,8 @@ test("settings presets and grouped focus changes preserve supported drills and t
   assert.deepEqual(SENTENCE_PRESETS.find(p => p.id === "everyday")!.filter.tenses,
     ["presentSimple", "pastSimple", "presentContinuous", "futureSimple"]);
   const focuses = SENTENCE_FOCUS_GROUPS.flatMap(group => group.items.map(item => item.value));
-  assert.equal(focuses.length, 12);
-  assert.equal(new Set(focuses).size, 12);
+  assert.equal(focuses.length, 16);
+  assert.equal(new Set(focuses).size, 16);
   const custom: MultiQuizFilter = { ...DEFAULT_MULTI_FILTER, tenses: ["pastSimple"], modes: ["passive"], forms: ["whQuestion"] };
   for (const preset of SENTENCE_PRESETS) {
     assert.equal(matchingSentencePreset(preset.filter)?.id, preset.id);

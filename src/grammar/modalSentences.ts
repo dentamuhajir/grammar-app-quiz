@@ -1,6 +1,6 @@
 import { SUBJECTS } from "./data/subjects";
 import { VERBS } from "./data/verbs";
-import { conjugateNominal, conjugateVerbal } from "./engine";
+import { conjugateNominal, conjugateVerbal, nominalClusters, verbalClusters } from "./engine";
 import { FORM_LABELS } from "./labels";
 import type { Question, SentenceForm, Tense, Verb } from "./types";
 
@@ -133,13 +133,39 @@ export function buildModalQuestion(form: SentenceForm, pattern?: string, selecti
     : p.structure === "able" || p.structure === "allowed" ? "Sesuaikan be dengan subjek dan waktu; setelah to gunakan V1."
       : p.perfect ? "Gunakan modal + have + V3; have tidak berubah menjadi has/had."
         : "Gunakan modal + V1 tanpa -s atau to. Negatif memakai not; tanya membalik modal dan subjek tanpa do/does/did."}`;
+  type Part = NonNullable<NonNullable<Question["focused"]>["analysis"]>["parts"][number];
+  const parts: Part[] = [];
+  if (p.structure === "able" || p.structure === "allowed") {
+    const clusters = nominalClusters(tense, subject, false);
+    const label = p.structure === "able" ? "able to" : "allowed to";
+    if (form === "positive") parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.positiveCluster, role: "Be / auxiliary" });
+    else if (form === "negative") parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.aux, role: "Be / auxiliary" }, { text: "not", role: "Negasi" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    else parts.push({ text: clusters.aux, role: "Be / auxiliary" }, { text: subject.text, role: "Subjek" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    parts.push({ text: label, role: "Pola semi-modal" }, { text: verb.base, role: "Verb dasar (V1)" }, ...(verb.object ? [{ text: verb.object, role: "Objek" }] : []), { text: time, role: "Keterangan waktu" });
+  } else if (p.structure === "haveTo") {
+    const haveVerb: Verb = { ...verb, base: "have", thirdSingular: "has", past: "had", participle: "had", ing: "having", object: "" };
+    const clusters = verbalClusters(tense, subject, haveVerb);
+    if (form === "positive") parts.push({ text: subject.text, role: "Subjek" }, { text: `${clusters.positiveCluster} to`, role: "Kewajiban (have to)" });
+    else if (form === "negative") parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.aux, role: "Auxiliary" }, { text: "not", role: "Negasi" }, { text: `${clusters.afterAux} to`, role: "Kewajiban (have to)" });
+    else parts.push({ text: clusters.aux, role: "Auxiliary" }, { text: subject.text, role: "Subjek" }, { text: `${clusters.afterAux} to`, role: "Kewajiban (have to)" });
+    parts.push({ text: verb.base, role: "Verb dasar (V1)" }, ...(verb.object ? [{ text: verb.object, role: "Objek" }] : []), { text: time, role: "Keterangan waktu" });
+  } else {
+    const modalWord = p.modal!;
+    if (form === "positive") parts.push({ text: subject.text, role: "Subjek" }, { text: modalWord, role: "Modal" });
+    else if (form === "negative") parts.push({ text: subject.text, role: "Subjek" }, { text: modalWord === "can" ? "cannot" : modalWord, role: "Modal", ...(modalWord === "can" ? { alternatives: ["can not"] } : {}) }, ...(modalWord === "can" ? [] : [{ text: "not", role: "Negasi" }]));
+    else parts.push({ text: modalWord, role: "Modal" }, { text: subject.text, role: "Subjek" });
+    if (p.perfect) parts.push({ text: `have ${verb.participle}`, role: "Perfect infinitive (have + V3)" });
+    else parts.push({ text: verb.base, role: "Verb dasar (V1)" });
+    if (verb.object) parts.push({ text: verb.object, role: "Objek" });
+    parts.push({ text: time, role: "Keterangan waktu" });
+  }
   return {
     tense, mode: "verbal", form, subject, verb, answer, timeSignal: time,
     focused: {
       label: "Modals", instruction: `Gunakan pola ${p.label}. ${meaning(p, form)} ${p.context ?? ""}`.trim(),
       rows: [{ label: "Bahan kalimat", detail: `${MODAL_FUNCTIONS.find(f => f.value === p.function)!.label} · ${MODAL_TIMES.find(t => t.value === p.time)!.label} · ${p.label} · Verbal · ${FORM_LABELS[form]}`,
         cues: { subject: subject.text, modal: p.label.split(" · ")[0].replace(" + V3", ""), verb: verb.base, complement: verb.object, time } }],
-      explanation, alternatives: [],
+      explanation, alternatives: [], analysis: { parts },
     },
   };
 }

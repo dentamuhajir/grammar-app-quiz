@@ -1,7 +1,7 @@
 import { COMPLEMENTS } from "./data/complements";
 import { SUBJECTS } from "./data/subjects";
 import { VERBS } from "./data/verbs";
-import { conjugateNominal, conjugateVerbal } from "./engine";
+import { conjugateNominal, conjugateVerbal, nominalClusters, verbalClusters } from "./engine";
 import { FORM_LABELS, MODE_LABELS, TENSE_LABELS } from "./labels";
 import type { Mode, Question, SentenceForm, Tense } from "./types";
 
@@ -44,6 +44,37 @@ export function buildFrequencyQuestion(tense: Tense, mode: Mode, form: SentenceF
   const explanation = form === "negative"
     ? `Letakkan ${adverb} setelah not. Not ${adverb} berarti ${meaning}; jangan pindahkan adverb melewati not karena maknanya dapat berubah.`
     : `Letakkan ${adverb} sebelum verb utama tanpa auxiliary, atau setelah auxiliary pertama/be. Usually dan often juga dapat berada di awal kalimat positif; often dapat berada di akhir.`;
+  type Part = NonNullable<NonNullable<Question["focused"]>["analysis"]>["parts"][number];
+  const parts: Part[] = [];
+  if (verb) {
+    const clusters = verbalClusters(tense, subject, verb);
+    if (form === "positive") {
+      if (clusters.aux && clusters.positiveCluster.includes(" ")) {
+        parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.aux, role: "Auxiliary" }, { text: adverb, role: "Adverb of frequency" }, { text: clusters.afterAux, role: "Verb utama" });
+      } else {
+        parts.push({ text: subject.text, role: "Subjek" }, { text: adverb, role: "Adverb of frequency" }, { text: clusters.positiveCluster, role: "Verb utama" });
+      }
+    } else if (form === "negative") {
+      parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.aux, role: "Auxiliary" }, { text: "not", role: "Negasi" }, { text: adverb, role: "Adverb of frequency" }, { text: clusters.afterAux, role: "Verb utama" });
+    } else {
+      parts.push({ text: clusters.aux, role: "Auxiliary" }, { text: subject.text, role: "Subjek" }, { text: adverb, role: "Adverb of frequency" }, { text: clusters.afterAux, role: "Verb utama" });
+    }
+    if (verb.object) parts.push({ text: verb.object, role: "Objek" });
+  } else {
+    const clusters = nominalClusters(tense, subject, false);
+    if (form === "positive") {
+      if (clusters.afterAux) {
+        parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.aux, role: "Auxiliary" }, { text: adverb, role: "Adverb of frequency" }, { text: clusters.afterAux, role: "Be" });
+      } else {
+        parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.positiveCluster, role: "Be" }, { text: adverb, role: "Adverb of frequency" });
+      }
+    } else if (form === "negative") {
+      parts.push({ text: subject.text, role: "Subjek" }, { text: clusters.aux, role: "Be / auxiliary" }, { text: "not", role: "Negasi" }, { text: adverb, role: "Adverb of frequency" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    } else {
+      parts.push({ text: clusters.aux, role: "Be / auxiliary" }, { text: subject.text, role: "Subjek" }, { text: adverb, role: "Adverb of frequency" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    }
+    parts.push({ text: complement!.text, role: "Pelengkap subjek" });
+  }
   return {
     tense, mode, form, subject, verb, complement, answer,
     focused: {
@@ -51,7 +82,7 @@ export function buildFrequencyQuestion(tense: Tense, mode: Mode, form: SentenceF
       instruction: "Susun kalimat dengan adverb frekuensi yang tersedia. Pada bentuk negatif, letakkan adverb setelah not.",
       rows: [{ label: "Bahan kalimat", detail: `${TENSE_LABELS[tense]} · ${MODE_LABELS[mode]} · ${FORM_LABELS[form]}`,
         cues: { subject: subject.text, verb: verb?.base ?? "be", complement: verb?.object ?? complement?.text, time: adverb } }],
-      explanation, alternatives,
+      explanation, alternatives, analysis: { parts },
     },
   };
 }

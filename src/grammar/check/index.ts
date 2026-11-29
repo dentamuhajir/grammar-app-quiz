@@ -31,6 +31,22 @@ function matchScore(diff: DiffToken[]): number {
  * - Tries ambiguous contraction readings ('s = is/has) and keeps the best.
  * - Returns a word-level diff and one targeted hint when wrong.
  */
+function focusedDiagnosticHint(q: Question, diff: DiffToken[]): string {
+  const base = q.focused!.explanation;
+  const issues = diff.filter(d => d.op !== "match");
+  if (!issues.length) return base;
+  const missing = new Set(issues.filter(d => d.correct).map(d => d.correct));
+  const moved = issues.map(d => d.user).find(word => word && missing.has(word));
+  if (moved) {
+    return `${base} (Periksa urutan kata: posisi “${moved}” belum tepat.)`;
+  }
+  const first = issues[0];
+  if (first.op === "missing" && first.correct === "not") {
+    return `${base} (Perhatikan label bentuk Negatif: tambahkan “not” setelah kata bantu.)`;
+  }
+  return base;
+}
+
 export function checkAnswer(q: Question, raw: string): CheckResult {
   const canonical = checkReference(q, raw);
   if (canonical.empty || canonical.correct) return canonical;
@@ -41,7 +57,7 @@ export function checkAnswer(q: Question, raw: string): CheckResult {
       if (result.correct) return result;
       if (errorCount(result) < errorCount(closest)) closest = result;
     }
-    return { ...closest, hint: q.focused.explanation };
+    return { ...closest, hint: focusedDiagnosticHint(q, closest.diff) };
   }
   if (q.reasonClause) {
     const fronted = checkReference({ ...q, answer: q.reasonClause.frontedAnswer }, raw);

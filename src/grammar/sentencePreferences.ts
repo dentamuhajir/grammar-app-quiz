@@ -32,6 +32,10 @@ const patterns: Record<NonNullable<MultiQuizFilter["focus"]>, readonly string[]>
   thereIt: patternValues(STRUCTURE_PATTERNS.thereIt),
   reasonClause: patternValues(STRUCTURE_PATTERNS.reasonClause),
   relativeClause: ["who", "which", ...patternValues(STRUCTURE_PATTERNS.relativeClause)],
+  habits: patternValues(STRUCTURE_PATTERNS.habits),
+  causatives: patternValues(STRUCTURE_PATTERNS.causatives),
+  reportedSpeech: patternValues(STRUCTURE_PATTERNS.reportedSpeech),
+  wishes: patternValues(STRUCTURE_PATTERNS.wishes),
   modals: patternValues(MODAL_PATTERNS),
 };
 function record(value: unknown): value is Record<string, unknown> {

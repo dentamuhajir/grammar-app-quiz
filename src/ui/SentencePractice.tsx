@@ -204,7 +204,13 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     ? BASICS_TOPIC_GUIDES[structureFocus === "relativeClause" ? "relatives" : structureFocus === "reasonClause" ? "conjunctions" : structureFocus]
     : filter.focus === "gerundInfinitive" ? gerundGuide({ ...filter, focusPattern: question.focused?.pattern ?? filter.focusPattern })
     : filter.focus === "comparisons" ? BASICS_TOPIC_GUIDES.comparatives
-    : filter.focus === "timePrepositions" ? BASICS_TOPIC_GUIDES.prepositions : undefined;
+    : filter.focus === "timePrepositions" ? BASICS_TOPIC_GUIDES.prepositions
+    : filter.focus === "modals" ? BASICS_TOPIC_GUIDES.modals
+    : filter.focus === "conditionals" ? BASICS_TOPIC_GUIDES.conditionals
+    : filter.focus === "quantifiers" ? BASICS_TOPIC_GUIDES.quantifiers
+    : filter.focus === "frequencyAdverbs" ? BASICS_TOPIC_GUIDES.adjectives
+    : filter.focus === "relativeClause" ? BASICS_TOPIC_GUIDES.relatives
+    : filter.focus === "reasonClause" ? BASICS_TOPIC_GUIDES.conjunctions : undefined;
   const translation = practiceMode === "translate" ? sentenceTranslation(question) : null;
   const relativeFeedback = relative && <p className="basics-explanation">
     <strong lang="en">{relative.pronoun}</strong> merujuk pada <strong lang="en">{relative.antecedent}</strong>, {relative.pronoun === "who" ? "orang" : "benda"} yang dijelaskan dalam sisipan.
@@ -264,7 +270,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     setGuideOpen(false);
   }, [desktop, materialOpen, guideOpen]);
 
-  const material = question.focused?.analysis && focusGuide ? <TopicGuide guide={focusGuide} />
+  const material = (question.focused?.analysis || relative || reason) && focusGuide ? <TopicGuide guide={focusGuide} />
     : question.focused ? <p className="note">{question.focused.explanation}</p>
     : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
       hint={result && !result.correct && !result.empty ? result.hint : undefined}
@@ -273,6 +279,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     onExplore={() => { setGuideOpen(false); onExplore(question); }} />;
   const hideStudyMaterial = !solved && (question.focused
     ? !question.focused.analysis || !focusGuide
+    : (relative || reason) ? !focusGuide
     : practiceMode !== "arrange" && !materialRequested);
 
   const check = useCallback(() => {
@@ -385,7 +392,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
         >
           <div className="sentence-exercise-header">
           <div className="tags">
-            {focusLabel && (question.focused?.analysis ? <button type="button" className="tag tag-tense tag-clickable"
+            {focusLabel && ((question.focused?.analysis || relative || reason) && focusGuide ? <button type="button" className="tag tag-tense tag-clickable"
               onClick={openMaterial} title="Buka materi fokus latihan">{focusLabel} ⓘ</button>
               : <span className="tag tag-tense">{focusLabel}</span>)}
             {showBadges && !focusLabel && (

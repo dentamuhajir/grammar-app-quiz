@@ -1,4 +1,4 @@
-import { conjugateNominal, conjugatePassive, conjugateVerbal } from "./engine";
+import { conjugateNominal, conjugatePassive, conjugateVerbal, nominalClusters, passiveClusters, verbalClusters } from "./engine";
 import { FORM_LABELS, MODE_LABELS, TENSE_LABELS } from "./labels";
 import type { ClauseCues, Mode, Question, SentenceForm, Subject, Tense, Verb } from "./types";
 import type { StructurePattern } from "./structureSentences";
@@ -179,6 +179,8 @@ export function buildConditionalQuestion(pattern: FocusPattern | undefined, form
   const chosen = pool[Math.floor(Math.random() * pool.length)];
   const subject: Subject = { text: chosen.situation.result.subject, number: chosen.situation.result.number, person: chosen.situation.result.person, entity: "person" };
   const resultDetail = form === "yesNoQuestion" ? "Yes/No Question" : form === "negative" ? "Negatif" : "Positif";
+  const conditionText = conditionClause(chosen.situation.condition, type);
+  const resultText = resultClause(chosen.situation.result, type, form);
   return {
     ...questionBase("presentSimple", "verbal", form, subject, chosen.answer),
     focused: {
@@ -190,6 +192,12 @@ export function buildConditionalQuestion(pattern: FocusPattern | undefined, form
       ],
       explanation: conditionalExplanation(type),
       alternatives: [chosen.alternative],
+      analysis: {
+        parts: [
+          { text: `If ${conditionText}`, role: "Klausa syarat (If)" },
+          { text: resultText, role: "Klausa hasil", alternatives: [cap(resultText)] },
+        ],
+      },
     },
   };
 }
@@ -321,6 +329,28 @@ function buildQuantifierQuestion(pattern: FocusPattern | undefined, tense: Tense
   }
 
   const spec = QUANT_SPECS[selected];
+  type Part = NonNullable<NonNullable<Question["focused"]>["analysis"]>["parts"][number];
+  const parts: Part[] = [];
+  if (mode === "verbal") {
+    const action = verb("need", "needs", "needed", "needed", "needing", "");
+    const clusters = verbalClusters(tense, person, action);
+    if (form === "positive") parts.push({ text: person.text, role: "Subjek" }, { text: clusters.positiveCluster, role: "Verb utama" });
+    else if (form === "negative") parts.push({ text: person.text, role: "Subjek" }, { text: clusters.aux, role: "Auxiliary" }, { text: "not", role: "Negasi" }, { text: clusters.afterAux, role: "Verb utama" });
+    else parts.push({ text: clusters.aux, role: "Auxiliary" }, { text: person.text, role: "Subjek" }, { text: clusters.afterAux, role: "Verb utama" });
+    parts.push({ text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Kata benda (Objek)" });
+  } else if (mode === "nominal") {
+    const clusters = nominalClusters(tense, subject, false);
+    if (form === "positive") parts.push({ text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Inti subjek" }, { text: clusters.positiveCluster, role: "Be / auxiliary" });
+    else if (form === "negative") parts.push({ text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Inti subjek" }, { text: clusters.aux, role: "Be / auxiliary" }, { text: "not", role: "Negasi" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    else parts.push({ text: clusters.aux, role: "Be / auxiliary" }, { text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Inti subjek" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    parts.push({ text: "available", role: "Pelengkap subjek" });
+  } else {
+    const clusters = passiveClusters(tense, subject);
+    if (form === "positive") parts.push({ text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Subjek penerima tindakan" }, { text: clusters.positiveCluster, role: "Be / auxiliary" });
+    else if (form === "negative") parts.push({ text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Subjek penerima tindakan" }, { text: clusters.aux, role: "Be / auxiliary" }, { text: "not", role: "Negasi" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    else parts.push({ text: clusters.aux, role: "Be / auxiliary" }, { text: quantWord, role: "Quantifier" }, { text: noun.text, role: "Subjek penerima tindakan" }, ...(clusters.afterAux ? [{ text: clusters.afterAux, role: "Be" }] : []));
+    parts.push({ text: "used", role: "Kata kerja V3" });
+  }
   return {
     ...questionBase(tense, mode, form, subject, answer),
     focused: {
@@ -328,6 +358,7 @@ function buildQuantifierQuestion(pattern: FocusPattern | undefined, tense: Tense
       rows: [{ label: "Bahan kalimat", detail: `${selected} · ${quantWord} · ${TENSE_LABELS[tense]} · ${MODE_LABELS[mode]} · ${FORM_LABELS[form]}`, cues }],
       explanation: spec.explain(quantWord),
       alternatives: [],
+      analysis: { parts },
     },
   };
 }

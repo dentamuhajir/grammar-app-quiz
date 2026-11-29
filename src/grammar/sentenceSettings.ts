@@ -38,10 +38,12 @@ export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; labe
     { value: "frequencyAdverbs", label: "Adverbs of Frequency" }, { value: "modals", label: "Modals" },
     { value: "timePrepositions", label: "Preposisi waktu" }, { value: "comparisons", label: "Comparatives & Superlatives" },
     { value: "gerundInfinitive", label: "Gerund & To-infinitive" }, { value: "quantifiers", label: "Quantifiers" },
+    { value: "habits", label: "Used to & Be Used to" }, { value: "causatives", label: "Causative Verbs" },
   ] },
   { label: "Hubungan antarklausa", items: [
     { value: "relativeClause", label: "Relative clause" }, { value: "reasonClause", label: "Penghubung antarklausa" },
-    { value: "conditionals", label: "If / Conditionals" },
+    { value: "conditionals", label: "If / Conditionals" }, { value: "reportedSpeech", label: "Reported & Indirect Speech" },
+    { value: "wishes", label: "Wishes & Unreal Past" },
   ] },
 ];
 
@@ -51,11 +53,17 @@ export function selectSentenceFocus(current: MultiQuizFilter, general: MultiQuiz
     const kept = selected.filter(item => available.includes(item));
     return kept.length ? kept : [...available];
   };
-  if (focus === "sentenceStructure" || focus === "thereIt" || focus === "reasonClause") {
+  if (focus === "sentenceStructure" || focus === "thereIt" || focus === "reasonClause" || focus === "habits" || focus === "causatives" || focus === "reportedSpeech" || focus === "wishes") {
     const focusPattern = focus === "reasonClause" ? "because" : undefined;
     const items = structureItems(focus as StructureFocus, focusPattern);
-    return { ...current, focus, focusPattern, tenses: retain(current.tenses, [...new Set(items.map(i => i.tense))]),
-      modes: [...new Set(items.map(i => i.mode))], forms: retain(current.forms, [...new Set(items.map(i => i.form))]) };
+    const next: MultiQuizFilter = { ...current, focus, focusPattern,
+      tenses: retain(current.tenses, [...new Set(items.map(i => i.tense))]),
+      modes: retain(current.modes, [...new Set(items.map(i => i.mode))]),
+      forms: retain(current.forms, [...new Set(items.map(i => i.form))]) };
+    if (!items.some(i => next.tenses.includes(i.tense) && next.modes.includes(i.mode) && next.forms.includes(i.form))) {
+      next.tenses = [items[0].tense]; next.modes = [items[0].mode]; next.forms = [items[0].form];
+    }
+    return next;
   }
   if (focus === "modals") return { ...current, focus, focusPattern: undefined, modalFunction: "ability", modalTime: "present",
     modalPattern: undefined, modes: ["verbal"], forms: retain(current.forms, FOCUSED_FORMS) };

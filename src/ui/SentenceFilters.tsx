@@ -94,8 +94,13 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
     const forms = [...new Set(pool.map(item => item.form))];
     const retainedTenses = draft.tenses.filter(t => tenses.includes(t));
     const retainedForms = draft.forms.filter(f => forms.includes(f));
-    setDraft({ ...draft, focus, focusPattern: pattern, tenses: retainedTenses.length ? retainedTenses : tenses,
-      modes, forms: retainedForms.length ? retainedForms : forms });
+    const next: MultiQuizFilter = { ...draft, focus, focusPattern: pattern,
+      tenses: retainedTenses.length ? retainedTenses : tenses,
+      modes, forms: retainedForms.length ? retainedForms : forms };
+    if (!pool.some(i => next.tenses.includes(i.tense) && next.modes.includes(i.mode) && next.forms.includes(i.form))) {
+      next.tenses = [pool[0].tense]; next.modes = [pool[0].mode]; next.forms = [pool[0].form];
+    }
+    setDraft(next);
   }
   function changeModal(selection: ModalSelection) {
     const next = { ...draft, ...selection };
