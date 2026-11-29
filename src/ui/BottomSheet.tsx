@@ -6,6 +6,7 @@ interface BottomSheetProps {
   closeButtonOnly?: boolean;
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
 }
 
 export function BottomSheet({
@@ -14,6 +15,7 @@ export function BottomSheet({
   closeButtonOnly = false,
   title,
   children,
+  footer,
 }: BottomSheetProps) {
   const startY = useRef<number | null>(null);
 
@@ -67,6 +69,7 @@ export function BottomSheet({
           </button>
         </div>
         <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-footer">{footer}</div>}
       </div>
     </div>
   );

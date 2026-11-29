@@ -105,8 +105,19 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
   }
   const empty = (!conditionalFocus && !modalFocus && !activeDraft.tenses.length) || !activeDraft.modes.length || !activeDraft.forms.length;
   const supported = quizCombinations(activeDraft).length;
+  const validationMessage = empty
+    ? modalFocus ? "Pilih minimal satu bentuk kalimat." : reasonFocus ? "Pilih minimal satu tense." : "Pilih minimal satu tense, satu jenis, dan satu bentuk kalimat."
+    : !supported ? modalFocus ? "Kombinasi fungsi, waktu, pola, dan bentuk ini belum didukung. Sesuaikan pilihan untuk melanjutkan."
+      : "Kombinasi ini belum didukung. Pilih tense atau jenis kalimat lain untuk melanjutkan." : undefined;
 
-  return <BottomSheet open closeButtonOnly onClose={onClose} title="Pengaturan latihan">
+  return <BottomSheet open closeButtonOnly onClose={onClose} title="Pengaturan latihan" footer={<>
+    <div id="sentence-filter-feedback" className="sentence-filter-feedback" aria-live="polite">
+      {validationMessage && <p className="hint">{validationMessage}</p>}
+    </div>
+    <button type="button" className="btn btn-primary" disabled={empty || !supported}
+      aria-describedby={validationMessage ? "sentence-filter-feedback" : undefined}
+      onClick={() => onApply(activeDraft, mode, draft.focus ? generalDraft : { ...activeDraft, focus: undefined, focusPattern: undefined })}>Terapkan</button>
+  </>}>
     <div className="sheet-form">
       <fieldset className="sentence-filter-group">
         <legend>Fokus latihan</legend>
@@ -307,16 +318,6 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
         <summary>Bantuan &amp; latihan lainnya</summary>
         <PracticeModePicker value={mode} onChange={setMode} />
       </details>}
-
-      <div aria-live="polite">
-        {empty ? <p className="hint">{modalFocus ? "Pilih minimal satu bentuk kalimat." : reasonFocus ? "Pilih minimal satu tense." : "Pilih minimal satu tense, satu jenis, dan satu bentuk kalimat."}</p>
-          : !supported ? <p className="hint">
-            {modalFocus ? "Kombinasi fungsi, waktu, pola, dan bentuk ini belum didukung. Sesuaikan pilihan untuk melanjutkan."
-              : "Kombinasi ini belum didukung. Pilih tense atau jenis kalimat lain untuk melanjutkan."}
-          </p> : null}
-      </div>
-      <button type="button" className="btn btn-primary" disabled={empty || !supported}
-        onClick={() => onApply(activeDraft, mode, draft.focus ? generalDraft : { ...activeDraft, focus: undefined, focusPattern: undefined })}>Terapkan pengaturan</button>
     </div>
   </BottomSheet>;
 }
