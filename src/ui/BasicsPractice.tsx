@@ -1,5 +1,5 @@
 import { useEffect, useId, useReducer, useRef, useState } from "react";
-import { BASICS_LABELS } from "../grammar/labels";
+import { BASICS_LABELS, BASICS_SUBLABELS } from "../grammar/labels";
 import {
   BASICS_TOPIC_GUIDES,
   checkBasicsAnswer,
@@ -12,7 +12,7 @@ import {
   type BasicsTopic,
 } from "../grammar/basics/engine";
 import { BottomSheet } from "./BottomSheet";
-import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
+import { BookIcon, SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
 import { SwipeGuide } from "./SwipeGuide";
@@ -116,9 +116,14 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
       <div className="sentence-practice-column">
       {desktop && <div className="sentence-workspace-toolbar">
         <h2 className="sentence-question-title">Latihan topik grammar</h2>
-        <div className="sentence-session-progress" role="status" aria-label="Progres sesi topik" aria-atomic="true">
-          <span><strong>{session.completed}</strong> selesai</span>
-          <span><strong>{session.streak}</strong> streak</span>
+        <div className="topics-toolbar-meta">
+          <div className="sentence-session-progress" role="status" aria-label="Progres sesi topik" aria-atomic="true">
+            <span><strong>{session.completed}</strong> selesai</span>
+            <span><strong>{session.streak}</strong> streak</span>
+          </div>
+          {!studyOpen && <button type="button" className="topics-toolbar-guide-btn" onClick={openMaterial}>
+            <BookIcon /><span>Materi topik</span>
+          </button>}
         </div>
       </div>}
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
@@ -301,44 +306,78 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   );
 }
 
-export function BasicsTopicPicker({ filter, onChange, compact = false }: {
+export function BasicsTopicPicker({ filter, onChange, compact = false, query = "" }: {
   filter: BasicsFilter;
   onChange: (filter: BasicsFilter) => void;
   compact?: boolean;
+  query?: string;
 }) {
   const groupName = useId();
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchesTopic = (topic: BasicsTopic) => !normalizedQuery
+    || BASICS_LABELS[topic].toLowerCase().includes(normalizedQuery)
+    || BASICS_SUBLABELS[topic].toLowerCase().includes(normalizedQuery)
+    || topic.toLowerCase().includes(normalizedQuery);
+  const visibleGroups = TOPIC_GROUPS
+    .map(group => ({ ...group, topics: group.topics.filter(matchesTopic) }))
+    .filter(group => group.topics.length > 0);
+
   if (compact) return <div className="sheet-form topics-filter-list">
     <fieldset className="sentence-filter-group">
-      <legend>Fokus latihan</legend>
-      <label className="sentence-compact-choice">
+      <legend className="topics-nav-legend">Fokus latihan</legend>
+      {!normalizedQuery && <label className="sentence-compact-choice topics-nav-choice topics-nav-all">
         <input type="radio" name={groupName} value="all" checked={filter === "all"} onChange={() => onChange("all")} />
-        <span>Campuran · semua topik</span>
-      </label>
-      {TOPIC_GROUPS.map(group => <details className="topics-filter-group" key={group.label}
-        open={filter !== "all" && group.topics.includes(filter)}>
-        <summary>{group.label}</summary>
-        <fieldset className="sentence-filter-group" aria-label={group.label}>
-          {group.topics.map(topic => <label key={topic} className="sentence-compact-choice">
-            <input type="radio" name={groupName} value={topic} checked={filter === topic} onChange={() => onChange(topic)} />
-            <span>{BASICS_LABELS[topic]}</span>
-          </label>)}
-        </fieldset>
-      </details>)}
+        <span className="topics-nav-text">
+          <strong>Campuran · semua topik</strong>
+          <small>28 topik grammar secara acak</small>
+        </span>
+      </label>}
+      {visibleGroups.length === 0 && <p className="topics-search-empty">Topik tidak ditemukan.</p>}
+      {visibleGroups.map(group => {
+        const hasActive = filter !== "all" && group.topics.includes(filter);
+        return <details className={`topics-filter-group${hasActive ? " has-active" : ""}`} key={group.label}
+          open={Boolean(normalizedQuery) || hasActive}>
+          <summary>
+            <span className="topics-group-title">
+              <span>{group.label}</span>
+              {hasActive && <span className="topics-group-active-dot" aria-hidden="true" />}
+            </span>
+            <span className="topics-group-meta">
+              <span className="topics-group-count">{group.topics.length}</span>
+              <svg className="topics-group-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"
+                stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m3 4.5 3 3 3-3" />
+              </svg>
+            </span>
+          </summary>
+          <fieldset className="sentence-filter-group topics-group-items" aria-label={group.label}>
+            {group.topics.map(topic => <label key={topic} className="sentence-compact-choice topics-nav-choice">
+              <input type="radio" name={groupName} value={topic} checked={filter === topic} onChange={() => onChange(topic)} />
+              <span className="topics-nav-text">
+                <strong>{BASICS_LABELS[topic]}</strong>
+                <small>{BASICS_SUBLABELS[topic]}</small>
+              </span>
+            </label>)}
+          </fieldset>
+        </details>;
+      })}
     </fieldset>
   </div>;
 
   return <>
-    <div className="topic-grid">
+    {!normalizedQuery && <div className="topic-grid">
       <button type="button" className={`topic-pill ${filter === "all" ? "active" : ""}`} onClick={() => onChange("all")}>
         Campuran · semua topik
       </button>
-    </div>
-    {TOPIC_GROUPS.map(group => <section key={group.label} className="topic-group">
+    </div>}
+    {visibleGroups.length === 0 && <p className="topics-search-empty">Topik tidak ditemukan.</p>}
+    {visibleGroups.map(group => <section key={group.label} className="topic-group">
       <h3 className="topic-group-heading">{group.label}</h3>
       <div className="topic-grid">
         {group.topics.map(topic => <button type="button" key={topic}
           className={`topic-pill ${filter === topic ? "active" : ""}`} onClick={() => onChange(topic)}>
-          {BASICS_LABELS[topic]}
+          <span className="topic-pill-title">{BASICS_LABELS[topic]}</span>
+          <small className="topic-pill-sub">{BASICS_SUBLABELS[topic]}</small>
         </button>)}
       </div>
     </section>)}
@@ -349,6 +388,7 @@ export function BasicsPractice() {
   const desktop = useDesktopLayout();
   const [filter, setFilter] = useState<BasicsFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [search, setSearch] = useState("");
   useEffect(() => { if (desktop) setFiltersOpen(false); }, [desktop]);
 
   function selectTopic(topic: BasicsFilter) {
@@ -377,13 +417,24 @@ export function BasicsPractice() {
           <div className="sentence-settings-header">
             <div className="sentence-settings-title-row">
               <h2 id="topics-settings-title">Pengaturan topik</h2>
-              <button type="button" className="sentence-settings-reset" title="Reset ke semua topik"
-                onClick={() => selectTopic("all")}>Reset</button>
+              {filter !== "all" && <button type="button" className="sentence-settings-reset" title="Reset ke semua topik"
+                onClick={() => selectTopic("all")}>Reset</button>}
             </div>
             <p>Pilih satu topik atau latihan campuran.</p>
+            <div className="topics-search-box">
+              <input
+                type="search"
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Cari topik (mis. modal, pasif, if)…"
+                aria-label="Cari topik grammar"
+              />
+              {search && <button type="button" className="topics-search-clear" onClick={() => setSearch("")}
+                aria-label="Bersihkan pencarian">×</button>}
+            </div>
           </div>
           <div className="sentence-settings-body">
-            <BasicsTopicPicker compact filter={filter} onChange={selectTopic} />
+            <BasicsTopicPicker compact filter={filter} query={search} onChange={selectTopic} />
           </div>
         </aside>}
         <BasicsSession key={filter} filter={filter} />
@@ -391,10 +442,19 @@ export function BasicsPractice() {
 
       <BottomSheet
         open={!desktop && filtersOpen}
-        onClose={() => setFiltersOpen(false)}
+        onClose={() => { setFiltersOpen(false); setSearch(""); }}
         title="Pilih Topik Grammar"
       >
-        <BasicsTopicPicker filter={filter} onChange={selectTopic} />
+        <div className="topics-mobile-search">
+          <input
+            type="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Cari topik (mis. modal, pasif, if)…"
+            aria-label="Cari topik grammar"
+          />
+        </div>
+        <BasicsTopicPicker filter={filter} query={search} onChange={topic => { selectTopic(topic); setSearch(""); }} />
       </BottomSheet>
     </>
   );

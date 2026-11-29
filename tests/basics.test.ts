@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BASICS_POOL, BASICS_TOPIC_GUIDES, checkBasicsAnswer, completedSentence, createDeck, mistakeHint, NO_WORD, type BasicsTopic } from "../src/grammar/basics/engine";
-import { BASICS_LABELS } from "../src/grammar/labels";
+import { BASICS_LABELS, BASICS_SUBLABELS } from "../src/grammar/labels";
 import { checkAnswer } from "../src/grammar/check";
 import { DEFAULT_FILTER, generateQuestion } from "../src/grammar/generator";
 import { CURATED_QUESTIONS, ARTICLE_OVERRIDES } from "../src/grammar/basics/curated";
@@ -166,6 +166,16 @@ test("desktop topic choices include every supported filter and keep exactly one 
   const mobile = renderToStaticMarkup(createElement(BasicsTopicPicker, { filter: "gerunds", onChange() {} }));
   assert.equal((mobile.match(/class="topic-pill(?: active)?\s*"/g) ?? []).length, filters.length);
   assert.equal((mobile.match(/class="topic-pill active"/g) ?? []).length, 1);
+
+  for (const topic of Object.keys(BASICS_LABELS) as BasicsTopic[]) {
+    assert.ok(BASICS_SUBLABELS[topic].length > 5, topic);
+  }
+  const searched = renderToStaticMarkup(createElement(BasicsTopicPicker, { compact: true, filter: "all", query: "pasif", onChange() {} }));
+  assert.match(searched, /Passive Voice/);
+  assert.doesNotMatch(searched, /Campuran · semua topik/);
+  assert.equal((searched.match(/<details[^>]*open=""/g) ?? []).length, 1);
+  const emptySearch = renderToStaticMarkup(createElement(BasicsTopicPicker, { compact: true, filter: "all", query: "zzztidakada", onChange() {} }));
+  assert.match(emptySearch, /Topik tidak ditemukan/);
 });
 
 test("the Topics companion starts with guidance and keeps answer analysis unavailable before completion", () => {

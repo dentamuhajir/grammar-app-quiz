@@ -40,6 +40,37 @@ export const BASICS_LABELS = {
   inversion: "Inversion & Emphasis",
 };
 
+export const BASICS_SUBLABELS: Record<keyof typeof BASICS_LABELS, string> = {
+  sentenceStructure: "Susunan kata & posisi keterangan",
+  thereIt: "Subjek semu (ada & cuaca/waktu)",
+  articles: "Kata sandang (a, an, the)",
+  prepositions: "Kata depan waktu & tempat (in, on, at)",
+  questions: "Kalimat tanya & question tags",
+  plurals: "Kata benda tunggal, jamak & tak terhitung",
+  pronouns: "Kata ganti & kepemilikan (my, mine)",
+  quantifiers: "Jumlah (much, many, some, a few)",
+  comparatives: "Perbandingan (-er, more, the -est)",
+  adjectives: "Kata sifat vs keterangan (-ed/-ing, -ly)",
+  gerunds: "Pola V-ing vs to + V1",
+  relatives: "Klausa penjelas (who, which, that)",
+  agreement: "Kesesuaian subjek tunggal/jamak & verb",
+  passiveVoice: "Kalimat pasif (di- / be + V3)",
+  wishes: "Harapan & situasi tak nyata (wish, as if)",
+  ellipsis: "Penyingkatan & pengganti (so do I, one)",
+  modals: "Kata bantu sikap (can, must, should)",
+  conjunctions: "Kata hubung (because, although, unless)",
+  conditionals: "Kalimat pengandaian (If tipe 0–3)",
+  habits: "Kebiasaan dulu vs terbiasa sekarang",
+  collocations: "Pasangan kata alami (make vs do)",
+  phrasalVerbs: "Kata kerja + preposisi (turn off, give up)",
+  causatives: "Menyuruh / meminta (have, get, make)",
+  determiners: "Penunjuk & penentu (this, another, the other)",
+  reportedSpeech: "Kalimat tidak langsung (he said that…)",
+  nounClauses: "Anak kalimat benda (what/whether + S + V)",
+  participles: "Klausa ringkas V-ing / V3",
+  inversion: "Pembalikan untuk penekanan (hardly, not only)",
+};
+
 export const TENSE_LABELS: Record<Tense, string> = {
   presentSimple: "Present Simple",
   presentContinuous: "Present Continuous",
