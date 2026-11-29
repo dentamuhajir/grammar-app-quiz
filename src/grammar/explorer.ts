@@ -25,13 +25,33 @@ export const EXPLORER_COMPLEMENTS: Complement[] = [
 
 const DEFAULT_TIMES: Record<Tense, string> = {
   presentSimple: "every day", pastSimple: "yesterday", futureSimple: "tomorrow",
-  presentContinuous: "right now", pastContinuous: "at 8 pm yesterday",
-  futureContinuous: "at 8 pm tomorrow", presentPerfect: "today",
-  pastPerfect: "before the class started", futurePerfect: "by 8 pm tomorrow",
+  presentContinuous: "right now", pastContinuous: "at 8 p.m. yesterday",
+  futureContinuous: "at 8 p.m. tomorrow", presentPerfect: "today",
+  pastPerfect: "before the class started", futurePerfect: "by 8 p.m. tomorrow",
   presentPerfectContinuous: "for two hours",
   pastPerfectContinuous: "for two hours when the class started",
-  futurePerfectContinuous: "for two hours by 8 pm tomorrow",
+  futurePerfectContinuous: "for two hours by 8 p.m. tomorrow",
 };
+
+export function explorerTimeOptions(q: Question): string[] {
+  const group = TIME_SIGNALS[q.tense];
+  const base = q.mode !== "nominal" ? group.action
+    : q.complement?.kind === "noun" ? group.role : group.state;
+  const valid = base.filter(item => (!item.forms || item.forms.includes(q.form))
+    && !(q.whWord === "When") && !(q.whWord === "How long" && !item.anchor));
+  const texts = valid.map(item => item.text);
+  const defaultTime = q.mode === "nominal" && q.complement?.behavioral && isContinuous(q.tense)
+    ? (q.tense === "presentContinuous" ? "right now" : "at 8 p.m. yesterday")
+    : DEFAULT_TIMES[q.tense];
+  const result: string[] = [];
+  if (defaultTime && !(q.whWord === "When") && !(q.whWord === "How long" && !defaultTime.includes("by ") && !defaultTime.includes("before ") && !defaultTime.includes("when "))) {
+    const knownDefault = Object.values(group).flat().find(item => item.text === defaultTime);
+    if (!knownDefault?.forms || knownDefault.forms.includes(q.form)) result.push(defaultTime);
+  }
+  for (const t of texts) if (!result.includes(t)) result.push(t);
+  if (q.timeSignal && !result.includes(q.timeSignal)) result.unshift(q.timeSignal);
+  return result;
+}
 
 export function explorerRestriction(q: Question, tense: Tense): string | undefined {
   if (q.mode === "nominal") {
@@ -117,8 +137,10 @@ export function changeExplorerQuestion(current: Question, patch: Partial<Questio
   if (patch.tense || patch.mode) {
     q.timeSignal = DEFAULT_TIMES[q.tense];
     if (q.mode === "nominal" && q.complement?.behavioral && isContinuous(q.tense)) {
-      q.timeSignal = q.tense === "presentContinuous" ? "right now" : "at 8 pm yesterday";
+      q.timeSignal = q.tense === "presentContinuous" ? "right now" : "at 8 p.m. yesterday";
     }
+  } else if (!("timeSignal" in patch) && !q.timeSignal) {
+    q.timeSignal = DEFAULT_TIMES[q.tense];
   }
   q.whWord = q.form === "whQuestion" ? explorerWh(q) : undefined;
   return buildExplorerQuestion(q);

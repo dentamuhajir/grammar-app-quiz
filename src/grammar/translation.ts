@@ -32,7 +32,7 @@ const VERBS_ID: Record<string, [string, string]> = {
   help: ["membantu", "dibantu"], finish: ["menyelesaikan", "diselesaikan"], start: ["menyalakan", "dinyalakan"],
   paint: ["mengecat", "dicat"], repair: ["memperbaiki", "diperbaiki"], build: ["membangun", "dibangun"],
   write: ["menulis", "ditulis"], read: ["membaca", "dibaca"], eat: ["menyantap", "disantap"],
-  drink: ["minum", "diminum"], make: ["membuat", "dibuat"], take: ["naik", ""],
+  drink: ["minum", "diminum"], make: ["membuat", "dibuat"], take: ["naik", ""], go: ["pergi", ""],
   give: ["memberikan", "diberikan"], buy: ["membeli", "dibeli"], sell: ["menjual", "dijual"],
   send: ["mengirim", "dikirim"], bring: ["membawa", "dibawa"], teach: ["mengajarkan", "diajarkan"],
   catch: ["menangkap", "ditangkap"], throw: ["melempar", "dilempar"], kick: ["menendang", "ditendang"],
@@ -84,7 +84,7 @@ const PHRASES_ID: Record<string, string> = {
   "a good leader": "seorang pemimpin yang baik", "good leaders": "para pemimpin yang baik",
   careful: "hati-hati", rude: "kasar", noisy: "berisik", polite: "sopan", nice: "baik",
   silly: "konyol", ready: "siap", happy: "senang", tired: "lelah", busy: "sibuk", sick: "sakit",
-  "at home": "di rumah", "in the office": "di kantor", here: "di sini",
+  "at home": "di rumah", "in the office": "di kantor", here: "di sini", "to school": "ke sekolah",
 };
 
 const TIMES_ID: Record<string, string> = {
@@ -111,6 +111,10 @@ const TIMES_ID: Record<string, string> = {
   "for three hours by 5 p.m.": "selama tiga jam hingga pukul lima sore", "by 2028": "hingga tahun 2028",
   "by 5 p.m.": "hingga pukul lima sore", "for years": "selama bertahun-tahun",
   "for five years by next month": "selama lima tahun hingga bulan depan",
+  "before the class started": "sebelum kelas dimulai",
+  "by 8 p.m. tomorrow": "hingga pukul delapan malam besok",
+  "for two hours when the class started": "selama dua jam ketika kelas dimulai",
+  "for two hours by 8 p.m. tomorrow": "selama dua jam hingga pukul delapan malam besok",
 };
 
 const ASPECT_ID: Record<Tense, [string, string]> = {

@@ -2,7 +2,9 @@ import { SUBJECTS } from "../grammar/data/subjects";
 import { effectiveTense, sentenceGuide } from "../grammar/explanations";
 import { changeExplorerQuestion, EXPLORER_VERBS, initialExplorerQuestion } from "../grammar/explorer";
 import { isContinuous, MODE_LABELS, TENSE_LABELS } from "../grammar/labels";
+import { PASSIVE_NOTE } from "../grammar/tenseGuides";
 import type { Question } from "../grammar/types";
+import { TenseGuideCard } from "./TenseGuideCard";
 
 export function SentenceMaterial({question, solved, attempted, hint, onExplore}: {
   question: Question;
@@ -30,10 +32,7 @@ export function SentenceMaterial({question, solved, attempted, hint, onExplore}:
       <h3 className="sheet-section-label">Rumus</h3>
       <p className="sentence-formula">{guide.formula}</p>
     </section>
-    <section aria-label="Penggunaan">
-      <h3 className="sheet-section-label">Kapan digunakan</h3>
-      <p>{guide.reasons[0]}</p>
-    </section>
+    {question.mode === "passive" && <p className="note">{PASSIVE_NOTE}</p>}
     <section aria-label="Contoh materi">
       <h3>{solved ? "Contoh kalimat" : "Contoh lain"}</h3>
       <p lang="en">{example.answer}</p>
@@ -41,6 +40,10 @@ export function SentenceMaterial({question, solved, attempted, hint, onExplore}:
     {attempted && hint && <section aria-label="Petunjuk jawaban">
       <h3>Petunjuk untuk jawaban Anda</h3><p className="note">{hint}</p>
     </section>}
+    <section aria-label="Panduan tense">
+      <h3 className="sheet-section-label">Panduan {TENSE_LABELS[tense]}</h3>
+      <TenseGuideCard tense={tense} activeSignal={question.timeSignal} compact />
+    </section>
     <button type="button" className="btn btn-ghost"
       onClick={() => onExplore(solved || attempted ? question : example)}>
       Pelajari lebih lanjut di Tenses Explorer

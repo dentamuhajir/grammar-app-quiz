@@ -7,7 +7,10 @@ import { VERBS } from "../src/grammar/data/verbs";
 import { INDEFINITE_PERSONS, SUBJECTS } from "../src/grammar/data/subjects";
 import { COMPLEMENTS } from "../src/grammar/data/complements";
 import { TIME_SIGNALS } from "../src/grammar/data/timeSignals";
-import { changeExplorerQuestion, EXPLORER_VERBS, EXPLORER_COMPLEMENTS, explorerRestriction, initialExplorerQuestion } from "../src/grammar/explorer";
+import { changeExplorerQuestion, EXPLORER_VERBS, EXPLORER_COMPLEMENTS, explorerRestriction, explorerTimeOptions, initialExplorerQuestion } from "../src/grammar/explorer";
+import { signalGloss, signalReason, TENSE_GUIDES } from "../src/grammar/tenseGuides";
+import { TensesExplorer } from "../src/ui/TensesExplorer";
+import { SentenceMaterial } from "../src/ui/SentenceMaterial";
 import { sentenceReading } from "../src/grammar/sentenceReadings";
 import { DEFAULT_FILTER, DEFAULT_MULTI_FILTER, createQuestionCycle, quizCombinations, generateQuestion, generateStativeTrap, subjectFitsForm, type MultiQuizFilter } from "../src/grammar/generator";
 import { FORM_LABELS, TENSE_LABELS, TENSE_ORDER } from "../src/grammar/labels";
@@ -1823,4 +1826,61 @@ test("implicitContextCue provides situational context without leaking the tense 
     assert.ok(cue.startsWith("Situasi:"), cue);
     assert.ok(!cue.includes(TENSE_LABELS[tense]), `Cue leaked tense label for ${tense}: ${cue}`);
   }
+});
+
+test("learner-friendly tense guides and time-signal glossaries cover all 12 tenses and signals", () => {
+  for (const tense of TENSE_ORDER) {
+    const info = TENSE_GUIDES[tense];
+    assert.ok(info, tense);
+    assert.ok(info.indonesian.length > 3, tense);
+    assert.ok(info.uses.length >= 1, tense);
+    assert.ok(info.pitfalls.length >= 1, tense);
+    assert.notEqual(info.contrast.tense, tense);
+    assert.ok(info.timeline.length > 10, tense);
+    for (const sig of Object.values(TIME_SIGNALS[tense]).flat()) {
+      const gloss = signalGloss(sig.text);
+      assert.ok(gloss.meaning, `Missing Indonesian meaning for signal "${sig.text}"`);
+      assert.ok(gloss.note, `Missing purpose note for signal "${sig.text}"`);
+      assert.equal(gloss.position, sig.pos);
+      const reason = signalReason(sig.text);
+      assert.ok(reason.includes(sig.text));
+      assert.ok(reason.includes(gloss.meaning));
+      assert.doesNotMatch(reason, /ikut dimasukkan|seperti usually/);
+    }
+  }
+});
+
+test("TensesExplorer and SentenceMaterial expose Passive mode, translations, time-signal options and tense guides", () => {
+  const explorerHtml = renderToStaticMarkup(createElement(TensesExplorer, { onBack() {} }));
+  assert.match(explorerHtml, />Passive<\/button>/);
+  assert.match(explorerHtml, /Padanan Indonesia/);
+  assert.match(explorerHtml, /Hati-hati \(jebakan umum\)/);
+  assert.match(explorerHtml, /Pola waktu \(Aspek\)/);
+  assert.match(explorerHtml, /V1 = bentuk dasar/);
+  assert.match(explorerHtml, /Penanda waktu/);
+  assert.match(explorerHtml, /Emma menulis sepucuk surat setiap hari\./);
+
+  const passiveSource = changeExplorerQuestion(initialExplorerQuestion(), { mode: "passive", tense: "presentPerfectContinuous" });
+  assert.equal(passiveSource.rare, true);
+  const passiveHtml = renderToStaticMarkup(createElement(TensesExplorer, { source: passiveSource, onBack() {} }));
+  assert.match(passiveHtml, /Kalimat aktif sepadan:/);
+  assert.match(passiveHtml, /jarang digunakan/);
+
+  const base = initialExplorerQuestion();
+  for (const tense of TENSE_ORDER) {
+    const q = changeExplorerQuestion(base, { tense });
+    const options = explorerTimeOptions(q);
+    assert.ok(options.length >= 1, tense);
+    for (const sig of options) {
+      const updated = changeExplorerQuestion(q, { timeSignal: sig });
+      assert.equal(checkAnswer(updated, updated.answer).correct, true, `${tense} + ${sig}: ${updated.answer}`);
+      assert.ok(sentenceTranslation(updated), `${tense} + ${sig}`);
+    }
+  }
+
+  const materialHtml = renderToStaticMarkup(createElement(SentenceMaterial, {
+    question: base, solved: false, attempted: false, onExplore() {},
+  }));
+  assert.match(materialHtml, /Padanan Indonesia/);
+  assert.match(materialHtml, /Bedanya dengan/);
 });

@@ -2,6 +2,7 @@ import { nominalClusters, passiveClusters, verbalClusters } from "./engine";
 import { isContinuous, isPerfectContinuous, TENSE_LABELS } from "./labels";
 import type { Question, Tense, Verb } from "./types";
 import { normalize, tokenize } from "./check/normalize";
+import { signalReason } from "./tenseGuides";
 
 export interface SentenceGuide {
   formula: string;
@@ -19,18 +20,18 @@ export function effectiveTense(q: Question): Tense {
 }
 
 const USES: Record<Tense, string> = {
-  presentSimple: "Present Simple menyatakan kebiasaan, fakta, atau keadaan yang berlaku secara umum.",
-  pastSimple: "Past Simple menyatakan kejadian atau keadaan pada masa lalu.",
-  futureSimple: "Bentuk will menyatakan prediksi, keputusan, atau hal yang akan terjadi.",
-  presentContinuous: "Present Continuous menyatakan kegiatan yang sedang berlangsung, keadaan sementara, atau rencana yang sudah diatur.",
-  pastContinuous: "Past Continuous menyatakan kegiatan yang sedang berlangsung pada suatu waktu di masa lalu.",
-  futureContinuous: "Future Continuous menyatakan kegiatan yang akan sedang berlangsung pada suatu waktu mendatang.",
-  presentPerfect: "Present Perfect menghubungkan kejadian atau keadaan sebelumnya dengan keadaan sekarang.",
-  pastPerfect: "Past Perfect menunjukkan sesuatu yang sudah terjadi sebelum titik waktu atau kejadian lain di masa lalu.",
-  futurePerfect: "Future Perfect menunjukkan sesuatu yang akan sudah selesai atau tercapai sebelum titik waktu mendatang.",
-  presentPerfectContinuous: "Present Perfect Continuous menekankan proses atau durasi kegiatan yang berlangsung hingga sekarang atau baru saja berhenti.",
-  pastPerfectContinuous: "Past Perfect Continuous menekankan durasi kegiatan sebelum titik waktu lain di masa lalu.",
-  futurePerfectContinuous: "Future Perfect Continuous menekankan durasi kegiatan hingga titik waktu tertentu di masa depan.",
+  presentSimple: "Present Simple dipakai untuk kebiasaan, fakta, dan jadwal tetap (biasanya, selalu, setiap hari).",
+  pastSimple: "Past Simple dipakai untuk kejadian yang sudah selesai pada waktu tertentu di masa lalu (kemarin, tadi, dulu).",
+  futureSimple: "Future Simple dengan will dipakai untuk prediksi, keputusan saat berbicara, janji, atau tawaran (akan, nanti).",
+  presentContinuous: "Present Continuous dipakai untuk kegiatan yang sedang berlangsung atau keadaan sementara (sedang, lagi).",
+  pastContinuous: "Past Continuous dipakai untuk kegiatan yang sedang berlangsung pada suatu saat di masa lalu (waktu itu sedang).",
+  futureContinuous: "Future Continuous dipakai untuk kegiatan yang akan sedang berlangsung pada waktu tertentu nanti (akan sedang).",
+  presentPerfect: "Present Perfect dipakai untuk kejadian yang sudah terjadi dan masih terasa sekarang: pengalaman, hasil, atau keadaan yang berlanjut (sudah, pernah, belum).",
+  pastPerfect: "Past Perfect dipakai untuk kejadian yang terjadi lebih dulu sebelum kejadian lain di masa lalu (sudah … sebelum …).",
+  futurePerfect: "Future Perfect dipakai untuk hal yang akan sudah selesai sebelum batas waktu di masa depan (akan sudah, paling lambat …).",
+  presentPerfectContinuous: "Present Perfect Continuous menekankan lamanya proses yang berlangsung sampai sekarang atau baru saja berhenti (sudah … selama …).",
+  pastPerfectContinuous: "Past Perfect Continuous menekankan lamanya kegiatan sebelum kejadian lain di masa lalu (sudah … selama … ketika …).",
+  futurePerfectContinuous: "Future Perfect Continuous menghitung lamanya kegiatan sampai titik tertentu di masa depan (akan sudah … selama …).",
 };
 
 const IMPLICIT_SITUATIONS: Record<Tense, string> = {
@@ -135,7 +136,7 @@ export function sentenceGuide(q: Question): SentenceGuide {
   }
   if (q.form === "negative") reasons.push(`Not diletakkan setelah kata bantu pertama: ${cluster.aux} not.`);
   if (isQuestion) reasons.push(`Kata bantu pertama (${cluster.aux}) berada sebelum subjek${q.form === "whQuestion" ? `, setelah kata tanya ${q.whWord}` : ""}.`);
-  if (q.timeSignal) reasons.push(`Keterangan “${q.timeSignal}” ikut dimasukkan. Letaknya dapat dilihat pada pembagian kalimat; kata seperti usually berada di tengah kalimat.`);
+  if (q.timeSignal) reasons.push(signalReason(q.timeSignal));
   const notes: string[] = [];
   if (tense !== q.tense) notes.push(`Pada soal berlabel ${TENSE_LABELS[q.tense]} ini, pola yang digunakan sebenarnya ${TENSE_LABELS[tense]}. ${q.mode === "nominal" ? "Generator memakai bentuk nominal pengganti; ini bukan pola continuous nominal tersendiri." : `Kata kerja “${q.verb?.base}” pada makna ini menyatakan keadaan, sehingga latihan memakai bentuk perfect tanpa -ing.`}`);
   if (q.rare && q.mode === "passive") notes.push("Bentuk passive ini valid tetapi jarang dipakai dalam percakapan sehari-hari.");

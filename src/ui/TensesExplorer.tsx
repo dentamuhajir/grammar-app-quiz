@@ -3,11 +3,14 @@ import { SUBJECTS } from "../grammar/data/subjects";
 import { sentenceGuide } from "../grammar/explanations";
 import {
   changeExplorerQuestion, EXPLORER_COMPLEMENTS, EXPLORER_VERBS,
-  explorerRestriction, initialExplorerQuestion,
+  explorerRestriction, explorerTimeOptions, initialExplorerQuestion,
 } from "../grammar/explorer";
-import { FORM_LABELS, TENSE_LABELS, TENSE_ORDER, isContinuous, isPerfect } from "../grammar/labels";
+import { FORM_LABELS, isRarePassive, TENSE_LABELS, TENSE_ORDER, isContinuous, isPerfect } from "../grammar/labels";
+import { ASPECT_HINTS, PASSIVE_NOTE, signalGloss, TENSE_GUIDES, VERB_FORM_LEGEND } from "../grammar/tenseGuides";
+import { sentenceTranslation } from "../grammar/translation";
 import type { Mode, Question, SentenceForm, Tense } from "../grammar/types";
 import { SentencePlayback } from "./SentencePlayback";
+import { TenseGuideCard } from "./TenseGuideCard";
 import { useDesktopLayout } from "./useDesktopLayout";
 
 const TIMES = ["present", "past", "future"] as const;
@@ -24,12 +27,12 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const guide = sentenceGuide(question);
+  const tenseInfo = TENSE_GUIDES[question.tense];
+  const translation = sentenceTranslation(question);
+  const timeOptions = explorerTimeOptions(question);
   const time = TIMES.find(value => question.tense.startsWith(value))!;
   const aspect = question.tense.slice(time.length);
   const anchor = time === "past" ? 170 : time === "present" ? 330 : 490;
-  const barWidth = aspect === "Simple" ? 44 : aspect === "PerfectContinuous" ? 140 : 110;
-  const barX = aspect === "Simple" ? anchor - 22
-    : aspect === "Continuous" ? anchor - 55 : anchor - barWidth - 8;
   const verb = question.verb;
   const verbs = EXPLORER_VERBS.some(item => item.base === verb?.base)
     ? EXPLORER_VERBS : [...EXPLORER_VERBS, verb!];
@@ -43,6 +46,9 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
     : question.form === "positive" && question.tense === "pastSimple" ? "V2"
     : question.form === "positive" && question.tense === "presentSimple"
       && question.subject.person === 3 && question.subject.number === "singular" ? "s/es" : "V1";
+  const activePair = question.mode === "passive"
+    ? changeExplorerQuestion(question, { mode: "verbal", timeSignal: question.timeSignal }).answer
+    : undefined;
 
   function update(patch: Partial<Question>) {
     setQuestion(current => changeExplorerQuestion(current, patch));
@@ -63,27 +69,47 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
     <svg viewBox="0 0 600 140" className="tenses-timeline-svg" role="img" aria-label="Garis waktu konseptual">
       <line x1="35" y1="70" x2="565" y2="70" stroke="var(--timeline-line)" strokeWidth="3" />
       <path d="M565 70 l-10 -6 v12 z" fill="var(--timeline-line)" />
-      <rect x={barX}
-        y="55" width={barWidth} height="30" rx="6" fill="var(--timeline-activity)" />
+      {question.tense === "presentSimple" && [-76, -38, 0, 38, 76].map(offset => (
+        <circle key={offset} cx={anchor + offset} cy="70" r="8" fill="var(--timeline-activity)" />
+      ))}
+      {(question.tense === "pastSimple" || question.tense === "futureSimple") && (
+        <circle cx={anchor} cy="70" r="11" fill="var(--timeline-activity)" />
+      )}
+      {aspect === "Continuous" && (
+        <rect x={anchor - 55} y="55" width="110" height="30" rx="6" fill="var(--timeline-activity)" />
+      )}
+      {aspect === "Perfect" && <>
+        <circle cx={anchor - 92} cy="70" r="10" fill="var(--timeline-activity)" />
+        <line x1={anchor - 78} y1="70" x2={anchor - 12} y2="70" stroke="var(--timeline-activity)" strokeWidth="4" />
+        <path d={`M${anchor - 6} 70 l-9 -5 v10 z`} fill="var(--timeline-activity)" />
+      </>}
+      {aspect === "PerfectContinuous" && (
+        <rect x={anchor - 128} y="55" width="134" height="30" rx="6" fill="var(--timeline-activity)" />
+      )}
       <line x1={anchor}
         x2={anchor}
         y1="30" y2="95" stroke="var(--timeline-anchor)" strokeWidth="3" strokeDasharray="5 4" />
       <text x="80" y="120">Past</text><text x="275" y="120">Present</text><text x="465" y="120">Future</text>
     </svg>
     <p className="tenses-timeline-note">
-      Garis putus-putus menunjukkan waktu patokan. Balok menggambarkan kejadian atau keadaan
-      yang dibahas. Pada pertanyaan, kejadian tersebut sedang ditanyakan. Pada kalimat negatif,
-      kejadian atau keadaan tersebut disangkal.
+      <strong>{TENSE_LABELS[question.tense]}:</strong> {tenseInfo.timeline}{" "}
+      {question.form === "negative" ? "Pada kalimat negatif, kejadian atau keadaan ini disangkal."
+        : question.form.endsWith("Question") ? "Pada kalimat tanya, kejadian atau keadaan ini sedang ditanyakan."
+        : "Garis putus-putus menandai waktu patokan."}
     </p>
   </>;
 
   const comparisonList = <div className="tenses-comparison-list">
     {TENSE_ORDER.map(tense => {
       const restriction = explorerRestriction(question, tense);
+      const rareRow = question.mode === "passive" && isRarePassive(tense);
       return <button key={tense} type="button" disabled={Boolean(restriction)}
         className={`tenses-comparison-row ${question.tense === tense ? "selected" : ""}`}
         onClick={() => update({tense})}>
-        <span className="tenses-comp-badge">{TENSE_LABELS[tense]}</span>
+        <span className="tenses-comp-badge">
+          {TENSE_LABELS[tense]}
+          {rareRow && <span className="tenses-comp-rare"> · ⚠ jarang</span>}
+        </span>
         <span className="tenses-comp-sentence">{restriction ?? changeExplorerQuestion(question, {tense}).answer}</span>
       </button>;
     })}
@@ -110,7 +136,7 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
           <div className="tenses-control-block">
             <span className="tenses-control-label">Jenis kalimat</span>
             <div className="tenses-pill-row" role="group" aria-label="Jenis kalimat">
-              {(["verbal", "nominal", ...(source?.mode === "passive" ? ["passive"] : [])] as Mode[]).map(mode =>
+              {(["verbal", "nominal", "passive"] as Mode[]).map(mode =>
                 <button type="button" key={mode} className={`tenses-option-pill ${question.mode === mode ? "active" : ""}`}
                   aria-pressed={question.mode === mode} onClick={() => update({mode})}>
                   {mode === "verbal" ? "Verbal" : mode === "nominal" ? "Nominal" : "Passive"}
@@ -119,7 +145,7 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
           </div>
           <div className="tenses-control-split">
             <label className="tenses-control-group">
-              <span className="tenses-control-label">Subjek</span>
+              <span className="tenses-control-label">{question.mode === "passive" ? "Pelaku (by …)" : "Subjek"}</span>
               <select value={question.subject.text}
                 onChange={event => update({subject: subjects.find(subject => subject.text === event.target.value)!})}>
                 {subjects.map(subject => <option key={subject.text} value={subject.text}>{subject.text}</option>)}
@@ -142,12 +168,24 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
               }}>
                 {verbs.map(item => <option key={item.base} value={item.base}
                   disabled={question.mode === "passive" && (!item.transitive || item.oddPassive)
-                    || question.subject.entity === "thing" && item.base !== "work" && item.base !== verb?.base}>
+                    || question.mode === "verbal" && question.subject.entity === "thing" && item.base !== "work" && item.base !== verb?.base}>
                   {item.base} — {item.past} — {item.participle}
                 </option>)}
               </select>
             </label>}
           </div>
+          {timeOptions.length > 0 && <label className="tenses-control-group">
+            <span className="tenses-control-label">Penanda waktu</span>
+            <select value={question.timeSignal ?? ""}
+              onChange={event => update({ timeSignal: event.target.value || undefined })}>
+              {timeOptions.map(sig => {
+                const gloss = signalGloss(sig);
+                return <option key={sig} value={sig}>
+                  {sig}{gloss.meaning ? ` — ${gloss.meaning}` : ""}
+                </option>;
+              })}
+            </select>
+          </label>}
           <div className="tenses-control-block">
             <span className="tenses-control-label">Waktu</span>
             <div className="tenses-pill-row" role="group" aria-label="Waktu">
@@ -162,23 +200,25 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
             </div>
           </div>
           <div className="tenses-control-block">
-            <span className="tenses-control-label">Aspek</span>
+            <span className="tenses-control-label">Pola waktu (Aspek)</span>
             <div className="tenses-pill-row" role="group" aria-label="Aspek">
               {ASPECTS.map(item => {
                 const tense = (time + item.suffix) as Tense;
                 const restriction = explorerRestriction(question, tense);
-                return <button type="button" key={item.suffix} title={restriction}
+                return <button type="button" key={item.suffix} title={restriction ?? ASPECT_HINTS[item.suffix]}
                   disabled={Boolean(restriction)}
                   className={`tenses-option-pill ${aspect === item.suffix ? "active" : ""}`}
                   aria-pressed={aspect === item.suffix} onClick={() => update({tense})}>{item.label}</button>;
               })}
             </div>
+            <small className="tenses-aspect-hint">{ASPECT_HINTS[aspect]}</small>
           </div>
           {question.mode === "nominal" && <p className="tenses-explorer-intro">
             Simple dan Perfect untuk keadaan, identitas, atau tempat. Continuous tersedia dengan
             pelengkap perilaku seperti careful untuk menunjukkan sikap sementara.
             Bentuk Future Continuous dan Perfect Continuous dengan be memerlukan konteks khusus dan dibatasi di halaman ini.
           </p>}
+          {question.mode === "passive" && <p className="tenses-explorer-intro">{PASSIVE_NOTE}</p>}
           <div className="tenses-control-block">
             <span className="tenses-control-label">Bentuk kalimat</span>
             <div className="tenses-pill-row" role="group" aria-label="Bentuk kalimat">
@@ -197,21 +237,31 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
         </div>}
         <section className="tenses-sentence-card" aria-label="Hasil kalimat" aria-live="polite">
           <div className="tenses-sentence-header">
-            <span className="tag tag-tense">{TENSE_LABELS[question.tense]}</span>
+            <div className="tags">
+              <span className="tag tag-tense">{TENSE_LABELS[question.tense]}</span>
+              {question.mode === "passive" && <span className="tag tag-mode">Passive Voice</span>}
+              {question.rare && <span className="tag tag-rare">⚠ jarang digunakan</span>}
+            </div>
             <button type="button" className="tenses-copy-btn" onClick={copy}>
               {copied ? "✓ Tersalin" : "Salin kalimat"}
             </button>
           </div>
           <SentencePlayback text={question.answer} question={question} />
+          {translation && <p className="tenses-translation" lang="id">🇮🇩 {translation.text}</p>}
+          {activePair && <div className="tenses-passive-pair">
+            <span>Kalimat aktif sepadan:</span> <strong lang="en">{activePair}</strong>
+          </div>}
           {copyFailed && <p className="hint">Pilih teks kalimat untuk menyalinnya secara manual.</p>}
-          {question.mode !== "nominal" && verb && <div className="tenses-pill-row" aria-label="Bentuk kata kerja">
-            {[["V1", verb.base], ["V2", verb.past], ["V3", verb.participle], ["V-ing", verb.ing], ["s/es", verb.thirdSingular]].map(([label, value]) =>
-              <span key={label} className={`explorer-verb-form ${label === activeVerbForm ? "active" : ""}`}>
-                {label} <strong>{value}</strong>
-              </span>)}
+          {question.mode !== "nominal" && verb && <div className="tenses-verb-block">
+            <div className="tenses-pill-row" aria-label="Bentuk kata kerja">
+              {[["V1", verb.base], ["V2", verb.past], ["V3", verb.participle], ["V-ing", verb.ing], ["s/es", verb.thirdSingular]].map(([label, value]) =>
+                <span key={label} className={`explorer-verb-form ${label === activeVerbForm ? "active" : ""}`}>
+                  {label} <strong>{value}</strong>
+                </span>)}
+            </div>
+            <small className="tenses-verb-legend">{VERB_FORM_LEGEND}</small>
           </div>}
           <div className="tenses-info-box"><strong>Pola grammar</strong><p>{guide.formula}</p></div>
-          <p className="tenses-reason-lead">{guide.reasons[0]}</p>
           {question.mode === "nominal" && isContinuous(question.tense) && <p className="tenses-reason-sub">
             Being careful berarti sedang bersikap hati-hati pada saat itu. Pilihan ini menggambarkan perilaku sementara.
           </p>}
@@ -220,8 +270,8 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
               : question.whWord === "Where" ? "menanyakan tempat." : question.whWord === "Why" ? "menanyakan alasan." : "mengikuti informasi yang ditanyakan pada soal asal."}
           </p>}
           <details className="tenses-details-disclosure">
-            <summary>Penjelasan &amp; bagian kalimat</summary>
-            {guide.reasons.slice(1).map(reason => <p key={reason}>{reason}</p>)}
+            <summary>Bedah kalimat &amp; penjelasan per kata</summary>
+            {guide.reasons.map(reason => <p key={reason}>{reason}</p>)}
             {guide.notes.map(note => <p key={note} className="note">{note}</p>)}
             <table className="explorer-parts"><thead><tr><th>Bagian kalimat</th><th>Fungsi</th></tr></thead>
               <tbody>{guide.parts.map((part, index) => <tr key={index}><td>{part.text}</td><td>{part.role}</td></tr>)}</tbody>
@@ -240,6 +290,19 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
             {timelineVisual}
           </details>
         )}
+
+        <details className="tenses-guide-disclosure" open={desktop}>
+          <summary>Panduan lengkap {TENSE_LABELS[question.tense]} (padanan Indonesia, fungsi &amp; jebakan)</summary>
+          <TenseGuideCard
+            tense={question.tense}
+            activeSignal={question.timeSignal}
+            availableSignals={timeOptions}
+            onSelectSignal={sig => update({ timeSignal: sig })}
+            onSelectContrast={contrastTense => {
+              if (!explorerRestriction(question, contrastTense)) update({ tense: contrastTense });
+            }}
+          />
+        </details>
       </div>
 
       {desktop ? (
