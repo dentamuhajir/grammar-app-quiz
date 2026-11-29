@@ -24,9 +24,10 @@ import { DiffView } from "../ui/DiffView";
 import { BookIcon, SuccessBadge, HintIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
-import { loadPracticeMode, savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
+import { savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
 import { sentenceTranslation, checkTranslationAnswer } from "../grammar/translation";
-import { matchingSentencePreset, STARTER_SENTENCE_FILTER } from "../grammar/sentenceSettings";
+import { copySentenceFilter, matchingSentencePreset } from "../grammar/sentenceSettings";
+import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentencePreferences";
 import { useAutoResizeTextarea } from "./useAutoResizeTextarea";
 import { SwipeGuide } from "./SwipeGuide";
 import { SentenceMaterial } from "./SentenceMaterial";
@@ -159,10 +160,15 @@ function filterSummary(f: MultiQuizFilter): string {
 }
 
 export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplore: (question: Question) => void; initialFilter?: MultiQuizFilter; onBack?: () => void }) {
-  const [filter, setFilter] = useState<MultiQuizFilter>(initialFilter ?? STARTER_SENTENCE_FILTER);
-  const generalFilter = useRef(STARTER_SENTENCE_FILTER);
+  const [initialSettings] = useState(() => {
+    const saved = loadSentenceSettings();
+    return initialFilter ? { filter: copySentenceFilter(initialFilter), practiceMode: "arrange" as const,
+      generalFilter: initialFilter.focus ? saved.generalFilter : copySentenceFilter(initialFilter) } : saved;
+  });
+  const [filter, setFilter] = useState<MultiQuizFilter>(initialSettings.filter);
+  const generalFilter = useRef(initialSettings.generalFilter);
   const cycle = useRef<ReturnType<typeof createQuestionCycle> | null>(null);
-  if (!cycle.current) cycle.current = createQuestionCycle(initialFilter ?? STARTER_SENTENCE_FILTER);
+  if (!cycle.current) cycle.current = createQuestionCycle(initialSettings.filter);
   const [question, setQuestion] = useState<Question>(() =>
     cycle.current!(),
   );
@@ -177,7 +183,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [materialOpen, setMaterialOpen] = useState(false);
-  const [practiceMode, setPracticeMode] = useState(() => initialFilter ? "arrange" : loadPracticeMode());
+  const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
   const [showWordHint, setShowWordHint] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
   const answerRef = useAutoResizeTextarea(input);
@@ -262,6 +268,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     cycle.current = createQuestionCycle(activeFilter);
     if (!activeFilter.focus || activeFilter.focus === "relativeClause" && !usesStructureBank(activeFilter.focus, activeFilter.focusPattern)) generalFilter.current = { ...activeFilter, focus: undefined, focusPattern: undefined };
     else if (general && quizCombinations(general).length) generalFilter.current = general;
+    saveSentenceSettings({ filter: activeFilter, generalFilter: generalFilter.current, practiceMode: mode });
     setFilter(activeFilter);
     selectPracticeMode(mode);
     next();

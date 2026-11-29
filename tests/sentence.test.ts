@@ -14,6 +14,7 @@ import { TENSE_LABELS, TENSE_ORDER } from "../src/grammar/labels";
 import type { Mode, Question, SentenceForm, Subject, Tense } from "../src/grammar/types";
 import { sentenceTranslation, checkTranslationAnswer } from "../src/grammar/translation";
 import { loadPracticeMode, savePracticeMode } from "../src/grammar/practiceMode";
+import { loadSentenceSettings, saveSentenceSettings, SENTENCE_SETTINGS_STORAGE_KEY, type SentenceSettings } from "../src/grammar/sentencePreferences";
 import { copySentenceFilter, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS, STARTER_SENTENCE_FILTER } from "../src/grammar/sentenceSettings";
 import { buildRelativeQuestion } from "../src/grammar/relativeSentences";
 import { buildReasonQuestion } from "../src/grammar/reasonSentences";
@@ -1336,6 +1337,108 @@ test("practice mode defaults safely and persists valid choices when storage is a
     if(original)Object.defineProperty(globalThis,"localStorage",original);
     else Reflect.deleteProperty(globalThis,"localStorage");
   }
+});
+
+test("sentence settings restore packages and specialized filters after reopening", t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const entries = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => entries.set(key, value),
+  } });
+  t.after(() => previous ? Object.defineProperty(globalThis, "localStorage", previous) : Reflect.deleteProperty(globalThis, "localStorage"));
+  const general = SENTENCE_PRESETS.find(p => p.id === "everyday")!.filter;
+  const custom: MultiQuizFilter = { tenses: ["presentPerfect", "pastSimple"], modes: ["verbal"],
+    forms: ["negative", "yesNoQuestion"], includeRare: true };
+  const focused: MultiQuizFilter[] = [
+    { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", gerundFamily: "advanced", focusPattern: "perfectNonfinite", modes: ["verbal"] },
+    { ...DEFAULT_MULTI_FILTER, focus: "modals", modalFunction: "permission", modalTime: "past", modalPattern: "wasAllowed", modes: ["verbal"], forms: ["negative"] },
+    { ...DEFAULT_MULTI_FILTER, focus: "sentenceStructure", focusPattern: "svoo", forms: ["positive"] },
+    { ...DEFAULT_MULTI_FILTER, focus: "relativeClause", focusPattern: "definingObject", forms: ["positive"] },
+    { ...DEFAULT_MULTI_FILTER, focus: "reasonClause", focusPattern: "although" },
+    { ...DEFAULT_MULTI_FILTER, focus: "timePrepositions", focusPattern: "timeDay" },
+    { ...DEFAULT_MULTI_FILTER, focus: "frequencyAdverbs", focusPattern: "usually" },
+    { ...DEFAULT_MULTI_FILTER, focus: "comparisons", focusPattern: "comparative" },
+    { ...DEFAULT_MULTI_FILTER, focus: "quantifiers", focusPattern: "some" },
+    { ...DEFAULT_MULTI_FILTER, focus: "conditionals", focusPattern: "third", tenses: [] },
+    { ...DEFAULT_MULTI_FILTER, focus: "modals", tenses: [], modes: ["verbal"], forms: ["positive"] },
+  ];
+  for (const filter of [...SENTENCE_PRESETS.map(p => p.filter), custom, ...focused]) {
+    assert.ok(quizCombinations(filter).length);
+    saveSentenceSettings({ filter, generalFilter: general, practiceMode: "arrange" });
+    const restored = loadSentenceSettings();
+    assert.deepEqual(JSON.parse(JSON.stringify(restored.filter)), JSON.parse(JSON.stringify(filter)));
+    assert.deepEqual(restored.generalFilter, general);
+    assert.equal(restored.practiceMode, "arrange");
+    const q = createQuestionCycle(restored.filter)();
+    assert.ok(checkAnswer(q, q.answer).correct);
+    assert.ok(restored.filter.forms.includes(q.form));
+    assert.ok(restored.filter.modes.includes(q.mode));
+    if (filter.focus) assert.equal(restored.filter.focus, filter.focus);
+    const returned = selectSentenceFocus(restored.filter, restored.generalFilter, undefined);
+    assert.equal(matchingSentencePreset(returned)?.id, "everyday");
+  }
+  for (const practiceMode of ["context", "translate"] as const) {
+    saveSentenceSettings({ filter: custom, generalFilter: custom, practiceMode });
+    const restored = loadSentenceSettings();
+    assert.equal(restored.practiceMode, practiceMode);
+    assert.deepEqual(restored.filter, custom);
+  }
+  saveSentenceSettings({ filter: general, generalFilter: general, practiceMode: "arrange" });
+  const stored = entries.get(SENTENCE_SETTINGS_STORAGE_KEY);
+  const html = withRandom(0, () => renderToStaticMarkup(createElement(SentencePractice, { onExplore() {} })));
+  assert.match(html, /Sehari-hari/);
+  assert.doesNotMatch(html, /Kustom ·|Dasar ·/);
+  assert.equal(entries.get(SENTENCE_SETTINGS_STORAGE_KEY), stored, "mounting must not overwrite applied preferences");
+  const explicit = withRandom(0, () => renderToStaticMarkup(createElement(SentencePractice, {
+    initialFilter: { ...STARTER_SENTENCE_FILTER, tenses: ["pastSimple"] }, onExplore() {},
+  })));
+  assert.match(explicit, /Past Simple/);
+  assert.doesNotMatch(explicit, /Sehari-hari/);
+  assert.equal(entries.get(SENTENCE_SETTINGS_STORAGE_KEY), stored, "an explicit launch filter is temporary until applied");
+});
+
+test("sentence preferences safely reject corrupt or obsolete filters and preserve the legacy mode", t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  let stored: string | null = null;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => key === SENTENCE_SETTINGS_STORAGE_KEY ? stored : "context",
+    setItem: (key: string, value: string) => { if (key === SENTENCE_SETTINGS_STORAGE_KEY) stored = value; },
+  } });
+  t.after(() => previous ? Object.defineProperty(globalThis, "localStorage", previous) : Reflect.deleteProperty(globalThis, "localStorage"));
+  const settings: SentenceSettings = { filter: STARTER_SENTENCE_FILTER, generalFilter: STARTER_SENTENCE_FILTER, practiceMode: "arrange" };
+  const invalidFilters = [null, [], {}, { ...STARTER_SENTENCE_FILTER, tenses: [] },
+    { ...STARTER_SENTENCE_FILTER, tenses: ["unknown"] }, { ...STARTER_SENTENCE_FILTER, forms: "positive" },
+    { ...STARTER_SENTENCE_FILTER, modes: ["unknown"] }, { ...STARTER_SENTENCE_FILTER, includeRare: "true" },
+    { ...STARTER_SENTENCE_FILTER, focus: "retiredFocus" },
+    { ...STARTER_SENTENCE_FILTER, focus: "comparisons", focusPattern: "removedPattern" },
+    { ...STARTER_SENTENCE_FILTER, focus: "gerundInfinitive", focusPattern: "want", gerundFamily: "gerund" },
+    { ...STARTER_SENTENCE_FILTER, focus: "gerundInfinitive", gerundFamily: "removedFamily" },
+    { ...STARTER_SENTENCE_FILTER, focus: "modals", modalFunction: "unknown" },
+    { ...STARTER_SENTENCE_FILTER, focus: "modals", modalTime: "yesterday" },
+    { ...STARTER_SENTENCE_FILTER, focus: "modals", modalPattern: "retiredModal" },
+    { ...STARTER_SENTENCE_FILTER, focus: "comparisons", modes: ["verbal"] },
+  ];
+  for (const raw of ["{broken", "null", "[]", JSON.stringify({ ...settings, practiceMode: "invalid" }),
+    JSON.stringify({ ...settings, practiceMode: "translate", filter: { ...STARTER_SENTENCE_FILTER, focus: "gerundInfinitive" } }),
+    ...invalidFilters.map(filter => JSON.stringify({ ...settings, filter }))]) {
+    stored = raw;
+    const restored = loadSentenceSettings();
+    assert.deepEqual(restored.filter, STARTER_SENTENCE_FILTER, raw);
+    assert.equal(restored.practiceMode, "context", raw);
+    assert.doesNotThrow(() => createQuestionCycle(restored.filter)());
+  }
+  const everyday = SENTENCE_PRESETS[1].filter;
+  stored = JSON.stringify({ ...settings, filter: everyday, generalFilter: { broken: true } });
+  assert.deepEqual(loadSentenceSettings().generalFilter, everyday);
+  saveSentenceSettings({ ...settings, filter: { ...everyday, focusPattern: "want", gerundFamily: "gerund" } });
+  assert.deepEqual(loadSentenceSettings().filter, everyday, "irrelevant hidden fields should not change the saved package");
+  const loaded = loadSentenceSettings();
+  loaded.filter.tenses.length = 0;
+  assert.deepEqual(loadSentenceSettings().filter, everyday, "loaded settings must not share mutable arrays");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("blocked"); } });
+  assert.deepEqual(loadSentenceSettings().filter, STARTER_SENTENCE_FILTER);
+  assert.doesNotThrow(() => saveSentenceSettings(settings));
 });
 
 test("multi-filter cycles cover exactly the selected supported combinations and avoid boundary repeats", () => {
