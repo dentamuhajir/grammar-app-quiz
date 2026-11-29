@@ -21,7 +21,7 @@ import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
 import { Confetti } from "../ui/Confetti";
 import { DiffView } from "../ui/DiffView";
-import { BookIcon, SuccessBadge, HintIcon, CheckIcon } from "./FeedbackIcons";
+import { BookIcon, SuccessBadge, HintIcon, CheckIcon, LightbulbIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
@@ -191,7 +191,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const [studyOpen, setStudyOpen] = useState(false);
   const [studyView, setStudyView] = useState<SentenceStudyView>("material");
   const [materialRequested, setMaterialRequested] = useState(false);
-  const studyToggle = useRef<HTMLButtonElement>(null);
+  const studyOpenButton = useRef<HTMLButtonElement>(null);
   const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
   const [showWordHint, setShowWordHint] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
@@ -416,11 +416,6 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
             )}
 
           </div>
-          {desktop && <button type="button" ref={studyToggle} className="sentence-study-toggle"
-            aria-expanded={studyOpen} aria-controls="sentence-study-panel"
-            onClick={() => { if (studyOpen) setStudyOpen(false); else openMaterial(); }}>
-            <BookIcon /> {studyOpen ? "Tutup materi" : "Buka materi"}
-          </button>}
           </div>
 
           {practiceMode === "context" && (
@@ -574,12 +569,13 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
         {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>
       </div>
-      {desktop && studyOpen && <SentenceStudyPanel key={question.answer} view={studyView} onViewChange={setStudyView} solved={solved}
+      {desktop && <SentenceStudyPanel key={question.answer} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
+        view={studyView} onViewChange={setStudyView} solved={solved}
         supportsAnalysis={!question.focused || Boolean(question.focused.analysis)}
-        onClose={() => { setStudyOpen(false); studyToggle.current?.focus(); }}>
+        onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
         {studyView === "analysis" && solved ? explanation : hideStudyMaterial
           ? <div className="sentence-study-placeholder">
-            <BookIcon />
+            <LightbulbIcon />
             <h3>Kerjakan soal dengan petunjuk yang tersedia</h3>
             <p>{question.focused ? "Penjelasan soal ini tersedia setelah Anda menjawab atau membuka contoh jawaban."
               : "Coba tentukan pola dari konteks kalimat. Materi dapat dibuka bila Anda membutuhkan bantuan."}</p>
