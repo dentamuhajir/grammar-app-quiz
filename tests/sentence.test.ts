@@ -16,10 +16,10 @@ import { TENSE_LABELS, TENSE_ORDER } from "../src/grammar/labels";
 import type { Mode, Question, SentenceForm, Subject, Tense } from "../src/grammar/types";
 import { sentenceTranslation, checkTranslationAnswer } from "../src/grammar/translation";
 import { loadPracticeMode, savePracticeMode } from "../src/grammar/practiceMode";
-import { copySentenceFilter, matchingSentencePreset, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS, STARTER_SENTENCE_FILTER } from "../src/grammar/sentenceSettings";
+import { copySentenceFilter, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS, STARTER_SENTENCE_FILTER } from "../src/grammar/sentenceSettings";
 import { buildRelativeQuestion } from "../src/grammar/relativeSentences";
 import { buildReasonQuestion } from "../src/grammar/reasonSentences";
-import { buildGerundQuestion, GERUND_PATTERNS, GERUND_TENSES, GERUND_FORMS } from "../src/grammar/gerundSentences";
+import { buildGerundQuestion, GERUND_PATTERNS, GERUND_TEMPLATES, GERUND_FAMILIES, gerundCombinations, gerundGuide, nonfinite } from "../src/grammar/gerundSentences";
 import { buildComparisonQuestion, COMPARISON_PATTERNS, COMPARISON_TENSES, COMPARISON_FORMS } from "../src/grammar/comparisonSentences";
 import { buildTimePrepositionQuestion, TIME_PREPOSITION_PATTERNS, TIME_PREPOSITION_TENSES, TIME_PREPOSITION_FORMS } from "../src/grammar/timePrepositionSentences";
 import { buildConditionalQuestion, buildFocusedQuestion, FOCUS_PATTERNS } from "../src/grammar/focusedSentences";
@@ -762,9 +762,9 @@ test("comparison UI shows context, base adjective, target and supported filter c
 
 test("gerund and infinitive patterns conjugate the main verb and preserve the activity form", () => {
   const counts = new Set<string>();
-  for (const { value: pattern } of GERUND_PATTERNS) {
-    for (const tense of GERUND_TENSES) {
-      for (const form of GERUND_FORMS) {
+  for (const pattern of ["enjoy", "avoid", "want"] as const) {
+    for (const tense of ["presentSimple", "pastSimple", "futureSimple"] as const) {
+      for (const form of ["positive", "negative", "yesNoQuestion"] as const) {
         const filter: MultiQuizFilter = { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", focusPattern: pattern,
           tenses: [tense], modes: ["verbal"], forms: [form] };
         assert.equal(quizCombinations(filter).length, 1);
@@ -805,8 +805,10 @@ test("gerund and infinitive patterns conjugate the main verb and preserve the ac
     }
   }
   assert.equal(counts.size, 96);
-  const cycle = createQuestionCycle({ ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive" });
-  const combinations = quizCombinations({ ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive" });
+  const legacyFilter: MultiQuizFilter = { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", focusPattern: "want",
+    tenses: ["presentSimple", "pastSimple", "futureSimple"], forms: ["positive", "negative", "yesNoQuestion"] };
+  const cycle = createQuestionCycle(legacyFilter);
+  const combinations = quizCombinations(legacyFilter);
   assert.equal(combinations.length, 9);
   const seen = new Set(Array.from({ length: 9 }, () => { const q = cycle(); return `${q.tense}:${q.form}`; }));
   assert.equal(seen.size, 9);
@@ -814,14 +816,14 @@ test("gerund and infinitive patterns conjugate the main verb and preserve the ac
     tenses: ["presentSimple"], forms: ["positive"] });
   const first = withRandom(0, single);
   assert.notEqual(withRandom(0, single).answer, first.answer);
-  for (const patch of [{ modes: ["nominal"] }, { modes: ["passive"] }, { forms: ["whQuestion"] },
+  for (const patch of [{ modes: ["nominal"] }, { modes: ["passive"] },
     { tenses: ["presentContinuous"] }, { focusPattern: "many" }]) {
-    const filter = { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", ...patch } as MultiQuizFilter;
+    const filter = { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", focusPattern: "want", ...patch } as MultiQuizFilter;
     assert.equal(quizCombinations(filter).length, 0);
     assert.throws(() => createQuestionCycle(filter), RangeError);
   }
   assert.throws(() => buildGerundQuestion("pastContinuous", "positive", "want"), RangeError);
-  assert.throws(() => buildGerundQuestion("presentSimple", "whQuestion", "want"), RangeError);
+  assert.equal(withRandom(0, () => buildGerundQuestion("presentSimple", "whQuestion", "want")).answer, "Why do I want to read some books?");
   assert.throws(() => buildGerundQuestion("presentSimple", "positive", "many"), RangeError);
 });
 
@@ -833,7 +835,7 @@ test("gerund practice renders base activity cues, whole phrases, filter choices 
   assert.equal(q.focused!.rows[0].cues.complement, "some books");
   assert.equal(q.answer, "I did not enjoy reading some books.");
   const page = withRandom(0, () => renderToStaticMarkup(createElement(SentencePractice, { initialFilter: filter, onExplore() {} })));
-  assert.match(page, /Gerund &amp; Infinitive/);
+  assert.match(page, /Gerund &amp; To-infinitive/);
   assert.match(page, /class="chip chip-cue">read<\/span>/);
   assert.match(page, /class="chip chip-object">some books<\/span>/);
   assert.match(page, /Past Simple/);
@@ -845,7 +847,150 @@ test("gerund practice renders base activity cues, whole phrases, filter choices 
   assert.match(markup, /avoid \+ V-ing/);
   assert.match(markup, /want \+ to V1/);
   assert.match(markup.match(/<button\b[^>]*>Nominal[^<]*<\/button>/)![0], /disabled/);
-  assert.match(markup.match(/<button\b[^>]*>WH[^<]*<\/button>/)![0], /disabled/);
+  assert.doesNotMatch(markup.match(/<button\b[^>]*>WH[^<]*<\/button>/)![0], /disabled/);
+});
+
+test("gerund curriculum covers every construction, alternative and selected grammar without fallback", () => {
+  assert.equal(GERUND_PATTERNS.length, 32);
+  assert.equal(new Set(GERUND_PATTERNS.map(p => p.value)).size, 32);
+  for (const pattern of GERUND_PATTERNS) {
+    const templates = GERUND_TEMPLATES[pattern.value];
+    assert.equal(new Set(templates.map(t => t.id)).size, templates.length, pattern.value);
+    assert.ok(gerundGuide({ focusPattern: pattern.value }).rules[0].visual);
+    for (const c of gerundCombinations({ focusPattern: pattern.value })) {
+      for (const random of [0, .19, .49, .79, .999]) {
+        const q = withRandom(random, () => buildGerundQuestion(c.tense, c.form, c.gerundPattern, undefined, { mode: c.mode, variant: c.gerundVariant }));
+        assert.equal(q.tense, c.tense); assert.equal(q.mode, c.mode); assert.equal(q.form, c.form);
+        assert.equal(q.focused!.pattern, pattern.value); assert.equal(q.focused!.variant, c.gerundVariant);
+        assert.equal(q.focused!.family, pattern.family);
+        assert.match(q.focused!.rows[0].detail, new RegExp(TENSE_LABELS[c.tense]));
+        const guide = sentenceGuide(q);
+        assert.equal(normalize(guide.parts.map(p => p.text).join(" ")), normalize(q.answer));
+        assert.ok(!guide.parts.some(p => p.role === "Penghubung / preposisi"), q.answer);
+        for (const answer of [q.answer, ...q.focused!.alternatives]) {
+          assert.equal(checkAnswer(q, answer).correct, true, answer);
+          const alternativeGuide = sentenceGuide({ ...q, answer });
+          assert.equal(normalize(alternativeGuide.parts.map(p => p.text).join(" ")), normalize(answer));
+        }
+        assert.equal(checkAnswer(q, `${q.answer} unrelated words`).correct, false);
+        assert.ok(!/undefined|null|decideed|stoped|trys|finishs|planed/.test(q.answer), q.answer);
+      }
+    }
+  }
+});
+
+test("gerund family cycles cover every supported construction and meaning before repeating", () => {
+  for (const family of GERUND_FAMILIES) {
+    const filter: MultiQuizFilter = { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", gerundFamily: family.value };
+    const combinations = quizCombinations(filter);
+    const cycle = createQuestionCycle(filter);
+    const seen = new Set<string>();
+    for (let i = 0; i < combinations.length; i++) {
+      const q = cycle();
+      assert.equal(q.focused!.family, family.value);
+      seen.add(`${q.focused!.pattern}:${q.focused!.variant}:${q.tense}:${q.mode}:${q.form}`);
+    }
+    assert.equal(seen.size, combinations.length);
+    for (const p of GERUND_PATTERNS.filter(p => p.family === family.value)) {
+      assert.ok([...seen].some(key => key.startsWith(`${p.value}:`)), p.value);
+    }
+  }
+  assert.equal(quizCombinations({ ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", gerundFamily: "gerund", focusPattern: "want" }).length, 0);
+  assert.throws(() => buildGerundQuestion("pastSimple", "positive", "wouldLike"), RangeError);
+  assert.throws(() => buildGerundQuestion("presentSimple", "negative", "negativeInfinitive"), RangeError);
+});
+
+test("gerund constructions preserve meaning, object pronouns and independent nonfinite aspect", () => {
+  const question = (pattern: string, variant?: string, tense: Tense = "pastSimple", form: SentenceForm = "positive") =>
+    withRandom(0, () => buildGerundQuestion(tense, form, pattern, undefined, { variant }));
+  const fixtures: [string, string | undefined, string][] = [
+    ["verbGerund", "finish", "I finished writing the report."],
+    ["verbGerund", "keep", "I kept trying."],
+    ["verbInfinitive", "plan", "I planned to visit Bandung."],
+    ["verbInfinitive", "decide", "I decided to leave early."],
+    ["objectInfinitive", "tell", "I told him to close the door."],
+    ["gerundSubject", "activity-takes-time", "Reading some books took time."],
+    ["gerundSubject", "activity-is-healthy", "Swimming every morning was healthy."],
+    ["infinitiveSubject", "take", "To learn a new language took time."],
+    ["gerundComplement", "be", "My hobby was reading some books."],
+    ["complementInfinitive", "responsibility", "My responsibility was to ensure data accuracy."],
+    ["prepositionalTo", "be-used-to", "I was used to working late."],
+    ["prepositionalTo", "look forward to", "I looked forward to meeting you."],
+    ["adjectiveInfinitive", "happy", "I was happy to help."],
+    ["tooEnough", "too-heavy", "The box was too heavy to carry."],
+    ["negativeInfinitive", "decide", "I decided not to leave."],
+    ["negativeGerund", "regret", "I regretted not studying English."],
+    ["passiveNonfinite", "enjoy", "I enjoyed being invited to meetings."],
+    ["passiveNonfinite", "hope", "I hoped to be invited to the meeting."],
+    ["perfectNonfinite", "admit", "I admitted having broken the window."],
+    ["perfectNonfinite", "claim", "I claimed to have finished the project."],
+    ["continuousInfinitive", "seem", "I seemed to be working hard."],
+    ["perfectPassive", "recall", "I recalled having been invited to the meeting."],
+    ["perfectPassive", "claim", "I claimed to have been invited to the meeting."],
+  ];
+  for (const [pattern, variant, answer] of fixtures) assert.equal(question(pattern, variant).answer, answer);
+  for (const [pattern, variants] of [
+    ["stopMeaning", ["stop-activity", "stop-purpose"]], ["rememberMeaning", ["remember-memory", "remember-task"]],
+    ["tryMeaning", ["try-method", "try-effort"]], ["goOnMeaning", ["go-on-same", "go-on-next"]],
+  ] as const) {
+    for (const variant of variants) {
+      const q = question(pattern, variant);
+      assert.ok(q.focused!.context);
+      const template = GERUND_TEMPLATES[pattern].find(t => t.id === variant)!;
+      const base = q.focused!.rows[0].cues.secondaryVerb!;
+      const wrong = q.answer.replace(nonfinite(base, template.shape), nonfinite(base, template.shape === "ing" ? "to" : "ing"));
+      assert.equal(checkAnswer(q, wrong).correct, false, `${q.focused!.context}: ${wrong}`);
+    }
+  }
+  const person = question("objectInfinitive", "ask");
+  assert.equal(checkAnswer(person, person.answer.replace(" me ", " I ")).correct, false);
+  const preposition = question("prepositionalTo", "look forward to");
+  assert.equal(checkAnswer(preposition, preposition.answer.replace("meeting", "meet")).correct, false);
+  const negative = question("negativeInfinitive");
+  assert.equal(checkAnswer(negative, "I did not decide to leave.").correct, false);
+  assert.equal(checkAnswer(negative, "I decided to not leave.").correct, true);
+  const both = question("bothForms", "like");
+  assert.equal(checkAnswer(both, "I liked to read some books.").correct, true);
+  const needs = question("needPassive");
+  assert.equal(checkAnswer(needs, "The car needed to be cleaned.").correct, true);
+  assert.equal(checkAnswer(needs, "The car needed to clean.").correct, false);
+  const would = question("wouldLike", undefined, "presentSimple");
+  assert.equal(checkAnswer(would, "I'd like to visit London.").correct, true);
+  assert.equal(checkAnswer(would, "I would like visiting London.").correct, false);
+  const purpose = question("purposeInfinitive", "call");
+  assert.equal(purpose.focused!.rows.length, 2);
+  assert.equal(checkAnswer(purpose, "To confirm the meeting, I called her.").correct, true);
+  assert.equal(checkAnswer(purpose, "I called her for confirm the meeting.").correct, false);
+});
+
+test("gerund filters recover compatible selections and render context, groups and whole phrases", () => {
+  const base = { ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive" as const, tenses: ["pastSimple" as const], modes: ["verbal" as const], forms: ["negative" as const] };
+  for (const pattern of GERUND_PATTERNS) {
+    const selected = selectGerundSettings(base, { gerundFamily: pattern.family, focusPattern: pattern.value });
+    assert.ok(quizCombinations(selected).length, pattern.value);
+    const q = createQuestionCycle(selected)();
+    assert.equal(q.focused!.pattern, pattern.value);
+  }
+  const nominal = selectGerundSettings(base, { gerundFamily: "infinitive", focusPattern: "adjectiveInfinitive" });
+  assert.deepEqual(nominal.modes, ["nominal"]);
+  const advanced = selectGerundSettings(base, { gerundFamily: "advanced", focusPattern: "negativeInfinitive" });
+  assert.deepEqual(advanced.forms, ["positive"]);
+  const settings = renderToStaticMarkup(createElement(SentenceFilters, { filter: advanced, generalFilter: DEFAULT_MULTI_FILTER,
+    practiceMode: "arrange", onClose() {}, onApply() {} }));
+  for (const family of GERUND_FAMILIES) assert.ok(settings.includes(family.label.replace("&", "&amp;")));
+  assert.match(settings.match(/<button\b[^>]*>Negative[^<]*<\/button>/)![0], /disabled/);
+  assert.doesNotMatch(settings, /Enjoy\/avoid diikuti/);
+  const page = withRandom(0, () => renderToStaticMarkup(createElement(SentencePractice, { initialFilter: {
+    ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", focusPattern: "stopMeaning", tenses: ["pastSimple"], forms: ["positive"], modes: ["verbal"],
+  }, onExplore() {} })));
+  assert.match(page, /Konteks:/);
+  assert.match(page, /Past Simple/);
+  assert.match(page, /chip-cue/);
+  const purpose = withRandom(0, () => renderToStaticMarkup(createElement(SentencePractice, { initialFilter: {
+    ...DEFAULT_MULTI_FILTER, focus: "gerundInfinitive", focusPattern: "purposeInfinitive", tenses: ["pastSimple"], forms: ["positive"], modes: ["verbal"],
+  }, onExplore() {} })));
+  assert.match(purpose, /Tindakan utama/); assert.match(purpose, /Tujuan/);
+  assert.match(purpose, /class="chip chip-object">the meeting<\/span>/);
 });
 
 test("conditional rules cover every curated situation, nominal be and irregular verbs", () => {

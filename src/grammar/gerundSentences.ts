@@ -1,63 +1,171 @@
-import { VERBS } from "./data/verbs";
 import { SUBJECTS } from "./data/subjects";
-import { conjugateVerbal, verbalClusters } from "./engine";
-import { FORM_LABELS, TENSE_LABELS } from "./labels";
-import type { Question, SentenceForm, Tense, Verb } from "./types";
+import { conjugateNominal, conjugateVerbal, nominalClusters, verbalClusters } from "./engine";
+import { FORM_LABELS, MODE_LABELS, TENSE_LABELS } from "./labels";
+import type { ClauseCues, Mode, Question, SentenceForm, Subject, Tense } from "./types";
+import type { BasicsTopicGuide } from "./basics/engine";
+import { GERUND_GUIDE_VISUALS } from "./basics/guideVisuals";
+import { GERUND_FAMILIES, GERUND_PATTERNS, GERUND_TEMPLATES, gerundVerb,
+  type Activity, type GerundFamily, type GerundPattern, type GerundTemplate, type NonfiniteShape } from "./gerundSentenceData";
+export { GERUND_FAMILIES, GERUND_PATTERNS, GERUND_TEMPLATES, gerundVerb };
+export type { GerundFamily, GerundPattern };
 
-export const GERUND_PATTERNS = [
-  { value: "enjoy", label: "enjoy + V-ing" },
-  { value: "avoid", label: "avoid + V-ing" },
-  { value: "want", label: "want + to V1" },
-] as const;
-export type GerundPattern = typeof GERUND_PATTERNS[number]["value"];
-export const GERUND_TENSES: Tense[] = ["presentSimple", "pastSimple", "futureSimple"];
-export const GERUND_FORMS: SentenceForm[] = ["positive", "negative", "yesNoQuestion"];
+export const GERUND_TENSES: Tense[] = ["presentSimple", "pastSimple", "futureSimple", "presentPerfect"];
+export const GERUND_FORMS: SentenceForm[] = ["positive", "negative", "yesNoQuestion", "whQuestion"];
 const subjects = SUBJECTS.filter(s => ["I", "you", "we", "they", "he", "she", "Emma", "the students"].includes(s.text));
-const activities: Record<GerundPattern, [string, string, string?][]> = {
-  enjoy: [["read", "some books"], ["cook", "a meal"], ["play", "football"], ["learn", "a language"]],
-  avoid: [["eat", "too much sugar"], ["drive", "", "at night"], ["use", "the phone", "before bed"], ["spend", "too much money"]],
-  want: [["read", "some books"], ["cook", "a meal"], ["buy", "a new book"], ["learn", "a language"]],
-};
+const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" ");
 
-export function supportsGerund(pattern?: string): boolean {
-  return !pattern || GERUND_PATTERNS.some(item => item.value === pattern);
+export interface GerundSelection { focusPattern?: string; gerundFamily?: GerundFamily }
+export function gerundPatterns(selection: GerundSelection = {}) {
+  return GERUND_PATTERNS.filter(p => (!selection.focusPattern || p.value === selection.focusPattern)
+    && (!selection.gerundFamily || p.family === selection.gerundFamily));
+}
+export function supportsGerund(pattern?: string): boolean { return gerundPatterns({ focusPattern: pattern }).length > 0; }
+export function gerundPatternLabel(pattern?: string): string {
+  return GERUND_PATTERNS.find(p => p.value === pattern)?.label ?? "Semua pola";
+}
+export interface GerundCombination { tense: Tense; mode: Mode; form: SentenceForm; gerundPattern: GerundPattern; gerundVariant: string }
+export function gerundCombinations(selection: GerundSelection = {}): GerundCombination[] {
+  return gerundPatterns(selection).flatMap(pattern => GERUND_TEMPLATES[pattern.value].flatMap(template =>
+    (template.tenses ?? GERUND_TENSES).flatMap(tense => (template.forms ?? GERUND_FORMS).map(form => ({
+      tense, mode: template.main === "be" ? "nominal" as const : "verbal" as const, form,
+      gerundPattern: pattern.value, gerundVariant: template.id,
+    })))));
+}
+export function gerundGuide(selection: GerundSelection = {}): BasicsTopicGuide {
+  const patterns = gerundPatterns(selection);
+  const visualKeys: Partial<Record<GerundPattern, string>> = { enjoy: "verbGerund", avoid: "verbGerund", verbGerund: "verbGerund",
+    gerundSubject: "subject", prepositionGerund: "preposition", prepositionalTo: "twoTo", want: "verbInfinitive",
+    verbInfinitive: "verbInfinitive", objectInfinitive: "person", purposeInfinitive: "purpose", adjectiveInfinitive: "adjective",
+    complementInfinitive: "responsibility", bothForms: "both", stopMeaning: "stop", rememberMeaning: "remember", tryMeaning: "try" };
+  return {
+    summary: "Tentukan bentuk kegiatan dari fungsi, pola kata sebelumnya, dan konteks makna. Tense dan bentuk kalimat berlaku pada predikat utama. Bentuk lanjutan memiliki petunjuk tersendiri.",
+    rules: patterns.map(p => ({ label: p.label, detail: p.rule, visual: GERUND_GUIDE_VISUALS[visualKeys[p.value] ?? ""] ?? {
+      formulaLabel: "Pola", formula: [{ text: p.label }],
+      examples: [{ status: "correct", tokens: [{ text: p.example }], note: p.rule }],
+    } })),
+    examples: ["Reading is useful. (Gerund sebagai subjek)", "She is reading. (Continuous: kegiatan sedang berlangsung)",
+      ...patterns.slice(0, 4).map(p => p.example)],
+  };
+}
+export function nonfinite(base: string, shape: NonfiniteShape): string {
+  const v = gerundVerb(base);
+  switch (shape) {
+    case "ing": return v.ing;
+    case "to": return `to ${v.base}`;
+    case "notIng": return `not ${v.ing}`;
+    case "notTo": return `not to ${v.base}`;
+    case "passiveIng": return `being ${v.participle}`;
+    case "passiveTo": return `to be ${v.participle}`;
+    case "perfectIng": return `having ${v.participle}`;
+    case "perfectTo": return `to have ${v.participle}`;
+    case "continuousTo": return `to be ${v.ing}`;
+    case "perfectPassiveIng": return `having been ${v.participle}`;
+    case "perfectPassiveTo": return `to have been ${v.participle}`;
+  }
+}
+const roleFor = (shape: NonfiniteShape) => ["ing", "notIng", "passiveIng", "perfectIng", "perfectPassiveIng"].includes(shape)
+  ? "Gerund: kegiatan" : "To-infinitive: kegiatan";
+const activityText = (a: Activity, shape: NonfiniteShape) => join(nonfinite(a.base, shape), a.object, a.time);
+
+function compatibleSubject(template: GerundTemplate, activity: Activity, subject: Subject): boolean {
+  // These frames teach object pronouns, not reflexives. Avoid "I ask me" and
+  // "you look forward to meeting you" while retaining compatible people.
+  const conflicts: Record<string, string[]> = { me: ["I", "we"], you: ["you"], him: ["he"], her: ["she"],
+    us: ["I", "we"], them: ["they", "the students"] };
+  const objects = [...(template.before ?? []).filter(p => p.role === "Objek orang").map(p => p.text),
+    activity.object?.match(/^(?:from |with |to )?(me|you|him|her|us|them)(?:\s|$)/)?.[1]];
+  return objects.every(object => !object || !conflicts[object]?.includes(subject.text));
 }
 
-export function buildGerundQuestion(tense: Tense, form: SentenceForm, pattern?: string, previousAnswer?: string): Question {
-  if (!GERUND_TENSES.includes(tense) || !GERUND_FORMS.includes(form) || !supportsGerund(pattern)) {
-    throw new RangeError("Unsupported gerund/infinitive combination");
-  }
-  const candidates = GERUND_PATTERNS.filter(item => !pattern || item.value === pattern)
-    .flatMap(({ value }) => subjects.flatMap(subject => activities[value].map(([base, object, time]) => {
-      const activity = VERBS.find(v => v.base === base)!;
-      const secondary = value === "want" ? `to ${activity.base}` : activity.ing;
-      const main: Verb = { base: value, thirdSingular: `${value}s`, past: `${value}ed`, participle: `${value}ed`,
-        ing: `${value}ing`, object: [secondary, object, time].filter(Boolean).join(" "), transitive: true,
-        stative: value === "want", objectNumber: "singular", oddPassive: true };
-      return { value, subject, activity, object, time, secondary, main, answer: conjugateVerbal(tense, subject, main, form) };
-    })));
-  const remaining = candidates.filter(item => item.answer !== previousAnswer);
+/** Dedicated construction engine; the shared renderer still owns agreement. */
+export function buildGerundQuestion(tense: Tense, form: SentenceForm, pattern?: string, previousAnswer?: string,
+  options: { mode?: Mode; family?: GerundFamily; variant?: string } = {}): Question {
+  const compatible = gerundCombinations({ focusPattern: pattern, gerundFamily: options.family }).filter(c =>
+    c.tense === tense && c.form === form && (!options.mode || c.mode === options.mode)
+    && (!options.variant || c.gerundVariant === options.variant));
+  if (!compatible.length) throw new RangeError("Unsupported gerund/infinitive combination");
+  const construction = compatible[Math.floor(Math.random() * compatible.length)];
+  const template = GERUND_TEMPLATES[construction.gerundPattern].find(t => t.id === construction.gerundVariant)!;
+  // Preserve the original subject-first vocabulary ordering for existing drills.
+  const candidates = template.subjectActivity ? template.activities.map(activity => renderQuestion(construction, template, activity,
+    { text: activityText(activity, template.shape), person: 3, number: "singular", entity: "thing" }))
+    : (template.subjects ?? subjects).flatMap(subject => template.activities.filter(activity => compatibleSubject(template, activity, subject))
+      .map(activity => renderQuestion(construction, template, activity, subject)));
+  const remaining = candidates.filter(q => q.answer !== previousAnswer);
   const pool = remaining.length ? remaining : candidates;
-  const { value, subject, activity, object, time, secondary, main, answer } = pool[Math.floor(Math.random() * pool.length)];
-  const clusters = verbalClusters(tense, subject, main);
-  const explanation = `${value} diikuti ${value === "want" ? "to + V1" : "V-ing"}: ${value} ${secondary}. Tense dan bentuk kalimat mengubah verb utama ${value}; verb kegiatan tetap ${secondary}. Negatif dan pertanyaan memakai auxiliary pada verb utama.`;
-  return {
-    tense, mode: "verbal", form, subject, verb: main, answer,
-    focused: {
-      label: "Gerund & Infinitive",
-      instruction: "Susun kalimat. Sesuaikan verb utama dengan tense dan bentuk soal, lalu ubah verb kegiatan sesuai pola verb utama.",
-      rows: [{ label: "Bahan kalimat", detail: `${TENSE_LABELS[tense]} · Verbal · ${FORM_LABELS[form]}`,
-        cues: { subject: subject.text, verb: value, secondaryVerb: activity.base, complement: object || undefined, time } }],
-      explanation, alternatives: [],
-      analysis: { parts: [
-        { text: subject.text, role: "Subjek" },
-        ...(form === "positive" ? [{ text: clusters.positiveCluster, role: "Verb utama" }]
-          : [{ text: clusters.aux, role: "Auxiliary" }, { text: clusters.afterAux, role: "Verb utama" },
-            ...(form === "negative" ? [{ text: "not", role: "Negasi" }] : [])]),
-        { text: secondary, role: value === "want" ? "To-infinitive: kegiatan" : "Gerund: kegiatan" },
-        ...(object ? [{ text: object, role: "Pelengkap kegiatan" }] : []),
-        ...(time ? [{ text: time, role: "Keterangan waktu kegiatan" }] : []),
-      ] },
-    },
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function renderQuestion(c: GerundCombination, template: GerundTemplate, activity: Activity, subject: Subject): Question {
+  const { tense, form, mode, gerundPattern: pattern } = c;
+  const metadata = GERUND_PATTERNS.find(p => p.value === pattern)!;
+  const subjectActivity = Boolean(template.subjectActivity);
+  const secondary = nonfinite(activity.base, template.shape);
+  const prefix = join(...(template.before ?? []).map(p => p.text));
+  const tail = subjectActivity ? prefix : join(prefix, activityText(activity, template.shape));
+  const whWord = form === "whQuestion" ? "Why" as const : undefined;
+  const verb = template.main === "be" ? undefined : { ...gerundVerb(template.main), object: tail };
+  const modal = template.main.startsWith("would ");
+  const modalVerb = template.main.slice("would ".length);
+  const render = (content: string): string => {
+    if (modal) {
+      const body = form === "positive" ? `${subject.text} would ${modalVerb} ${content}`
+        : form === "negative" ? `${subject.text} would not ${modalVerb} ${content}`
+        : `${whWord ? `${whWord} ` : ""}would ${subject.text} ${modalVerb} ${content}`;
+      return body[0].toUpperCase() + body.slice(1) + (form === "positive" || form === "negative" ? "." : "?");
+    }
+    return mode === "nominal" ? conjugateNominal(tense, subject, { text: content, kind: "adjective" }, form, { wh: whWord })
+      : conjugateVerbal(tense, subject, { ...verb!, object: content }, form, { wh: whWord });
+  };
+  const answer = render(tail);
+  const alternatives = subjectActivity ? [] : (template.alternatives ?? []).map(shape => render(join(prefix, activityText(activity, shape))));
+  if (template.shape === "notTo") alternatives.push(render(join(prefix, `to not ${activity.base}`, activity.object, activity.time)));
+  if (pattern === "purposeInfinitive") {
+    alternatives.push(render(join(prefix, `in order ${secondary}`, activity.object, activity.time)));
+    if (form === "positive" || form === "negative") {
+      const main = render(prefix).slice(0, -1);
+      const fronted = activityText(activity, template.shape);
+      alternatives.push(`${fronted[0].toUpperCase()}${fronted.slice(1)}, ${main.startsWith("I ") ? main : main[0].toLowerCase() + main.slice(1)}.`);
+    }
+  }
+  const clusters = modal ? { positiveCluster: template.main, aux: "would", afterAux: modalVerb }
+    : mode === "nominal" ? nominalClusters(tense, subject, false) : verbalClusters(tense, subject, verb!);
+  type Part = NonNullable<NonNullable<Question["focused"]>["analysis"]>["parts"][number];
+  const subjectPart: Part = { text: subject.text, role: subjectActivity ? `${roleFor(template.shape).split(":")[0]}: subjek kegiatan` : "Subjek" };
+  const parts: Part[] = form === "positive" ? [subjectPart, { text: clusters.positiveCluster, role: "Verb utama" }]
+    : form === "negative" ? [subjectPart, { text: clusters.aux, role: "Auxiliary" }, { text: "not", role: "Negasi verb utama" }, { text: clusters.afterAux, role: "Verb utama" }]
+    : [...(whWord ? [{ text: whWord, role: "Kata tanya" }] : []), { text: clusters.aux, role: "Auxiliary" }, subjectPart, { text: clusters.afterAux, role: "Verb utama" }];
+  parts.push(...(template.before ?? []).map(p => ({ text: p.text, role: p.role })));
+  if (!subjectActivity) parts.push({ text: secondary, role: roleFor(template.shape),
+    alternatives: [...(template.alternatives ?? []).map(shape => nonfinite(activity.base, shape)),
+      ...(template.shape === "notTo" ? [`to not ${activity.base}`] : [])] },
+    ...(activity.object ? [{ text: activity.object, role: "Pelengkap kegiatan" }] : []),
+    ...(activity.time ? [{ text: activity.time, role: "Keterangan waktu kegiatan" }] : []));
+  const cueParts: NonNullable<ClauseCues["parts"]> = [
+    ...(whWord ? [{ text: whWord, role: "wh" as const }] : []),
+    ...(subjectActivity ? [{ text: activity.base, role: "cue" as const },
+      ...(activity.object ? [{ text: activity.object, role: "object" as const }] : []),
+      ...(activity.time ? [{ text: activity.time, role: "time" as const }] : [])] : [{ text: subject.text, role: "subject" as const }]),
+    { text: template.main, role: "cue" },
+    ...(template.before ?? []).map(p => ({ text: p.cue ?? p.text, role: "object" as const })),
+    ...(!subjectActivity ? [{ text: activity.base, role: "cue" as const },
+      ...(activity.object ? [{ text: activity.object, role: "object" as const }] : []),
+      ...(activity.time ? [{ text: activity.time, role: "time" as const }] : [])] : []),
+  ];
+  const detail = `${TENSE_LABELS[tense]} · ${MODE_LABELS[mode].split(" (")[0]} · ${FORM_LABELS[form]}${modal ? ` · ${template.main}` : ""}`;
+  const cues: ClauseCues = { subject: subjectActivity ? activity.base : subject.text, verb: template.main,
+    secondaryVerb: subjectActivity ? undefined : activity.base, complement: activity.object, time: activity.time, parts: cueParts };
+  const rows = template.splitPurpose ? [
+    { label: "Tindakan utama", detail, cues: { verb: template.main, parts: cueParts.slice(0, cueParts.length - (activity.object ? 2 : 1)) } },
+    { label: "Tujuan", detail: "Pelaku sama dengan subjek tindakan utama · gunakan to-infinitive", cues: { verb: activity.base, complement: activity.object } },
+  ] : [{ label: "Bahan kalimat", detail, cues }];
+  const explanation = `${metadata.rule} ${subjectActivity ? "Bentuk subjek kegiatan mengikuti instruksi; perubahan tense ada pada predikat utama."
+    : `${template.main} ${secondary}. Tense dan bentuk berlaku pada verb utama; bentuk kegiatan mengikuti pola yang diminta.`}`;
+  return { tense, mode, form, subject, verb, whWord, answer,
+    ...(mode === "nominal" ? { complement: { text: tail, kind: "adjective" as const } } : {}),
+    focused: { label: "Gerund & To-infinitive", pattern, family: metadata.family, variant: template.id,
+      context: template.context,
+      instruction: `${template.instruction ?? "Susun satu kalimat dari bahan berikut. Tentukan bentuk kegiatan sesuai pola dan konteks."} Tense, jenis, dan bentuk pada baris berlaku untuk predikat utama.${form === "whQuestion" ? " Gunakan Why." : ""}`,
+      rows, explanation, alternatives, analysis: { parts: parts.filter(p => p.text) } },
   };
 }

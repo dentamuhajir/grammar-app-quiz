@@ -1,6 +1,6 @@
 import { BEHAVIORAL_ADJECTIVES, COMPLEMENTS } from "./data/complements";
 import { buildRelativeQuestion } from "./relativeSentences";
-import { buildGerundQuestion, GERUND_FORMS, GERUND_TENSES, supportsGerund } from "./gerundSentences";
+import { buildGerundQuestion, gerundCombinations, type GerundFamily, type GerundPattern } from "./gerundSentences";
 import { buildComparisonQuestion, COMPARISON_FORMS, COMPARISON_TENSES, supportsComparison } from "./comparisonSentences";
 import { buildTimePrepositionQuestion, TIME_PREPOSITION_FORMS, supportsTimePreposition } from "./timePrepositionSentences";
 import { buildStructureQuestion, structureItems, usesStructureBank, type StructureFocus } from "./structureSentences";
@@ -58,6 +58,7 @@ export const DEFAULT_FILTER: QuizFilter = {
 };
 
 export interface MultiQuizFilter extends ModalSelection {
+  gerundFamily?: GerundFamily;
   focus?: "timePrepositions" | "comparisons" | "gerundInfinitive" | "relativeClause" | "reasonClause" | "quantifiers" | "conditionals" | "frequencyAdverbs" | "modals" | "sentenceStructure" | "thereIt";
   focusPattern?: FocusPattern;
   tenses: Tense[];
@@ -82,7 +83,7 @@ export const BEGINNER_FILTER: MultiQuizFilter = {
 
 export const REASON_TENSES = ["presentSimple", "pastSimple"] as const;
 
-interface QuizCombination { tense: Tense; mode: Mode; form: SentenceForm; modalPattern?: string }
+interface QuizCombination { tense: Tense; mode: Mode; form: SentenceForm; modalPattern?: string; gerundPattern?: GerundPattern; gerundVariant?: string }
 export function quizCombinations(filter: MultiQuizFilter): QuizCombination[] {
   if (filter.focus === "timePrepositions") {
     if (!filter.modes.includes("verbal")) return [];
@@ -95,9 +96,8 @@ export function quizCombinations(filter: MultiQuizFilter): QuizCombination[] {
       filter.forms.filter(form => COMPARISON_FORMS.includes(form)).map(form => ({ tense, mode: "nominal" as const, form })));
   }
   if (filter.focus === "gerundInfinitive") {
-    if (!filter.modes.includes("verbal") || !supportsGerund(filter.focusPattern)) return [];
-    return filter.tenses.filter(tense => GERUND_TENSES.includes(tense)).flatMap(tense =>
-      filter.forms.filter(form => GERUND_FORMS.includes(form)).map(form => ({ tense, mode: "verbal" as const, form })));
+    return gerundCombinations(filter).filter(c => filter.tenses.includes(c.tense)
+      && filter.modes.includes(c.mode) && filter.forms.includes(c.form));
   }
   if (usesStructureBank(filter.focus, filter.focusPattern)) {
     const items = structureItems(filter.focus as StructureFocus, filter.focusPattern);
@@ -172,7 +172,8 @@ export function createQuestionCycle(filter: MultiQuizFilter): () => Question {
       return question;
     }
     if (filter.focus === "gerundInfinitive") {
-      const question = buildGerundQuestion(tense, form, filter.focusPattern, previousFocusedAnswer);
+      const question = buildGerundQuestion(tense, form, combination.gerundPattern, previousFocusedAnswer,
+        { mode, family: filter.gerundFamily, variant: combination.gerundVariant });
       previousFocusedAnswer = question.answer;
       return question;
     }

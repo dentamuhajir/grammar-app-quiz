@@ -95,6 +95,8 @@ export interface Complement {
 export type WhWord = "What" | "Where" | "When" | "Why" | "How" | "How long";
 
 export interface ClauseCues {
+  /** Ordered meaningful phrases for constructions with embedded activities. */
+  parts?: { text: string; role: "subject" | "cue" | "object" | "time" | "wh" }[];
   comparison?: string;
   secondaryVerb?: string;
   modal?: string;
@@ -113,6 +115,10 @@ export interface ClauseCues {
 export interface Question {
   focused?: {
     label: string;
+    pattern?: string;
+    family?: string;
+    variant?: string;
+    context?: string;
     instruction: string;
     rows: { label: string; detail: string; cues: ClauseCues }[];
     explanation: string;

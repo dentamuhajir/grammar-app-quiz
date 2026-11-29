@@ -3,11 +3,11 @@ import { FORM_LABELS, MODE_LABELS, TENSE_LABELS } from "./labels";
 import type { ClauseCues, Mode, Question, SentenceForm, Subject, Tense, Verb } from "./types";
 import type { StructurePattern } from "./structureSentences";
 import { INDEFINITE_PERSONS, PERSON_SUBJECTS } from "./data/subjects";
-import { GERUND_PATTERNS } from "./gerundSentences";
+import { GERUND_PATTERNS, type GerundPattern } from "./gerundSentences";
 import { COMPARISON_PATTERNS } from "./comparisonSentences";
 import { TIME_PREPOSITION_PATTERNS } from "./timePrepositionSentences";
 
-export type FocusPattern = StructurePattern | typeof TIME_PREPOSITION_PATTERNS[number]["value"] | "comparative" | "superlative" | "enjoy" | "avoid" | "want" | "much" | "many" | "some" | "few" | "zero" | "first" | "second" | "third" | "who" | "which" | "usually" | "often" | "always" | "can" | "should" | "must";
+export type FocusPattern = StructurePattern | GerundPattern | typeof TIME_PREPOSITION_PATTERNS[number]["value"] | "comparative" | "superlative" | "much" | "many" | "some" | "few" | "zero" | "first" | "second" | "third" | "who" | "which" | "usually" | "often" | "always" | "can" | "should" | "must";
 export const FOCUS_PATTERNS = {
   timePrepositions: TIME_PREPOSITION_PATTERNS,
   comparisons: COMPARISON_PATTERNS,

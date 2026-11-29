@@ -68,13 +68,14 @@ export function sentenceGuide(q: Question): SentenceGuide {
   if (q.focused?.analysis) {
     const words = tokenize(normalize(q.answer));
     const roles = words.map(() => "Penghubung / preposisi");
+    const assigned = words.map(() => false);
     for (const part of q.focused.analysis.parts) {
-      const spellings = [part.text, ...(part.alternatives ?? [])];
+      const spellings = [part.text, ...(part.alternatives ?? [])].sort((a, b) => tokenize(b).length - tokenize(a).length);
       for (const spelling of spellings) {
         const phrase = tokenize(normalize(spelling));
-        const start = words.findIndex((_, i) => phrase.every((word, j) => words[i + j] === word));
+        const start = words.findIndex((_, i) => phrase.every((word, j) => words[i + j] === word && !assigned[i + j]));
         if (start >= 0) {
-          phrase.forEach((_, i) => { roles[start + i] = part.role; });
+          phrase.forEach((_, i) => { roles[start + i] = part.role; assigned[start + i] = true; });
           break;
         }
       }

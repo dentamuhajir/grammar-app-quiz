@@ -1,7 +1,7 @@
-import { copySentenceFilter, matchingSentencePreset, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS } from "../grammar/sentenceSettings";
+import { copySentenceFilter, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS } from "../grammar/sentenceSettings";
 import { TIME_PREPOSITION_TENSES } from "../grammar/timePrepositionSentences";
 import { COMPARISON_TENSES } from "../grammar/comparisonSentences";
-import { GERUND_TENSES } from "../grammar/gerundSentences";
+import { GERUND_FAMILIES, gerundCombinations, gerundPatterns, type GerundFamily } from "../grammar/gerundSentences";
 import { useState } from "react";
 import { quizCombinations, REASON_TENSES, type MultiQuizFilter } from "../grammar/generator";
 import { FORM_LABELS, MODE_LABELS, TENSE_LABELS, TENSE_ORDER } from "../grammar/labels";
@@ -40,10 +40,14 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
     filter.focus === "reasonClause" ? filter.tenses : undefined);
   const compatible = REASON_TENSES.filter(tense => draft.tenses.includes(tense));
   const reasonFocus = mode === "arrange" && draft.focus === "reasonClause" && !usesStructureBank(draft.focus, draft.focusPattern);
-  const patternFocus = mode === "arrange" && (draft.focus === "timePrepositions" || draft.focus === "comparisons" || draft.focus === "gerundInfinitive" || draft.focus === "quantifiers" || draft.focus === "conditionals");
+  const patternFocus = mode === "arrange" && (draft.focus === "timePrepositions" || draft.focus === "comparisons" || draft.focus === "quantifiers" || draft.focus === "conditionals");
   const timePrepositionFocus = mode === "arrange" && draft.focus === "timePrepositions";
   const comparisonFocus = mode === "arrange" && draft.focus === "comparisons";
   const gerundFocus = mode === "arrange" && draft.focus === "gerundInfinitive";
+  const gerundPool = gerundFocus ? gerundCombinations(draft) : [];
+  function changeGerund(gerundFamily?: GerundFamily, focusPattern?: string) {
+    setDraft(selectGerundSettings(draft, { gerundFamily, focusPattern }));
+  }
   const quantifierFocus = mode === "arrange" && draft.focus === "quantifiers";
   const conditionalFocus = mode === "arrange" && draft.focus === "conditionals";
   const frequencyFocus = mode === "arrange" && draft.focus === "frequencyAdverbs";
@@ -51,7 +55,9 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
   const structureFocus = mode === "arrange" && usesStructureBank(draft.focus, draft.focusPattern);
   const structurePool = structureFocus ? structureItems(draft.focus as StructureFocus, draft.focusPattern) : [];
   const limitedForms = patternFocus || frequencyFocus || modalFocus || structureFocus;
-  const availableForms = structureFocus ? [...new Set(structurePool.map(item => item.form))] : modalFocus ? modalForms(draft)
+  const availableForms = gerundFocus ? [...new Set(gerundPool.filter(c => (!draft.tenses.length || draft.tenses.includes(c.tense))
+    && (!draft.modes.length || draft.modes.includes(c.mode))).map(c => c.form))]
+    : structureFocus ? [...new Set(structurePool.map(item => item.form))] : modalFocus ? modalForms(draft)
     : quantifierFocus ? FOCUSED_FORMS.filter(form => !draft.modes.length || draft.modes.some(mode => supportsQuantifier(draft.focusPattern, mode, form)))
     : limitedForms ? FOCUSED_FORMS : ["positive", "negative", "yesNoQuestion", "whQuestion"] as SentenceForm[];
   function changeStructure(focus: StructureFocus, pattern?: StructurePattern) {
@@ -73,8 +79,8 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
   const activeDraft: MultiQuizFilter = reasonFocus
     ? { ...draft, tenses: reasonTenses ?? (compatible.length ? compatible : [...REASON_TENSES]), modes: ["verbal"], forms: ["positive"] }
     : { ...draft, focus: mode === "arrange" ? draft.focus : undefined, focusPattern: mode === "arrange" ? draft.focusPattern : undefined };
-  const availableTenses: readonly Tense[] = structureFocus ? [...new Set(structurePool.map(item => item.tense))] : reasonFocus ? REASON_TENSES : timePrepositionFocus ? TIME_PREPOSITION_TENSES : comparisonFocus ? COMPARISON_TENSES : gerundFocus ? GERUND_TENSES : quantifierFocus ? QUANTIFIER_TENSES : frequencyFocus ? FREQUENCY_TENSES : TENSE_ORDER;
-  const availableModes: Mode[] = structureFocus ? [...new Set(structurePool.map(item => item.mode))] : timePrepositionFocus ? ["verbal"] : comparisonFocus ? ["nominal"] : gerundFocus ? ["verbal"] : frequencyFocus ? FREQUENCY_MODES
+  const availableTenses: readonly Tense[] = gerundFocus ? [...new Set(gerundPool.map(c => c.tense))] : structureFocus ? [...new Set(structurePool.map(item => item.tense))] : reasonFocus ? REASON_TENSES : timePrepositionFocus ? TIME_PREPOSITION_TENSES : comparisonFocus ? COMPARISON_TENSES : quantifierFocus ? QUANTIFIER_TENSES : frequencyFocus ? FREQUENCY_TENSES : TENSE_ORDER;
+  const availableModes: Mode[] = gerundFocus ? [...new Set(gerundPool.filter(c => !draft.tenses.length || draft.tenses.includes(c.tense)).map(c => c.mode))] : structureFocus ? [...new Set(structurePool.map(item => item.mode))] : timePrepositionFocus ? ["verbal"] : comparisonFocus ? ["nominal"] : frequencyFocus ? FREQUENCY_MODES
     : quantifierFocus ? (["verbal", "nominal", "passive"] as Mode[]).filter(mode => !draft.forms.length || draft.forms.some(form => supportsQuantifier(draft.focusPattern, mode, form)))
     : ["verbal", "nominal", "passive"];
   function setForms(forms: SentenceForm[]) {
@@ -213,10 +219,33 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
               onClick={() => setPattern(item.value as FocusPattern)}>{item.label}</button>)}
         </div>
         {conditionalFocus && <small>Jenis conditional menentukan kombinasi tense pada syarat dan hasil.</small>}
-        {gerundFocus && <small>Enjoy/avoid diikuti V-ing; want diikuti to + V1. Tense dan bentuk berlaku pada verb utama.</small>}
         {comparisonFocus && <small>Pilih perbandingan dua hal atau anggota dalam kelompok. Data dan subjek target menentukan arah jawaban.</small>}
         {timePrepositionFocus && <small>Bahan waktu belum berisi jawaban. Tentukan at, on, in, atau tanpa preposisi; perhatikan perbedaan Monday dan next Monday.</small>}
       </fieldset>}
+      {gerundFocus && <>
+        <fieldset className="sentence-filter-group">
+          <legend>Kelompok pola</legend>
+          <div className="tenses-pill-row" aria-label="Kelompok gerund dan to-infinitive">
+            <button type="button" aria-pressed={!draft.gerundFamily} className={`tenses-option-pill ${!draft.gerundFamily ? "active" : ""}`}
+              onClick={() => changeGerund()}>Campuran semua kelompok</button>
+            {GERUND_FAMILIES.map(family => <button key={family.value} type="button" aria-pressed={draft.gerundFamily === family.value}
+              className={`tenses-option-pill ${draft.gerundFamily === family.value ? "active" : ""}`}
+              onClick={() => changeGerund(family.value)}>{family.label}</button>)}
+          </div>
+          <small>{GERUND_FAMILIES.find(f => f.value === draft.gerundFamily)?.description ?? "Latihan bergiliran melalui pola dan makna yang sesuai pilihan tense, jenis, serta bentuk."}</small>
+        </fieldset>
+        <fieldset className="sentence-filter-group">
+          <legend>Pola latihan</legend>
+          <div className="tenses-pill-row" aria-label="Pola gerund dan to-infinitive">
+            <button type="button" aria-pressed={!draft.focusPattern} className={`tenses-option-pill ${!draft.focusPattern ? "active" : ""}`}
+              onClick={() => changeGerund(draft.gerundFamily)}>Semua pola dalam kelompok</button>
+            {gerundPatterns({ gerundFamily: draft.gerundFamily }).map(pattern => <button key={pattern.value} type="button"
+              aria-pressed={draft.focusPattern === pattern.value} className={`tenses-option-pill ${draft.focusPattern === pattern.value ? "active" : ""}`}
+              onClick={() => changeGerund(draft.gerundFamily, pattern.value)}>{pattern.label}</button>)}
+          </div>
+          <small>{gerundPatterns(draft).length === 1 ? gerundPatterns(draft)[0].rule : "Bentuk kegiatan ditentukan pola dan konteks. Beberapa soal menerima lebih dari satu jawaban."}</small>
+        </fieldset>
+      </>}
       {!conditionalFocus && !modalFocus && <>
       <details className="sentence-tense-picker">
         <summary>Tense · {reasonFocus && activeDraft.tenses.length === 1 ? TENSE_LABELS[activeDraft.tenses[0]] :
@@ -237,9 +266,9 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
       </details>
       </>}
       {quantifierFocus && <p className="note">Quantifiers mendukung Present, Past, dan Future Simple. Some / any negatif tersedia untuk jenis Verbal agar any tetap menjadi objek.</p>}
-      <fieldset className="sentence-filter-group" disabled={reasonFocus || conditionalFocus || modalFocus || gerundFocus || comparisonFocus || timePrepositionFocus}>
+      <fieldset className="sentence-filter-group" disabled={reasonFocus || conditionalFocus || modalFocus || comparisonFocus || timePrepositionFocus}>
         <legend>Jenis kalimat</legend>
-        {!reasonFocus && !conditionalFocus && !modalFocus && !gerundFocus && !comparisonFocus && !timePrepositionFocus && <button type="button" className="inline-popup-link"
+        {!reasonFocus && !conditionalFocus && !modalFocus && !comparisonFocus && !timePrepositionFocus && <button type="button" className="inline-popup-link"
           onClick={() => setModes(availableModes.every(m => draft.modes.includes(m)) ? [] : [...availableModes])}>
           {availableModes.every(m => draft.modes.includes(m)) ? "Kosongkan pilihan jenis" : "Pilih semua jenis"}</button>}
         <div className="tenses-pill-row">
@@ -252,7 +281,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
         </div>
       </fieldset>
       {conditionalFocus && <small>Latihan ini menggunakan klausa hasil verbal.</small>}
-      {gerundFocus && <small>Latihan verbal dengan Present, Past, atau Future Simple. Bentuk kegiatan mengikuti pola verb utama.</small>}
+      {gerundFocus && <small>Tense, jenis, dan bentuk mengikuti predikat utama. Passive pada kegiatan (being invited / to be invited) dilatih di Bentuk lanjutan. Ketersediaan pilihan mengikuti pola yang dipilih.</small>}
       {comparisonFocus && <small>Latihan nominal dengan be dalam Present, Past, atau Future Simple. Positif, negatif, dan Yes/No tersedia.</small>}
       {timePrepositionFocus && <small>Present, Past, dan Future Simple verbal; positif, negatif, dan Yes/No. Bahan waktu mengikuti tense yang dipilih.</small>}
       {modalFocus && <small>Modals menggunakan tindakan verbal, termasuk pola be able to dan be allowed to.</small>}

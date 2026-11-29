@@ -2,7 +2,7 @@ import { DEFAULT_MULTI_FILTER, type MultiQuizFilter } from "./generator";
 import { FOCUSED_FORMS, QUANTIFIER_TENSES } from "./focusedSentences";
 import { FREQUENCY_FORMS, FREQUENCY_MODES, FREQUENCY_TENSES } from "./frequencySentences";
 import { structureItems, type StructureFocus } from "./structureSentences";
-import { GERUND_TENSES } from "./gerundSentences";
+import { gerundCombinations, type GerundSelection } from "./gerundSentences";
 import { COMPARISON_TENSES } from "./comparisonSentences";
 import { TIME_PREPOSITION_TENSES } from "./timePrepositionSentences";
 import type { Mode, SentenceForm, Tense } from "./types";
@@ -37,7 +37,7 @@ export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; labe
   { label: "Pola kata", items: [
     { value: "frequencyAdverbs", label: "Adverbs of Frequency" }, { value: "modals", label: "Modals" },
     { value: "timePrepositions", label: "Preposisi waktu" }, { value: "comparisons", label: "Comparatives & Superlatives" },
-    { value: "gerundInfinitive", label: "Gerund & Infinitive" }, { value: "quantifiers", label: "Quantifiers" },
+    { value: "gerundInfinitive", label: "Gerund & To-infinitive" }, { value: "quantifiers", label: "Quantifiers" },
   ] },
   { label: "Hubungan antarklausa", items: [
     { value: "relativeClause", label: "Relative clause" }, { value: "reasonClause", label: "Penghubung antarklausa" },
@@ -59,11 +59,30 @@ export function selectSentenceFocus(current: MultiQuizFilter, general: MultiQuiz
   }
   if (focus === "modals") return { ...current, focus, focusPattern: undefined, modalFunction: "ability", modalTime: "present",
     modalPattern: undefined, modes: ["verbal"], forms: retain(current.forms, FOCUSED_FORMS) };
+  if (focus === "gerundInfinitive") return selectGerundSettings(current, {});
   const tenses: Tense[] = focus === "frequencyAdverbs" ? FREQUENCY_TENSES
-    : focus === "gerundInfinitive" ? GERUND_TENSES : focus === "comparisons" ? COMPARISON_TENSES
+    : focus === "comparisons" ? COMPARISON_TENSES
     : focus === "timePrepositions" ? TIME_PREPOSITION_TENSES : focus === "quantifiers" ? QUANTIFIER_TENSES : current.tenses;
   const modes: Mode[] = focus === "frequencyAdverbs" ? retain(current.modes, FREQUENCY_MODES)
     : focus === "comparisons" ? ["nominal"] : focus === "quantifiers" ? retain(current.modes, ["verbal", "nominal", "passive"] as Mode[]) : ["verbal"];
   const forms: SentenceForm[] = focus === "frequencyAdverbs" ? FREQUENCY_FORMS : FOCUSED_FORMS;
   return { ...current, focus, focusPattern: undefined, tenses: retain(current.tenses, tenses), modes, forms: retain(current.forms, forms) };
+}
+
+/** Keep compatible choices when changing family/pattern, and recover a valid
+ * combination when independent retained axes no longer intersect. */
+export function selectGerundSettings(current: MultiQuizFilter, selection: GerundSelection): MultiQuizFilter {
+  const pool = gerundCombinations(selection);
+  if (!pool.length) throw new RangeError("Unsupported gerund selection");
+  const retain = <T,>(values: T[], available: T[]) => {
+    const kept = values.filter(v => available.includes(v));
+    return kept.length ? kept : [...new Set(available)];
+  };
+  const next: MultiQuizFilter = { ...current, focus: "gerundInfinitive", focusPattern: selection.focusPattern as MultiQuizFilter["focusPattern"],
+    gerundFamily: selection.gerundFamily, tenses: retain(current.tenses, pool.map(c => c.tense)),
+    modes: retain(current.modes, pool.map(c => c.mode)), forms: retain(current.forms, pool.map(c => c.form)) };
+  if (!pool.some(c => next.tenses.includes(c.tense) && next.modes.includes(c.mode) && next.forms.includes(c.form))) {
+    next.tenses = [pool[0].tense]; next.modes = [pool[0].mode]; next.forms = [pool[0].form];
+  }
+  return next;
 }

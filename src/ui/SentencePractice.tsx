@@ -34,6 +34,7 @@ import { STRUCTURE_LABELS, STRUCTURE_PATTERNS, usesStructureBank, type Structure
 import { BASICS_TOPIC_GUIDES } from "../grammar/basics/engine";
 import { TopicGuide } from "./TopicGuide";
 import { modalSummary } from "../grammar/modalSentences";
+import { GERUND_FAMILIES, gerundGuide, gerundPatternLabel } from "../grammar/gerundSentences";
 
 /** The chips shown as the puzzle prompt. */
 function PromptChips({ q }: { q: Question }) {
@@ -99,6 +100,10 @@ function RelativePrompt({ q, relative }: { q: Question; relative: NonNullable<Qu
 }
 
 function ClauseChips({ cues }: { cues: ClauseCues }) {
+  if (cues.parts) return <ul lang="en">{cues.parts.map((part, i) => <li key={`${i}-${part.text}`}>
+    {i > 0 && <span className="plus" aria-hidden="true">+</span>}
+    <span className={`chip chip-${part.role}`}>{part.text}</span>
+  </li>)}</ul>;
   const chips = [
     { text: cues.wh, role: "wh" },
     { text: cues.subject, role: "subject", plus: Boolean(cues.wh) },
@@ -132,7 +137,7 @@ function ClausePrompt({ rows, instruction }: { rows: { label: string; detail: st
 function filterSummary(f: MultiQuizFilter): string {
   if (f.focus === "timePrepositions") return `Preposisi waktu · ${TIME_PREPOSITION_PATTERNS.find(p => p.value === f.focusPattern)?.label ?? "Semua pola"} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
   if (f.focus === "comparisons") return `Comparatives & Superlatives · ${f.focusPattern ?? "Semua pola"} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
-  if (f.focus === "gerundInfinitive") return `Gerund & Infinitive · ${f.focusPattern ?? "Semua pola"} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
+  if (f.focus === "gerundInfinitive") return `Gerund & To-infinitive · ${GERUND_FAMILIES.find(p => p.value === f.gerundFamily)?.label ?? "Campuran"} · ${gerundPatternLabel(f.focusPattern)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
   if (usesStructureBank(f.focus, f.focusPattern)) {
     const focus = f.focus as StructureFocus;
     const pattern = STRUCTURE_PATTERNS[focus].find(item => item.value === f.focusPattern)?.label ?? "Semua pola";
@@ -182,7 +187,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const structureFocus = usesStructureBank(filter.focus, filter.focusPattern) ? filter.focus as StructureFocus : undefined;
   const focusGuide = structureFocus
     ? BASICS_TOPIC_GUIDES[structureFocus === "relativeClause" ? "relatives" : structureFocus === "reasonClause" ? "conjunctions" : structureFocus]
-    : filter.focus === "gerundInfinitive" ? BASICS_TOPIC_GUIDES.gerunds
+    : filter.focus === "gerundInfinitive" ? gerundGuide({ ...filter, focusPattern: question.focused?.pattern ?? filter.focusPattern })
     : filter.focus === "comparisons" ? BASICS_TOPIC_GUIDES.comparatives
     : filter.focus === "timePrepositions" ? BASICS_TOPIC_GUIDES.prepositions : undefined;
   const translation = practiceMode === "translate" ? sentenceTranslation(question) : null;
@@ -335,6 +340,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
             </p>
           )}
 
+          {question.focused?.context && <p className="basics-context"><strong>Konteks: </strong>{question.focused.context}</p>}
           {question.focused ? <ClausePrompt instruction={question.focused.instruction} rows={question.focused.rows} /> : reason ? <ClausePrompt instruction={<>Hubungkan kejadian dan alasannya dengan <strong lang="en">because</strong>.</>} rows={[
             { label: "Kejadian", detail: TENSE_LABELS[question.tense], cues: { subject: question.subject.text, verb: question.verb!.base, complement: question.verb!.object } },
             { label: "Alasan", detail: TENSE_LABELS[question.tense], cues: reason.cues },
