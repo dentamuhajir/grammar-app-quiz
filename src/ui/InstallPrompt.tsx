@@ -6,7 +6,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export function InstallPrompt() {
+export function InstallPrompt({ showInstall = true }: { showInstall?: boolean }) {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -14,6 +14,8 @@ export function InstallPrompt() {
     typeof navigator !== "undefined" ? !navigator.onLine : false,
   );
   const [showGuide, setShowGuide] = useState(false);
+
+  useEffect(() => { if (!showInstall) setShowGuide(false); }, [showInstall]);
 
   useEffect(() => {
     const standalone =
@@ -57,7 +59,7 @@ export function InstallPrompt() {
     setShowGuide(true);
   }
 
-  if (installed && !offline) return null;
+  if ((installed || !showInstall) && !offline) return null;
 
   return (
     <div className="pwa-bar">
@@ -67,7 +69,7 @@ export function InstallPrompt() {
             ⚡ Mode Offline Aktif
           </span>
         )}
-        {!installed && (
+        {showInstall && !installed && (
           <button
             type="button"
             className="pwa-install-btn"
@@ -95,7 +97,7 @@ export function InstallPrompt() {
       </div>
 
       <BottomSheet
-        open={showGuide && !installed}
+        open={showInstall && showGuide && !installed}
         onClose={() => setShowGuide(false)}
         title="Install Aplikasi Offline"
       >

@@ -1,8 +1,8 @@
-import { copySentenceFilter, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS } from "../grammar/sentenceSettings";
+import { copySentenceFilter, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, SENTENCE_FOCUS_GROUPS, SENTENCE_PRESETS, STARTER_SENTENCE_FILTER } from "../grammar/sentenceSettings";
 import { TIME_PREPOSITION_TENSES } from "../grammar/timePrepositionSentences";
 import { COMPARISON_TENSES } from "../grammar/comparisonSentences";
 import { GERUND_FAMILIES, gerundCombinations, gerundPatterns, type GerundFamily } from "../grammar/gerundSentences";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { quizCombinations, REASON_TENSES, type MultiQuizFilter } from "../grammar/generator";
 import { FORM_LABELS, MODE_LABELS, TENSE_LABELS, TENSE_ORDER } from "../grammar/labels";
 import type { Mode, SentenceForm, Tense } from "../grammar/types";
@@ -13,21 +13,48 @@ import { FOCUSED_FORMS, FOCUS_PATTERNS, QUANTIFIER_TENSES, supportsQuantifier, t
 import { FREQUENCY_ADVERBS, FREQUENCY_MODES, FREQUENCY_TENSES } from "../grammar/frequencySentences";
 import { MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatterns, type ModalSelection } from "../grammar/modalSentences";
 import { STRUCTURE_PATTERNS, structureItems, usesStructureBank, type StructureFocus, type StructurePattern } from "../grammar/structureSentences";
+import { useDesktopLayout } from "./useDesktopLayout";
 
 function toggle<T>(selected: T[], value: T): T[] {
   return selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
 }
 
-export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, onApply }: {
+function FilterSection({ title, accordion, disabled, children }: {
+  title: string;
+  accordion: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const fields = <fieldset className="sentence-filter-group" disabled={disabled} aria-label={title}>
+    {!accordion && <legend>{title}</legend>}{children}
+  </fieldset>;
+  return accordion ? <details className="sentence-filter-section" open>
+    <summary>{title}</summary>{fields}
+  </details> : fields;
+}
+
+export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, onApply, variant = "dialog" }: {
   filter: MultiQuizFilter;
   generalFilter: MultiQuizFilter;
   practiceMode: SentencePracticeMode;
   onClose: () => void;
   onApply: (filter: MultiQuizFilter, practiceMode: SentencePracticeMode, generalFilter: MultiQuizFilter) => void;
+  variant?: "dialog" | "sidebar";
 }) {
   const [draft, setDraft] = useState<MultiQuizFilter>(() => copySentenceFilter(filter));
   const [mode, setMode] = useState(practiceMode);
+  const presetGroup = useId();
+  const desktop = useDesktopLayout();
+  const [tenseExpanded, setTenseExpanded] = useState(desktop);
+  useEffect(() => { setTenseExpanded(desktop); }, [desktop]);
   const [generalDraft, setGeneralDraft] = useState(filter.focus ? generalFilter : filter);
+  function resetSettings() {
+    setDraft(copySentenceFilter(STARTER_SENTENCE_FILTER));
+    setGeneralDraft(copySentenceFilter(STARTER_SENTENCE_FILTER));
+    setMode("arrange");
+    setReasonTenses(undefined);
+    setTenseExpanded(true);
+  }
   function chooseFocus(focus: MultiQuizFilter["focus"]) {
     const general = draft.focus ? generalDraft : { ...draft, focus: undefined, focusPattern: undefined };
     setGeneralDraft(general);
@@ -110,18 +137,35 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
     : !supported ? modalFocus ? "Kombinasi fungsi, waktu, pola, dan bentuk ini belum didukung. Sesuaikan pilihan untuk melanjutkan."
       : "Kombinasi ini belum didukung. Pilih tense atau jenis kalimat lain untuk melanjutkan." : undefined;
 
-  return <BottomSheet open closeButtonOnly onClose={onClose} title="Pengaturan latihan" footer={<>
-    <div id="sentence-filter-feedback" className="sentence-filter-feedback" aria-live="polite">
-      {validationMessage && <p className="hint">{validationMessage}</p>}
-    </div>
+  const nextGeneral = draft.focus ? generalDraft : { ...activeDraft, focus: undefined, focusPattern: undefined };
+  const selectionKey = JSON.stringify([activeDraft, mode, nextGeneral]);
+  const appliedSelection = useRef(selectionKey);
+  useEffect(() => {
+    // Keep incomplete selections editable without replacing the current exercise.
+    if (variant !== "sidebar" || validationMessage || appliedSelection.current === selectionKey) return;
+    appliedSelection.current = selectionKey;
+    onApply(activeDraft, mode, nextGeneral);
+  }, [variant, validationMessage, selectionKey, onApply, activeDraft, mode, nextGeneral]);
+
+  const feedback = <div id="sentence-filter-feedback" className="sentence-filter-feedback" aria-live="polite">
+    {validationMessage && <p className="hint">{validationMessage}</p>}
+  </div>;
+  const footer = <>
+    {feedback}
     <button type="button" className="btn btn-primary" disabled={empty || !supported}
       aria-describedby={validationMessage ? "sentence-filter-feedback" : undefined}
-      onClick={() => onApply(activeDraft, mode, draft.focus ? generalDraft : { ...activeDraft, focus: undefined, focusPattern: undefined })}>Terapkan</button>
-  </>}>
-    <div className="sheet-form">
+      onClick={() => onApply(activeDraft, mode, nextGeneral)}>Terapkan</button>
+  </>;
+  const fields = <div className="sheet-form sentence-filter-layout">
+      <div className="sentence-filter-column">
       <fieldset className="sentence-filter-group">
         <legend>Fokus latihan</legend>
-        <div className="sentence-focus-groups">
+        {variant === "sidebar" ? <select aria-label="Fokus latihan" value={draft.focus ?? "general"}
+          onChange={event => chooseFocus(event.target.value === "general" ? undefined : event.target.value as MultiQuizFilter["focus"])}>
+          {SENTENCE_FOCUS_GROUPS.map(group => <optgroup key={group.label} label={group.label}>
+            {group.items.map(item => <option key={item.value ?? "general"} value={item.value ?? "general"}>{item.label}</option>)}
+          </optgroup>)}
+        </select> : <div className="sentence-focus-groups">
           {SENTENCE_FOCUS_GROUPS.map(group => {
             const selected = group.items.find(item => item.value === draft.focus);
             return <details key={group.label} className="sentence-focus-group" open={Boolean(selected)}>
@@ -134,7 +178,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
               </div>
             </details>;
           })}
-        </div>
+        </div>}
         {draft.focus === "relativeClause" && <small>Tense yang dipilih berlaku untuk kalimat utama.</small>}
         {draft.focus === "relativeClause" && <div className="tenses-pill-row" aria-label="Kata penghubung">
           {([["Semua", undefined], ["who", "who"], ["which", "which"]] as const).map(([label, value]) =>
@@ -149,14 +193,20 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
       </fieldset>
       {!draft.focus && <fieldset className="sentence-filter-group">
         <legend>Paket latihan</legend>
-        <div className="sentence-preset-grid">
+        {variant === "sidebar" ? <div className="sentence-preset-options" role="radiogroup" aria-label="Paket latihan">
+          {SENTENCE_PRESETS.map(preset => <label key={preset.id} className="sentence-compact-choice" title={preset.description}>
+            <input type="radio" name={presetGroup} value={preset.id} checked={matchingSentencePreset(draft)?.id === preset.id}
+              onChange={() => { setDraft(copySentenceFilter(preset.filter)); setReasonTenses(undefined); }} />
+            <span>{preset.label}</span>
+          </label>)}
+        </div> : <div className="sentence-preset-grid">
           {SENTENCE_PRESETS.map(preset => <button key={preset.id} type="button"
             aria-pressed={matchingSentencePreset(draft)?.id === preset.id}
             className={`sentence-preset ${matchingSentencePreset(draft)?.id === preset.id ? "active" : ""}`}
             onClick={() => { setDraft(copySentenceFilter(preset.filter)); setReasonTenses(undefined); }}>
             <strong>{preset.label}</strong><small>{preset.description}</small>
           </button>)}
-        </div>
+        </div>}
         {!matchingSentencePreset(draft) && <small>Pilihan kustom. Atur tense, jenis, dan bentuk di bawah.</small>}
       </fieldset>}
       {structureFocus && draft.focus !== "relativeClause" && <fieldset className="sentence-filter-group">
@@ -257,28 +307,35 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
           <small>{gerundPatterns(draft).length === 1 ? gerundPatterns(draft)[0].rule : "Bentuk kegiatan ditentukan pola dan konteks. Beberapa soal menerima lebih dari satu jawaban."}</small>
         </fieldset>
       </>}
+      </div>
+      <div className="sentence-filter-column">
       {!conditionalFocus && !modalFocus && <>
-      <details className="sentence-tense-picker">
+      <details className="sentence-tense-picker" open={tenseExpanded}
+        onToggle={event => setTenseExpanded(event.currentTarget.open)}>
         <summary>Tense · {reasonFocus && activeDraft.tenses.length === 1 ? TENSE_LABELS[activeDraft.tenses[0]] :
           !reasonFocus && allTenses ? "Semua tense" : `${activeDraft.tenses.length} tense dipilih`}</summary>
         <fieldset className="sentence-filter-group" aria-label="Tense">
           <button type="button" className="inline-popup-link" onClick={() => setTenses(allTenses ? [] : [...availableTenses])}>
             {allTenses ? "Kosongkan pilihan tense" : "Pilih semua tense"}</button>
-          {(["present", "past", "future"] as const).filter(time => availableTenses.some(tense => tense.startsWith(time))).map(time => <div key={time} className="sentence-tense-options">
-            <strong>{time === "present" ? "Present" : time === "past" ? "Past" : "Future"}</strong>
-            {availableTenses.filter(tense => tense.startsWith(time)).map(tense =>
+          {(["present", "past", "future"] as const).filter(time => availableTenses.some(tense => tense.startsWith(time))).map(time => {
+            const label = time === "present" ? "Present" : time === "past" ? "Past" : "Future";
+            const options = availableTenses.filter(tense => tense.startsWith(time)).map(tense =>
               <label key={tense} className="rare-toggle">
                 <input type="checkbox" disabled={!availableTenses.includes(tense)} checked={activeDraft.tenses.includes(tense)}
                   onChange={() => setTenses(toggle(activeDraft.tenses, tense))} />
                 <span>{TENSE_LABELS[tense]}</span>
-              </label>)}
-          </div>)}
+              </label>);
+            return variant === "sidebar" ? <details key={time} className="sentence-tense-section"
+              open={activeDraft.tenses.some(tense => tense.startsWith(time))}>
+              <summary>{label}</summary><div className="sentence-tense-options">{options}</div>
+            </details> : <div key={time} className="sentence-tense-options"><strong>{label}</strong>{options}</div>;
+          })}
         </fieldset>
       </details>
       </>}
       {quantifierFocus && <p className="note">Quantifiers mendukung Present, Past, dan Future Simple. Some / any negatif tersedia untuk jenis Verbal agar any tetap menjadi objek.</p>}
-      <fieldset className="sentence-filter-group" disabled={reasonFocus || conditionalFocus || modalFocus || comparisonFocus || timePrepositionFocus}>
-        <legend>Jenis kalimat</legend>
+      <FilterSection title="Jenis kalimat" accordion={variant === "sidebar"}
+        disabled={reasonFocus || conditionalFocus || modalFocus || comparisonFocus || timePrepositionFocus}>
         {!reasonFocus && !conditionalFocus && !modalFocus && !comparisonFocus && !timePrepositionFocus && <button type="button" className="inline-popup-link"
           onClick={() => setModes(availableModes.every(m => draft.modes.includes(m)) ? [] : [...availableModes])}>
           {availableModes.every(m => draft.modes.includes(m)) ? "Kosongkan pilihan jenis" : "Pilih semua jenis"}</button>}
@@ -290,7 +347,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
               {MODE_LABELS[mode].replace(/\s*\(.*\)/, "")}
             </button>)}
         </div>
-      </fieldset>
+      </FilterSection>
       {conditionalFocus && <small>Latihan ini menggunakan klausa hasil verbal.</small>}
       {gerundFocus && <small>Tense, jenis, dan bentuk mengikuti predikat utama. Passive pada kegiatan (being invited / to be invited) dilatih di Bentuk lanjutan. Ketersediaan pilihan mengikuti pola yang dipilih.</small>}
       {comparisonFocus && <small>Latihan nominal dengan be dalam Present, Past, atau Future Simple. Positif, negatif, dan Yes/No tersedia.</small>}
@@ -316,8 +373,25 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
 
       {!draft.focus && <details className="sentence-extra-settings" open={mode !== "arrange"}>
         <summary>Bantuan &amp; latihan lainnya</summary>
-        <PracticeModePicker value={mode} onChange={setMode} />
+        <PracticeModePicker value={mode} onChange={setMode} compact={variant === "sidebar"} />
       </details>}
+      </div>
+    </div>;
+
+  if (variant === "sidebar") return <aside className="sentence-settings-sidebar" aria-labelledby="sentence-settings-title">
+    <div className="sentence-settings-header">
+      <div className="sentence-settings-title-row">
+        <h2 id="sentence-settings-title">Pengaturan latihan</h2>
+        <button type="button" className="sentence-settings-reset" title="Reset ke paket Dasar" onClick={resetSettings}>Reset</button>
+      </div>
+      <p>Pilihan langsung diterapkan ke soal.</p>
     </div>
+    <div className="sentence-settings-body">{fields}</div>
+    {validationMessage && <div className="sentence-settings-feedback">{feedback}</div>}
+  </aside>;
+
+  return <BottomSheet open closeButtonOnly onClose={onClose} title="Pengaturan latihan"
+    panelClassName="sentence-settings-panel" footer={footer}>
+    {fields}
   </BottomSheet>;
 }

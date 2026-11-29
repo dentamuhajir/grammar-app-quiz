@@ -10,7 +10,7 @@ import { TIME_SIGNALS } from "../src/grammar/data/timeSignals";
 import { changeExplorerQuestion, EXPLORER_VERBS, EXPLORER_COMPLEMENTS, explorerRestriction, initialExplorerQuestion } from "../src/grammar/explorer";
 import { sentenceReading } from "../src/grammar/sentenceReadings";
 import { DEFAULT_FILTER, DEFAULT_MULTI_FILTER, createQuestionCycle, quizCombinations, generateQuestion, generateStativeTrap, subjectFitsForm, type MultiQuizFilter } from "../src/grammar/generator";
-import { TENSE_LABELS, TENSE_ORDER } from "../src/grammar/labels";
+import { FORM_LABELS, TENSE_LABELS, TENSE_ORDER } from "../src/grammar/labels";
 import type { Mode, Question, SentenceForm, Subject, Tense } from "../src/grammar/types";
 import { sentenceTranslation, checkTranslationAnswer } from "../src/grammar/translation";
 import { loadPracticeMode, savePracticeMode } from "../src/grammar/practiceMode";
@@ -31,6 +31,41 @@ import { SentenceFilters } from "../src/ui/SentenceFilters";
 import { SentenceExplanation } from "../src/ui/SentenceExplanation";
 import { buildFrequencyQuestion, FREQUENCY_ADVERBS, FREQUENCY_TENSES } from "../src/grammar/frequencySentences";
 import { buildModalQuestion, MODAL_PATTERNS, MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatterns, modalSummary } from "../src/grammar/modalSentences";
+import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "../src/ui/sentenceSession";
+
+test("session progress counts each finished exercise once and preserves repeated exercises", () => {
+  const question = generateQuestion(DEFAULT_FILTER);
+  let session = sentenceSessionReducer(INITIAL_SENTENCE_SESSION, { type: "correct", question });
+  assert.equal(session.completed, 1);
+  assert.equal(session.streak, 1);
+  assert.equal(sentenceSessionReducer(session, { type: "correct", question }), session);
+  assert.equal(sentenceSessionReducer(session, { type: "revealed", question }), session);
+  assert.equal(sentenceSessionReducer(session, { type: "skipped", question }), session);
+  const repeatedExercise = { ...question };
+  session = sentenceSessionReducer(session, { type: "correct", question: repeatedExercise });
+  assert.equal(session.completed, 2);
+  assert.equal(session.streak, 2);
+});
+
+test("wrong attempts, skips and revealed examples break the streak without inflating completion", () => {
+  const question = generateQuestion(DEFAULT_FILTER);
+  let session = sentenceSessionReducer(INITIAL_SENTENCE_SESSION, { type: "correct", question });
+  const retry = { ...question };
+  session = sentenceSessionReducer(session, { type: "incorrect", question: retry });
+  assert.equal(session.completed, 1);
+  assert.equal(session.streak, 0);
+  session = sentenceSessionReducer(session, { type: "correct", question: retry });
+  assert.equal(session.completed, 2);
+  assert.equal(session.streak, 1);
+  session = sentenceSessionReducer(session, { type: "skipped", question: { ...question } });
+  assert.equal(session.completed, 2);
+  assert.equal(session.streak, 0);
+  const revealed = { ...question };
+  session = sentenceSessionReducer(session, { type: "revealed", question: revealed });
+  assert.equal(session.completed, 3);
+  assert.equal(session.streak, 0);
+  assert.equal(sentenceSessionReducer(session, { type: "revealed", question: revealed }), session);
+});
 
 test("structure filters only generate selected patterns, tenses, modes and forms", () => {
   for (const focus of Object.keys(STRUCTURE_PATTERNS) as StructureFocus[]) {
@@ -555,6 +590,57 @@ test("hiding the tense keeps the sentence type and form visible, including store
   } finally {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
+
+test("desktop settings expose every focus inline and preserve the supported sentence choices", () => {
+  for (const { value: focus } of SENTENCE_FOCUS_GROUPS.flatMap(group => group.items)) {
+    const filter = selectSentenceFocus(STARTER_SENTENCE_FILTER, STARTER_SENTENCE_FILTER, focus);
+    const markup = renderToStaticMarkup(createElement(SentenceFilters, {
+      filter, generalFilter: STARTER_SENTENCE_FILTER, practiceMode: "arrange", variant: "sidebar",
+      onClose() {}, onApply() {},
+    }));
+    assert.match(markup, /<aside class="sentence-settings-sidebar" aria-labelledby="sentence-settings-title"/);
+    assert.match(markup, /<select aria-label="Fokus latihan"/);
+    assert.ok(markup.includes(`<option value="${focus ?? "general"}" selected=""`), String(focus));
+    assert.doesNotMatch(markup, /role="dialog"|aria-modal|>Terapkan<|sheet-backdrop/);
+    assert.match(markup, /Pilihan langsung diterapkan ke soal/);
+    assert.match(markup, /title="Reset ke paket Dasar"[^>]*>Reset<\/button>/);
+    assert.match(markup, /class="sentence-filter-section" open=""><summary>Jenis kalimat<\/summary>/);
+    assert.ok(quizCombinations(filter).length, String(focus));
+    for (const form of filter.forms) {
+      assert.ok(markup.includes(FORM_LABELS[form]), `${focus}: ${form}`);
+    }
+    if (focus === "modals") {
+      assert.match(markup, /Fungsi modal/);
+      assert.doesNotMatch(markup, /class="sentence-tense-picker"/);
+    }
+    if (!focus) {
+      assert.match(markup, /role="radiogroup" aria-label="Paket latihan"/);
+      assert.match(markup, /class="sentence-tense-section" open=""/);
+    }
+  }
+});
+
+test("compact preset radios identify a single package and leave custom combinations unselected", () => {
+  const filters = [...SENTENCE_PRESETS.map(preset => preset.filter), {
+    ...STARTER_SENTENCE_FILTER, forms: ["negative"] as SentenceForm[],
+  }];
+  for (const filter of filters) {
+    const markup = renderToStaticMarkup(createElement(SentenceFilters, {
+      filter, generalFilter: filter, practiceMode: "arrange", variant: "sidebar", onClose() {}, onApply() {},
+    }));
+    const group = markup.match(/<div class="sentence-preset-options"[\s\S]*?<\/div>/)?.[0];
+    assert.ok(group);
+    const inputs = group.match(/<input\b[^>]*>/g) ?? [];
+    assert.equal(inputs.length, SENTENCE_PRESETS.length);
+    assert.ok(inputs.every(input => input.includes('type="radio"')));
+    assert.equal(new Set(inputs.map(input => input.match(/name="([^"]+)"/)?.[1])).size, 1);
+    const selected = inputs.filter(input => input.includes('checked=""'));
+    const preset = matchingSentencePreset(filter);
+    assert.equal(selected.length, preset ? 1 : 0);
+    if (preset) assert.ok(selected[0].includes(`value="${preset.id}"`));
+    assert.match(markup, /class="sentence-mode-options"/);
   }
 });
 
