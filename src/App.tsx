@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PRACTICE_LABELS } from "./grammar/labels";
 import { ArticlePractice } from "./ui/ArticlePractice";
 import { BottomSheet } from "./ui/BottomSheet";
@@ -12,6 +12,7 @@ import type { Question } from "./grammar/types";
 import { ThemePicker } from "./ui/ThemePicker";
 import { BackgroundMusic } from "./ui/BackgroundMusic";
 import { ModeIcon } from "./ui/ModeIcon";
+import { useDesktopLayout } from "./ui/useDesktopLayout";
 
 type PracticeMode = keyof typeof PRACTICE_LABELS;
 type ExtraPracticeMode = "articles" | "story" | "qa" | "explorer";
@@ -52,6 +53,7 @@ const EXTRA_MODES: Array<{
 ];
 
 export default function App() {
+  const desktop = useDesktopLayout();
   const [practice, setPractice] = useState<PracticeMode>(DEFAULT_MODE);
   const [extraMode, setExtraMode] = useState<ExtraPracticeMode>("qa");
   const [extraOpen, setExtraOpen] = useState(false);
@@ -59,6 +61,11 @@ export default function App() {
 
   const isExtraActive =
     practice === "articles" || practice === "story" || practice === "qa" || practice === "explorer";
+  const navModes: PracticeMode[] = desktop
+    ? ["sentences", "basics", ...EXTRA_MODES.map(item => item.mode)]
+    : ["sentences", "basics"];
+
+  useEffect(() => { if (desktop) setExtraOpen(false); }, [desktop]);
 
   function openExplorer(source?: Question) {
     setExtraMode("explorer");
@@ -88,8 +95,50 @@ export default function App() {
     setExtraOpen(false);
   }
 
+  const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label="Mode latihan">
+    <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
+      {navModes.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          className={desktop ? "desktop-nav-item" : "bottom-nav-item"}
+          title={PRACTICE_LABELS[mode]}
+          aria-pressed={practice === mode}
+          onClick={() => {
+            if (practice === mode) return;
+            if (mode === "sentences" || mode === "basics") {
+              setExplorer(null);
+              setPractice(mode);
+            } else selectExtraMode(mode);
+          }}
+        >
+          <ModeIcon mode={mode} />
+          <span>{NAV_LABELS[mode]}</span>
+        </button>
+      ))}
+      {!desktop && <button
+        type="button"
+        className="bottom-nav-item"
+        aria-pressed={isExtraActive}
+        aria-haspopup="dialog"
+        aria-expanded={extraOpen}
+        title={PRACTICE_LABELS[extraMode]}
+        onClick={handleExtraNavClick}
+      >
+        <ModeIcon mode={extraMode} />
+        <span className="bottom-nav-label-switch">
+          {NAV_LABELS[extraMode]}
+          <svg className="bottom-nav-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none"
+            stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m3 4.5 3 3 3-3" />
+          </svg>
+        </span>
+      </button>}
+    </div>
+  </nav>;
+
   return (
-    <div className="page">
+    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : ""}`}>
       <header className="header">
         <h1 className="brand">
           Grammar{" "}
@@ -97,6 +146,7 @@ export default function App() {
             Dr<span className="brand-i">i</span>ll
           </span>
         </h1>
+        {desktop && navigation}
         <div className="header-controls">
           <BackgroundMusic />
           <ThemePicker />
@@ -119,46 +169,11 @@ export default function App() {
         <QAPractice />
       )}
 
-      <InstallPrompt />
-
-      <nav className="bottom-nav" aria-label="Mode latihan">
-        <div className="bottom-nav-inner">
-          {(["sentences", "basics"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="bottom-nav-item"
-              title={PRACTICE_LABELS[mode]}
-              aria-pressed={practice === mode}
-              onClick={() => { setExplorer(null); setPractice(mode); }}
-            >
-              <ModeIcon mode={mode} />
-              <span>{NAV_LABELS[mode]}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className="bottom-nav-item"
-            aria-pressed={isExtraActive}
-            aria-haspopup="dialog"
-            aria-expanded={extraOpen}
-            title={PRACTICE_LABELS[extraMode]}
-            onClick={handleExtraNavClick}
-          >
-            <ModeIcon mode={extraMode} />
-            <span className="bottom-nav-label-switch">
-              {NAV_LABELS[extraMode]}
-              <svg className="bottom-nav-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none"
-                stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m3 4.5 3 3 3-3" />
-              </svg>
-            </span>
-          </button>
-        </div>
-      </nav>
+      <InstallPrompt showInstall={!desktop} />
+      {!desktop && navigation}
 
       <BottomSheet
-        open={extraOpen}
+        open={!desktop && extraOpen}
         onClose={() => setExtraOpen(false)}
         title="Pilih Mode Latihan"
       >

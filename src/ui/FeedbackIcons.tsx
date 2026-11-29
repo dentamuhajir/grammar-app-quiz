@@ -32,6 +32,15 @@ export function HintIcon() {
   </svg>;
 }
 
+export function LightbulbIcon() {
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M9 18v-1.2c0-.9-.5-1.7-1.2-2.3a6 6 0 1 1 8.4 0c-.7.6-1.2 1.4-1.2 2.3V18"
+      fill="var(--brand-soft)" />
+    <path d="M9 18h6M10 21h4M10 10l2 2 2-2M12 12v6" />
+  </svg>;
+}
+
 export function BookIcon() {
   return (
     <svg

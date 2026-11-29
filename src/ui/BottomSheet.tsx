@@ -8,6 +8,7 @@ interface BottomSheetProps {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  panelClassName?: string;
 }
 
 export function BottomSheet({
@@ -18,6 +19,7 @@ export function BottomSheet({
   title,
   children,
   footer,
+  panelClassName,
 }: BottomSheetProps) {
   const startY = useRef<number | null>(null);
 
@@ -43,7 +45,7 @@ export function BottomSheet({
       }}
     >
       <div
-        className="sheet-panel"
+        className={`sheet-panel${panelClassName ? ` ${panelClassName}` : ""}`}
         onTouchStart={closeButtonOnly || !swipeToClose ? undefined : (e) => {
           startY.current = e.touches[0].clientY;
         }}

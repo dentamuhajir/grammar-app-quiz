@@ -21,13 +21,19 @@ export function SentenceMaterial({question, solved, attempted, hint, onExplore}:
       : {text: "ready", kind: "adjective"},
   });
   const guide = sentenceGuide(example);
-  return <div className="sheet-content-stack">
+  return <div className="sheet-content-stack sentence-material-content">
     <div className="tags">
       <span className="tag tag-tense">{TENSE_LABELS[tense]}</span>
       <span className="tag">{MODE_LABELS[question.mode]}</span>
     </div>
-    <p>{guide.reasons[0]}</p>
-    <p className="sentence-formula">{guide.formula}</p>
+    <section aria-label="Rumus kalimat">
+      <h3 className="sheet-section-label">Rumus</h3>
+      <p className="sentence-formula">{guide.formula}</p>
+    </section>
+    <section aria-label="Penggunaan">
+      <h3 className="sheet-section-label">Kapan digunakan</h3>
+      <p>{guide.reasons[0]}</p>
+    </section>
     <section aria-label="Contoh materi">
       <h3>{solved ? "Contoh kalimat" : "Contoh lain"}</h3>
       <p lang="en">{example.answer}</p>

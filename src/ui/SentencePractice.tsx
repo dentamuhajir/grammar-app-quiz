@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { checkAnswer, type CheckResult } from "../grammar/check";
 import {
   displayCap,
@@ -21,7 +21,7 @@ import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
 import { Confetti } from "../ui/Confetti";
 import { DiffView } from "../ui/DiffView";
-import { BookIcon, SuccessBadge, HintIcon, CheckIcon } from "./FeedbackIcons";
+import { BookIcon, SuccessBadge, HintIcon, CheckIcon, LightbulbIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
@@ -36,6 +36,9 @@ import { BASICS_TOPIC_GUIDES } from "../grammar/basics/engine";
 import { TopicGuide } from "./TopicGuide";
 import { modalSummary } from "../grammar/modalSentences";
 import { GERUND_FAMILIES, gerundGuide, gerundPatternLabel } from "../grammar/gerundSentences";
+import { useDesktopLayout } from "./useDesktopLayout";
+import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
+import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
 
 /** The chips shown as the puzzle prompt. */
 function PromptChips({ q }: { q: Question }) {
@@ -180,9 +183,15 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const successAudio = useRef<HTMLAudioElement>(null);
   const incorrectAudio = useRef<HTMLAudioElement>(null);
   const [praise, setPraise] = useState("");
+  const [session, recordSession] = useReducer(sentenceSessionReducer, INITIAL_SENTENCE_SESSION);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [materialOpen, setMaterialOpen] = useState(false);
+  const desktop = useDesktopLayout();
+  const [studyOpen, setStudyOpen] = useState(false);
+  const [studyView, setStudyView] = useState<SentenceStudyView>("material");
+  const [materialRequested, setMaterialRequested] = useState(false);
+  const studyOpenButton = useRef<HTMLButtonElement>(null);
   const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
   const [showWordHint, setShowWordHint] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
@@ -214,6 +223,9 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     setPraise("");
     setGuideOpen(false);
     setMaterialOpen(false);
+    setStudyOpen(false);
+    setStudyView("material");
+    setMaterialRequested(false);
     setShowWordHint(false);
     setHasIncorrectAttempt(false);
   }, []);
@@ -221,6 +233,47 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const solved = revealed || result?.correct === true;
   const showBadges = practiceMode === "arrange" || solved;
   const showFormBadges = practiceMode !== "translate" || solved;
+
+  function openMaterial() {
+    if (desktop) {
+      setStudyOpen(true);
+      setStudyView("material");
+      setMaterialRequested(true);
+    } else setMaterialOpen(true);
+  }
+
+  function openGuide() {
+    if (desktop) {
+      setStudyOpen(true);
+      setStudyView("analysis");
+    } else setGuideOpen(true);
+  }
+
+  useEffect(() => {
+    if (desktop) setFiltersOpen(false);
+  }, [desktop]);
+
+  // An open mobile sheet becomes a supporting pane when the window grows.
+  // Shrinking the window never opens a modal automatically.
+  useEffect(() => {
+    if (!desktop || (!materialOpen && !guideOpen)) return;
+    setStudyOpen(true);
+    setStudyView(guideOpen ? "analysis" : "material");
+    setMaterialRequested(materialOpen);
+    setMaterialOpen(false);
+    setGuideOpen(false);
+  }, [desktop, materialOpen, guideOpen]);
+
+  const material = question.focused?.analysis && focusGuide ? <TopicGuide guide={focusGuide} />
+    : question.focused ? <p className="note">{question.focused.explanation}</p>
+    : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
+      hint={result && !result.correct && !result.empty ? result.hint : undefined}
+      onExplore={selected => { setMaterialOpen(false); onExplore(selected); }} />;
+  const explanation = <SentenceExplanation key={question.answer} question={reviewed} solved={solved}
+    onExplore={() => { setGuideOpen(false); onExplore(question); }} />;
+  const hideStudyMaterial = !solved && (question.focused
+    ? !question.focused.analysis || !focusGuide
+    : practiceMode !== "arrange" && !materialRequested);
 
   const check = useCallback(() => {
     if (solved) {
@@ -233,6 +286,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
       return;
     }
     setResult(r);
+    recordSession({ type: r.correct ? "correct" : "incorrect", question });
     if (!r.correct) {
       setHasIncorrectAttempt(true);
       successAudio.current?.pause();
@@ -275,12 +329,17 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     setFiltersOpen(false);
   }
 
+  function skip() {
+    recordSession({ type: "skipped", question });
+    next();
+  }
+
   const { swipeHandlers, cardStyle, cardClass, swipeDirection, swipeProgress, swipeBlocked } = useSwipeCard({
     animated: true,
     questionKey: question.answer,
     canSkip: !input.trim() || solved,
-    onSwipeLeft: next,
-    onSwipeRight: () => setMaterialOpen(true),
+    onSwipeLeft: skip,
+    onSwipeRight: openMaterial,
   });
 
   return (
@@ -290,7 +349,18 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
       <Confetti fire={confetti} />
       {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>← Kembali ke Grammar Topics</button>}
 
-      <button
+      <section className="sentence-workspace" aria-label="Latihan kalimat">
+      {(desktop || filtersOpen) && <SentenceFilters
+        filter={filter}
+        generalFilter={generalFilter.current}
+        practiceMode={practiceMode}
+        variant={desktop ? "sidebar" : "dialog"}
+        onClose={() => setFiltersOpen(false)}
+        onApply={applyFilter}
+      />}
+      <div className="sentence-practice-column">
+      <div className="sentence-workspace-toolbar">
+      {desktop ? <h2 className="sentence-question-title">Latihan kalimat</h2> : <button
         type="button"
         className="filter-pill-bar"
         onClick={() => setFiltersOpen(true)}
@@ -301,22 +371,28 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
             {practiceMode === "context" ? " · Tanpa nama tense" : practiceMode === "translate" ? " · Terjemahkan" : ""}</span>
         </span>
         <span className="filter-pill-action">⚙ Ubah</span>
-      </button>
+      </button>}
+      {desktop && <div className="sentence-session-progress" role="status" aria-label="Progres sesi" aria-atomic="true">
+        <span><strong>{session.completed}</strong> selesai</span>
+        <span><strong>{session.streak}</strong> streak</span>
+      </div>}
+      </div>
 
-      <div className="swipe-card-surface" {...swipeHandlers}>
+      <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main
           className={`card ${cardClass}`}
           style={cardStyle}
         >
+          <div className="sentence-exercise-header">
           <div className="tags">
             {focusLabel && (question.focused?.analysis ? <button type="button" className="tag tag-tense tag-clickable"
-              onClick={() => setMaterialOpen(true)} title="Buka materi fokus latihan">{focusLabel} ⓘ</button>
+              onClick={openMaterial} title="Buka materi fokus latihan">{focusLabel} ⓘ</button>
               : <span className="tag tag-tense">{focusLabel}</span>)}
             {showBadges && !focusLabel && (
               <button
                 type="button"
                 className="tag tag-tense tag-clickable"
-                onClick={() => setMaterialOpen(true)}
+                onClick={openMaterial}
                 title="Buka materi tense dan pola kalimat"
               >
                 {TENSE_LABELS[question.tense]}{" "}
@@ -339,6 +415,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
               <span className="tag tag-rare">⚠ jarang digunakan</span>
             )}
 
+          </div>
           </div>
 
           {practiceMode === "context" && (
@@ -373,6 +450,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
               <textarea
                 ref={answerRef}
                 rows={2}
+                wrap="soft"
                 value={input}
                 id="sentence-answer"
                 aria-label="Jawabanmu"
@@ -406,6 +484,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                   setPraise("");
                 }}
                 />
+                {desktop && <button type="button" className="sentence-skip-action" disabled={Boolean(input.trim())}
+                  onClick={skip}>Lewati soal</button>}
                 <button type="submit" className="btn btn-primary qa-send" title="Periksa jawaban">
                   <CheckIcon /><span lang="en">Check</span>
                 </button>
@@ -441,7 +521,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
               {(!question.focused || question.focused.analysis) && <button
                 type="button"
                 className="inline-popup-link"
-                onClick={() => setGuideOpen(true)}
+                onClick={openGuide}
               >
                 <BookIcon />
                 <span>Lihat analisis &amp; bagian kalimat →</span>
@@ -471,7 +551,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
               {(!question.focused || question.focused.analysis) && <button
                 type="button"
                 className="inline-popup-link"
-                onClick={() => setGuideOpen(true)}
+                onClick={openGuide}
               >
                 <BookIcon />
                 <span>Lihat mengapa bentuknya begitu →</span>
@@ -480,49 +560,47 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
           )}
 
           {!solved && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-            onClick={() => setRevealed(true)}>Lihat contoh jawaban</button>}
+            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); }}>Lihat contoh jawaban</button>}
           {solved && <div className="actions">
             <button type="button" className="btn btn-primary" onClick={next}>Soal berikutnya →</button>
           </div>}
 
         </main>
-        <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />
+        {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>
-
-      {filtersOpen && <SentenceFilters
-        filter={filter}
-        generalFilter={generalFilter.current}
-        practiceMode={practiceMode}
-        onClose={() => setFiltersOpen(false)}
-        onApply={applyFilter}
-      />}
-
-
+      </div>
+      {desktop && <SentenceStudyPanel key={question.answer} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
+        view={studyView} onViewChange={setStudyView} solved={solved}
+        supportsAnalysis={!question.focused || Boolean(question.focused.analysis)}
+        onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
+        {studyView === "analysis" && solved ? explanation : hideStudyMaterial
+          ? <div className="sentence-study-placeholder">
+            <LightbulbIcon />
+            <h3>Kerjakan soal dengan petunjuk yang tersedia</h3>
+            <p>{question.focused ? "Penjelasan soal ini tersedia setelah Anda menjawab atau membuka contoh jawaban."
+              : "Coba tentukan pola dari konteks kalimat. Materi dapat dibuka bila Anda membutuhkan bantuan."}</p>
+            {!question.focused && <button type="button" className="btn btn-ghost" onClick={openMaterial}>Buka materi sebagai bantuan</button>}
+          </div>
+          : material}
+      </SentenceStudyPanel>}
+      </section>
 
       <BottomSheet
-        open={materialOpen}
+        open={!desktop && materialOpen}
         closeButtonOnly
         onClose={() => setMaterialOpen(false)}
         title="Materi kalimat"
       >
-        {question.focused?.analysis && focusGuide ? <TopicGuide guide={focusGuide} />
-          : question.focused ? <p className="note">{question.focused.explanation}</p> : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
-          hint={result && !result.correct && !result.empty ? result.hint : undefined}
-          onExplore={selected => { setMaterialOpen(false); onExplore(selected); }} />}
+        {material}
       </BottomSheet>
 
       <BottomSheet
-        open={guideOpen}
+        open={!desktop && guideOpen}
         closeButtonOnly
         onClose={() => setGuideOpen(false)}
         title={solved ? "Rumus & Penjelasan Jawaban" : "Rumus & Pola Kalimat"}
       >
-        <SentenceExplanation
-          key={question.answer}
-          question={reviewed}
-          solved={solved}
-          onExplore={() => { setGuideOpen(false); onExplore(question); }}
-        />
+        {explanation}
       </BottomSheet>
 
     </>
