@@ -322,6 +322,86 @@ textarea::placeholder {
   outline-offset: 3px;
 }
 
+.language-picker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.language-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--shadow);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.language-toggle::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.language-toggle:hover {
+  background: var(--surface-hover);
+}
+
+.language-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.locale-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.locale-banner strong {
+  color: var(--ink);
+}
+
+.locale-banner-action {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+  padding: 0.25rem 0.65rem;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.locale-banner-action:hover {
+  filter: brightness(0.97);
+}
+
 :root[data-theme="dark"] .sheet-form select {
   appearance: auto;
   background-image: none;

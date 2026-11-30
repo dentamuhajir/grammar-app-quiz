@@ -10,13 +10,17 @@ import { InstallPrompt } from "./ui/InstallPrompt";
 import { TensesExplorer } from "./ui/TensesExplorer";
 import type { Question } from "./grammar/types";
 import { ThemePicker } from "./ui/ThemePicker";
+import { LanguageToggle } from "./ui/LanguageToggle";
 import { BackgroundMusic } from "./ui/BackgroundMusic";
 import { ModeIcon } from "./ui/ModeIcon";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
+import { useLocale } from "./i18n/LocaleContext";
+import type { LocalizedText } from "./i18n";
 
 type PracticeMode = keyof typeof PRACTICE_LABELS;
 type ExtraPracticeMode = "articles" | "story" | "qa" | "explorer";
 const DEFAULT_MODE: PracticeMode = "sentences";
+const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer"]);
 
 const NAV_LABELS: Record<PracticeMode, string> = {
   sentences: "Sentences",
@@ -29,31 +33,41 @@ const NAV_LABELS: Record<PracticeMode, string> = {
 
 const EXTRA_MODES: Array<{
   mode: ExtraPracticeMode;
-  description: string;
+  description: LocalizedText;
 }> = [
   {
     mode: "explorer",
-    description: "Bandingkan verbal, nominal, dan bentuk pertanyaan dengan perubahan kata kerja serta garis waktu.",
+    description: {
+      en: "Compare verbal, nominal, passive, and question forms with verb changes and a visual timeline.",
+      id: "Bandingkan verbal, nominal, dan bentuk pertanyaan dengan perubahan kata kerja serta garis waktu.",
+    },
   },
   {
     mode: "qa",
-    description:
-      "Latihan merespons pertanyaan percakapan (Yes/No & WH-Questions).",
+    description: {
+      en: "Practice responding to everyday conversation questions (Yes/No & WH-Questions).",
+      id: "Latihan merespons pertanyaan percakapan (Yes/No & WH-Questions).",
+    },
   },
   {
     mode: "articles",
-    description:
-      "Tempel artikel bahasa Inggris untuk memahami grammar tiap kalimat, atau pilih kuis artikel.",
+    description: {
+      en: "Paste an English article to analyze each sentence's grammar, or take an article quiz.",
+      id: "Tempel artikel bahasa Inggris untuk memahami grammar tiap kalimat, atau pilih kuis artikel.",
+    },
   },
   {
     mode: "story",
-    description:
-      "Rangkai cerita bebas sesuai topik & checklist misi grammar dengan bedah paragraf warna-warni.",
+    description: {
+      en: "Write free stories around a prompt and grammar mission checklist with color-coded feedback.",
+      id: "Rangkai cerita bebas sesuai topik & checklist misi grammar dengan bedah paragraf warna-warni.",
+    },
   },
 ];
 
 export default function App() {
   const desktop = useDesktopLayout();
+  const { locale, setLocale, t } = useLocale();
   const [practice, setPractice] = useState<PracticeMode>(DEFAULT_MODE);
   const [extraMode, setExtraMode] = useState<ExtraPracticeMode>("qa");
   const [extraOpen, setExtraOpen] = useState(false);
@@ -95,7 +109,7 @@ export default function App() {
     setExtraOpen(false);
   }
 
-  const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label="Mode latihan">
+  const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Practice modes", id: "Mode latihan" })}>
     <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
       {navModes.map((mode) => (
         <button
@@ -149,9 +163,25 @@ export default function App() {
         {desktop && navigation}
         <div className="header-controls">
           <BackgroundMusic />
+          <LanguageToggle />
           <ThemePicker />
         </div>
       </header>
+
+      {locale === "en" && !EN_READY_MODES.has(practice) && (
+        <div className="locale-banner" role="status">
+          <span>
+            English explanations for <strong>{PRACTICE_LABELS[practice]}</strong> are coming soon — currently shown in Indonesian.
+          </span>
+          <button
+            type="button"
+            className="locale-banner-action"
+            onClick={() => setLocale("id")}
+          >
+            Switch to ID
+          </button>
+        </div>
+      )}
 
       {practice === "basics" && <BasicsPractice />}
       {(practice === "sentences" || explorer?.from === "sentences") && (
@@ -175,7 +205,7 @@ export default function App() {
       <BottomSheet
         open={!desktop && extraOpen}
         onClose={() => setExtraOpen(false)}
-        title="Pilih Mode Latihan"
+        title={t({ en: "Choose Practice Mode", id: "Pilih Mode Latihan" })}
       >
         <div className="extra-mode-list">
           {EXTRA_MODES.map((item) => {
@@ -192,7 +222,7 @@ export default function App() {
                 </span>
                 <span className="extra-mode-info">
                   <strong>{PRACTICE_LABELS[item.mode]}</strong>
-                  <span>{item.description}</span>
+                  <span>{t(item.description)}</span>
                 </span>
               </button>
             );

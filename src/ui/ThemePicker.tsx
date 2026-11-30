@@ -6,14 +6,17 @@ import {
   saveAppearance, THEME_STORAGE_KEY,
   type AppearanceSettings, type ThemePreference,
 } from "./theme";
+import { useLocale } from "../i18n/LocaleContext";
+import type { LocalizedText } from "../i18n";
 
-const MODES: Array<{ value: ThemePreference; label: string; icon: string }> = [
-  { value: "system", label: "Perangkat", icon: "◐" },
-  { value: "light", label: "Terang", icon: "☀" },
-  { value: "dark", label: "Gelap", icon: "☾" },
+const MODES: Array<{ value: ThemePreference; label: LocalizedText; ariaLabel?: LocalizedText; icon: string }> = [
+  { value: "system", label: { en: "System", id: "Perangkat" }, ariaLabel: { en: "Follow system", id: "Ikuti perangkat" }, icon: "◐" },
+  { value: "light", label: { en: "Light", id: "Terang" }, icon: "☀" },
+  { value: "dark", label: { en: "Dark", id: "Gelap" }, icon: "☾" },
 ];
 
 export function ThemePicker() {
+  const { t } = useLocale();
   const [settings, setSettings] = useState(loadAppearance);
   const [open, setOpen] = useState(false);
   const [storageAvailable, setStorageAvailable] = useState(true);
@@ -71,27 +74,29 @@ export function ThemePicker() {
     setSettings(next);
   }
 
+  const appearanceLabel = t({ en: "Appearance", id: "Tampilan" });
+
   return <div className="theme-picker">
-    <button type="button" ref={buttonRef} className="theme-toggle" aria-label="Tampilan"
-      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} title="Tampilan">
+    <button type="button" ref={buttonRef} className="theme-toggle" aria-label={appearanceLabel}
+      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} title={appearanceLabel}>
       <span aria-hidden="true">{MODES.find(mode => mode.value === settings.mode)!.icon}</span>
     </button>
     {open && createPortal(<div className="appearance-dialog" ref={panelRef}>
-      <BottomSheet open swipeToClose={false} onClose={() => setOpen(false)} title="Tampilan">
+      <BottomSheet open swipeToClose={false} onClose={() => setOpen(false)} title={appearanceLabel}>
         <div className="appearance-settings">
           <fieldset className="appearance-group">
-            <legend>Mode</legend>
+            <legend>{t({ en: "Mode", id: "Mode" })}</legend>
             <div className="appearance-modes">
               {MODES.map(mode => <button key={mode.value} type="button" aria-pressed={settings.mode === mode.value}
-                aria-label={mode.value === "system" ? "Ikuti perangkat" : mode.label}
+                aria-label={t(mode.ariaLabel ?? mode.label)}
                 onClick={() => update({ mode: mode.value })}>
-                <span aria-hidden="true">{mode.icon}</span>{mode.label}
+                <span aria-hidden="true">{mode.icon}</span>{t(mode.label)}
               </button>)}
             </div>
           </fieldset>
 
           <fieldset className="appearance-group">
-            <legend>Warna aksen</legend>
+            <legend>{t({ en: "Accent color", id: "Warna aksen" })}</legend>
             <div className="appearance-accents">
               {ACCENT_COLORS.map(accent => <button key={accent.value} type="button" data-swatch={accent.value}
                 aria-pressed={settings.accent === accent.value} onClick={() => update({ accent: accent.value })}>
@@ -101,8 +106,8 @@ export function ThemePicker() {
             </div>
           </fieldset>
           <p className="appearance-save-note" role="status">{storageAvailable
-            ? "Pilihan langsung diterapkan dan disimpan di perangkat ini."
-            : "Pilihan diterapkan. Browser belum mengizinkan penyimpanan untuk kunjungan berikutnya."}</p>
+            ? t({ en: "Saved automatically on this device.", id: "Pilihan langsung diterapkan dan disimpan di perangkat ini." })
+            : t({ en: "Applied. Browser storage is unavailable for future visits.", id: "Pilihan diterapkan. Browser belum mengizinkan penyimpanan untuk kunjungan berikutnya." })}</p>
         </div>
       </BottomSheet>
     </div>, document.body)}

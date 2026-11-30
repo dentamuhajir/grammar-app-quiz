@@ -4,8 +4,11 @@ import App from "./App";
 import "./index.css";
 import "./appearance.css";
 import { applyAppearance, loadAppearance } from "./ui/theme";
+import { applyLocale, loadLocale } from "./i18n";
+import { LocaleProvider } from "./i18n/LocaleContext";
 
 applyAppearance(loadAppearance());
+applyLocale(loadLocale());
 
 if (
   "serviceWorker" in navigator &&
@@ -21,6 +24,8 @@ if (
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <LocaleProvider>
+      <App />
+    </LocaleProvider>
   </StrictMode>,
 );
