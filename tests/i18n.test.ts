@@ -22,6 +22,17 @@ import { SentencePractice } from "../src/ui/SentencePractice";
 import { SentenceFilters } from "../src/ui/SentenceFilters";
 import { SentenceMaterial } from "../src/ui/SentenceMaterial";
 import { SentenceExplanation } from "../src/ui/SentenceExplanation";
+import { resolveFocused } from "../src/grammar/focusedLocale";
+import { buildFrequencyQuestion } from "../src/grammar/frequencySentences";
+import { buildTimePrepositionQuestion } from "../src/grammar/timePrepositionSentences";
+import { buildComparisonQuestion } from "../src/grammar/comparisonSentences";
+import { buildModalQuestion } from "../src/grammar/modalSentences";
+import { buildConditionalQuestion, buildFocusedQuestion } from "../src/grammar/focusedSentences";
+import { buildGerundQuestion, GERUND_PATTERNS, gerundGuide } from "../src/grammar/gerundSentences";
+import { buildStructureQuestion, STRUCTURE_LABELS, structureItems, type StructureFocus } from "../src/grammar/structureSentences";
+import { getBasicsTopicGuide } from "../src/grammar/basics/topicGuidesEn";
+import { TopicGuide } from "../src/ui/TopicGuide";
+import type { BasicsTopic } from "../src/grammar/basics/engine";
 
 test("locale defaults to English and persists cleanly", () => {
   const store = new Map<string, string>();
@@ -185,4 +196,82 @@ test("SentencePractice, filters, material, explanation, and checker hints suppor
   assert.match(idSentenceHtml, /Pengaturan latihan/);
   assert.match(idSentenceHtml, /Jawaban Anda/);
   assert.match(idSentenceHtml, /Mengapa bentuknya begitu\?/);
+});
+
+test("all focused sentence generators provide English instructions, explanations, and analysis roles", () => {
+  const samples = [
+    buildFrequencyQuestion("presentSimple", "verbal", "positive", "usually"),
+    buildTimePrepositionQuestion("presentSimple", "positive", "timeClock"),
+    buildComparisonQuestion("presentSimple", "positive", "comparative"),
+    buildModalQuestion("positive", "can"),
+    buildConditionalQuestion("first", "positive"),
+    buildFocusedQuestion("quantifiers", "much", "presentSimple", "verbal", "positive"),
+    buildGerundQuestion("presentSimple", "positive", "enjoy"),
+    buildStructureQuestion("sentenceStructure", "svo", "presentSimple", "verbal", "positive"),
+    buildStructureQuestion("wishes", "wishPast", "pastSimple", "verbal", "positive"),
+  ];
+
+  for (const q of samples) {
+    assert.ok(q.focused, `Expected focused payload for ${q.answer}`);
+    const en = resolveFocused(q.focused, "en");
+    const id = resolveFocused(q.focused, "id");
+    assert.notEqual(en.instruction, id.instruction, `EN instruction should differ from ID for ${q.focused.label}`);
+    assert.notEqual(en.explanation, id.explanation, `EN explanation should differ from ID for ${q.focused.label}`);
+    assert.doesNotMatch(en.rows[0].label, /Bahan kalimat|Syarat/);
+
+    const guideEn = sentenceGuide(q, "en");
+    assert.equal(guideEn.reasons[0], en.explanation);
+    assert.ok(guideEn.parts.every(part => part.role !== "Subjek" && part.role !== "Verb utama"), `Unlocalized role in ${q.focused.label}`);
+
+    const wrongEn = checkAnswer(q, "wrong answer", "en");
+    assert.ok(wrongEn.hint.includes(en.explanation), `Expected EN hint for ${q.focused.label}`);
+  }
+});
+
+test("Sentence Guide (TopicGuide + all 15 focus guides + gerundGuide) has zero Indonesian leakage in EN mode", () => {
+  const INDONESIAN_LEAK = /\b(Aturan|Contoh Kalimat|Rumus|Kurang tepat|Bandingkan makna|Padanan Indonesia|Bahan kalimat|Subjek|Pelengkap|Keterangan|Penghubung|Gunakan|dipakai|kalimat|benda|kegiatan|sebelum|sesudah|adalah|tidak|untuk|dengan|pada|yang)\b/i;
+
+  const sentenceGuideTopics: BasicsTopic[] = [
+    "sentenceStructure", "thereIt", "adjectives", "modals", "prepositions",
+    "comparatives", "quantifiers", "habits", "causatives", "relatives",
+    "conjunctions", "conditionals", "reportedSpeech", "wishes", "gerunds",
+  ];
+
+  for (const topic of sentenceGuideTopics) {
+    const html = renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        initialLocale: "en",
+        children: createElement(TopicGuide, { guide: getBasicsTopicGuide(topic, "en") }),
+      }),
+    );
+    assert.match(html, /Rules &amp; Usage Patterns/, `Missing EN heading for ${topic}`);
+    assert.match(html, /Example Sentences/, `Missing EN examples heading for ${topic}`);
+    assert.doesNotMatch(html, INDONESIAN_LEAK, `Indonesian leak detected in EN TopicGuide for ${topic}`);
+  }
+
+  for (const pattern of GERUND_PATTERNS) {
+    const html = renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        initialLocale: "en",
+        children: createElement(TopicGuide, { guide: gerundGuide({ focusPattern: pattern.value }, "en") }),
+      }),
+    );
+    assert.doesNotMatch(html, INDONESIAN_LEAK, `Indonesian leak detected in EN gerundGuide for ${pattern.value}`);
+  }
+
+  for (const focus of Object.keys(STRUCTURE_LABELS) as StructureFocus[]) {
+    for (const item of structureItems(focus)) {
+      const q = buildStructureQuestion(focus, item.pattern, item.tense, item.mode, item.form);
+      const en = resolveFocused(q.focused!, "en");
+      assert.doesNotMatch(en.label, INDONESIAN_LEAK, `Leak in structure label: ${en.label}`);
+      assert.doesNotMatch(en.instruction, INDONESIAN_LEAK, `Leak in structure instruction: ${en.instruction}`);
+      assert.doesNotMatch(en.explanation, INDONESIAN_LEAK, `Leak in structure explanation: ${en.explanation}`);
+      for (const row of en.rows) {
+        assert.doesNotMatch(row.label, INDONESIAN_LEAK, `Leak in structure row label (${focus}/${item.pattern}): ${row.label}`);
+      }
+      for (const part of en.analysis?.parts ?? []) {
+        assert.doesNotMatch(part.role, INDONESIAN_LEAK, `Leak in structure role (${focus}/${item.pattern}): ${part.role}`);
+      }
+    }
+  }
 });

@@ -16,7 +16,7 @@ import { implicitContextCue, sentenceGuide } from "../grammar/explanations";
 import type { ClauseCues, Question } from "../grammar/types";
 import { SentenceFilters } from "./SentenceFilters";
 import { SentenceSidebar } from "./SentenceSidebar";
-import { TIME_PREPOSITION_PATTERNS } from "../grammar/timePrepositionSentences";
+import { timePrepositionPatternLabel } from "../grammar/timePrepositionSentences";
 import { SentenceExplanation } from "./SentenceExplanation";
 import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
@@ -32,11 +32,12 @@ import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentenceP
 import { useAutoResizeTextarea } from "./useAutoResizeTextarea";
 import { SwipeGuide } from "./SwipeGuide";
 import { SentenceMaterial } from "./SentenceMaterial";
-import { STRUCTURE_LABELS, STRUCTURE_PATTERNS, usesStructureBank, type StructureFocus } from "../grammar/structureSentences";
-import { BASICS_TOPIC_GUIDES } from "../grammar/basics/engine";
+import { structureLabel, structurePatternLabel, usesStructureBank, type StructureFocus } from "../grammar/structureSentences";
+import { getBasicsTopicGuide } from "../grammar/basics/topicGuidesEn";
 import { TopicGuide } from "./TopicGuide";
 import { modalSummary } from "../grammar/modalSentences";
-import { GERUND_FAMILIES, gerundGuide, gerundPatternLabel } from "../grammar/gerundSentences";
+import { gerundFamilyInfo, gerundGuide, gerundPatternLabel } from "../grammar/gerundSentences";
+import { resolveFocused } from "../grammar/focusedLocale";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
 import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
@@ -153,15 +154,15 @@ function filterSummary(f: MultiQuizFilter, locale: Locale = "id"): string {
   const en = locale === "en";
   const formsText = en ? `${f.forms.length} ${f.forms.length === 1 ? "form" : "forms"}` : `${f.forms.length} bentuk`;
   const allPatterns = en ? "All patterns" : "Semua pola";
-  if (f.focus === "timePrepositions") return `${en ? "Time Prepositions" : "Preposisi waktu"} · ${TIME_PREPOSITION_PATTERNS.find(p => p.value === f.focusPattern)?.label ?? allPatterns} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
+  if (f.focus === "timePrepositions") return `${en ? "Time Prepositions" : "Preposisi waktu"} · ${timePrepositionPatternLabel(f.focusPattern, locale)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
   if (f.focus === "comparisons") return `Comparatives & Superlatives · ${f.focusPattern ?? allPatterns} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
-  if (f.focus === "gerundInfinitive") return `Gerund & To-infinitive · ${GERUND_FAMILIES.find(p => p.value === f.gerundFamily)?.label ?? (en ? "Mixed" : "Campuran")} · ${gerundPatternLabel(f.focusPattern)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
+  if (f.focus === "gerundInfinitive") return `Gerund & To-infinitive · ${f.gerundFamily ? gerundFamilyInfo(f.gerundFamily, locale).label : (en ? "Mixed" : "Campuran")} · ${gerundPatternLabel(f.focusPattern, locale)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
   if (usesStructureBank(f.focus, f.focusPattern)) {
     const focus = f.focus as StructureFocus;
-    const pattern = STRUCTURE_PATTERNS[focus].find(item => item.value === f.focusPattern)?.label ?? allPatterns;
-    return `${STRUCTURE_LABELS[focus]} · ${pattern} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
+    const pattern = structurePatternLabel(focus, f.focusPattern, locale);
+    return `${structureLabel(focus, locale)} · ${pattern} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
   }
-  if (f.focus === "modals") return `Modals · ${modalSummary(f)} · Verbal · ${formsText}`;
+  if (f.focus === "modals") return `Modals · ${modalSummary(f, locale)} · Verbal · ${formsText}`;
   if (f.focus === "reasonClause") return `${en ? "Cause & reason" : "Sebab dan alasan"} · ${f.tenses.map(tense => TENSE_LABELS[tense]).join(" / ")}`;
   if (f.focus === "quantifiers" || f.focus === "conditionals") return `${f.focus === "quantifiers" ? "Quantifiers" : "If / Conditionals"} · ${f.focusPattern ?? allPatterns} · ${formsText}${f.focus === "quantifiers" ? ` · ${f.tenses.map(tense => TENSE_LABELS[tense]).join(" / ")}` : ""}`;
   const parts = [
@@ -214,19 +215,20 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const answerRef = useAutoResizeTextarea(input);
   const relative = question.relativeClause;
   const reason = question.reasonClause;
-  const focusLabel = relative ? "Relative clause" : reason ? t({ en: "Cause & reason", id: "Sebab dan alasan" }) : question.focused?.label;
+  const focused = question.focused ? resolveFocused(question.focused, locale) : undefined;
+  const focusLabel = relative ? "Relative clause" : reason ? t({ en: "Cause & reason", id: "Sebab dan alasan" }) : focused?.label;
   const structureFocus = usesStructureBank(filter.focus, filter.focusPattern) ? filter.focus as StructureFocus : undefined;
   const focusGuide = structureFocus
-    ? BASICS_TOPIC_GUIDES[structureFocus === "relativeClause" ? "relatives" : structureFocus === "reasonClause" ? "conjunctions" : structureFocus]
-    : filter.focus === "gerundInfinitive" ? gerundGuide({ ...filter, focusPattern: question.focused?.pattern ?? filter.focusPattern })
-    : filter.focus === "comparisons" ? BASICS_TOPIC_GUIDES.comparatives
-    : filter.focus === "timePrepositions" ? BASICS_TOPIC_GUIDES.prepositions
-    : filter.focus === "modals" ? BASICS_TOPIC_GUIDES.modals
-    : filter.focus === "conditionals" ? BASICS_TOPIC_GUIDES.conditionals
-    : filter.focus === "quantifiers" ? BASICS_TOPIC_GUIDES.quantifiers
-    : filter.focus === "frequencyAdverbs" ? BASICS_TOPIC_GUIDES.adjectives
-    : filter.focus === "relativeClause" ? BASICS_TOPIC_GUIDES.relatives
-    : filter.focus === "reasonClause" ? BASICS_TOPIC_GUIDES.conjunctions : undefined;
+    ? getBasicsTopicGuide(structureFocus === "relativeClause" ? "relatives" : structureFocus === "reasonClause" ? "conjunctions" : structureFocus, locale)
+    : filter.focus === "gerundInfinitive" ? gerundGuide({ ...filter, focusPattern: question.focused?.pattern ?? filter.focusPattern }, locale)
+    : filter.focus === "comparisons" ? getBasicsTopicGuide("comparatives", locale)
+    : filter.focus === "timePrepositions" ? getBasicsTopicGuide("prepositions", locale)
+    : filter.focus === "modals" ? getBasicsTopicGuide("modals", locale)
+    : filter.focus === "conditionals" ? getBasicsTopicGuide("conditionals", locale)
+    : filter.focus === "quantifiers" ? getBasicsTopicGuide("quantifiers", locale)
+    : filter.focus === "frequencyAdverbs" ? getBasicsTopicGuide("adjectives", locale)
+    : filter.focus === "relativeClause" ? getBasicsTopicGuide("relatives", locale)
+    : filter.focus === "reasonClause" ? getBasicsTopicGuide("conjunctions", locale) : undefined;
   const translation = activePracticeMode === "translate" ? sentenceTranslation(question) : null;
   const relativeFeedback = relative && <p className="basics-explanation">
     {locale === "en" ? (
@@ -286,8 +288,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     setGuideOpen(false);
   }, [desktop, materialOpen, guideOpen]);
 
-  const material = (question.focused?.analysis || relative || reason) && focusGuide ? <TopicGuide guide={focusGuide} />
-    : question.focused ? <p className="note">{question.focused.explanation}</p>
+  const material = (focused?.analysis || relative || reason) && focusGuide ? <TopicGuide guide={focusGuide} />
+    : focused ? <p className="note">{focused.explanation}</p>
     : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
       hint={result && !result.correct && !result.empty ? result.hint : undefined}
       onExplore={selected => { setMaterialOpen(false); onExplore(selected); }} />;
@@ -449,8 +451,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
             </p>
           )}
 
-          {question.focused?.context && <p className="basics-context"><strong>{t({ en: "Context: ", id: "Konteks: " })}</strong>{question.focused.context}</p>}
-          {question.focused ? <ClausePrompt instruction={question.focused.instruction} rows={question.focused.rows} /> : reason ? <ClausePrompt instruction={locale === "en"
+          {focused?.context && <p className="basics-context"><strong>{t({ en: "Context: ", id: "Konteks: " })}</strong>{focused.context}</p>}
+          {focused ? <ClausePrompt instruction={focused.instruction} rows={focused.rows} /> : reason ? <ClausePrompt instruction={locale === "en"
             ? <>Connect the event and its reason using <strong lang="en">because</strong>.</>
             : <>Hubungkan kejadian dan alasannya dengan <strong lang="en">because</strong>.</>} rows={[
             { label: t({ en: "Event", id: "Kejadian" }), detail: TENSE_LABELS[question.tense], cues: { subject: question.subject.text, verb: question.verb!.base, complement: question.verb!.object } },
@@ -532,7 +534,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                 <span>{praise}</span>
               </span>
               <SentencePlayback text={question.focused || activePracticeMode === "translate" ? input.trim() : reviewed.answer} question={question.focused ? undefined : reviewed} />
-              {question.focused && <p className="basics-explanation">{question.focused.explanation}</p>}
+              {focused && <p className="basics-explanation">{focused.explanation}</p>}
               {relativeFeedback}
               {reason && <p className="basics-explanation">
                 {locale === "en" ? (
@@ -583,7 +585,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
             <div className="feedback feedback-reveal">
               <strong>{t({ en: "Example answer", id: "Contoh jawaban" })}</strong>
               <SentencePlayback text={question.answer} question={question.focused ? undefined : question} />
-              {question.focused && <p className="basics-explanation">{question.focused.explanation}</p>}
+              {focused && <p className="basics-explanation">{focused.explanation}</p>}
               {relativeFeedback}
               {(!question.focused || question.focused.analysis) && <button
                 type="button"

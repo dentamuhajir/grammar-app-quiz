@@ -1,0 +1,85 @@
+import type { GerundFamily, GerundPattern } from "./gerundSentenceData";
+
+export const GERUND_FAMILIES_EN: Record<GerundFamily, { label: string; description: string }> = {
+  gerund: { label: "Gerund", description: "Activities as subjects or after verbs and prepositions." },
+  infinitive: { label: "To-infinitive", description: "Desires, requests, purpose, adjectives, and duties." },
+  contrast: { label: "Contrast & meaning", description: "Both forms accepted or pairs that change meaning." },
+  advanced: { label: "Advanced forms", description: "Negative, passive, perfect, and continuous forms." },
+};
+
+export const GERUND_PATTERNS_EN: Record<GerundPattern, { label: string; rule: string }> = {
+  enjoy: { label: "enjoy + V-ing", rule: "Enjoy is followed directly by a V-ing activity." },
+  avoid: { label: "avoid + V-ing", rule: "Avoid is followed by the avoided activity in V-ing form." },
+  verbGerund: { label: "Other verbs + V-ing", rule: "Finish, keep, mind, suggest, miss, and practice take V-ing." },
+  gerundSubject: { label: "Gerund as subject", rule: "Use a V-ing phrase as the subject. One activity phrase takes singular verb agreement." },
+  gerundComplement: { label: "Gerund as complement", rule: "A gerund phrase after be names a hobby or activity." },
+  prepositionGerund: { label: "Preposition + V-ing", rule: "An activity following a preposition takes V-ing." },
+  prepositionalTo: { label: "Preposition to + V-ing", rule: "In look forward to, object to, and be used to, “to” is a preposition, so follow it with V-ing." },
+  want: { label: "want + to V1", rule: "Want is followed directly by to + V1." },
+  infinitiveSubject: { label: "To-infinitive as subject", rule: "A to-infinitive phrase can act as a formal singular subject." },
+  verbInfinitive: { label: "Other verbs + to V1", rule: "Decide, plan, hope, promise, agree, need, and refuse take to + V1." },
+  objectInfinitive: { label: "Verb + person + to V1", rule: "The person after ask, tell, want, remind, or encourage does the next action. Use object pronouns like me/him." },
+  purposeInfinitive: { label: "Purpose: to V1", rule: "To + V1 states the purpose of the main action." },
+  adjectiveInfinitive: { label: "Adjective + to V1", rule: "Many adjectives are followed by to + V1 (adjectives with prepositions follow the preposition rule)." },
+  complementInfinitive: { label: "Duty / goal + be + to V1", rule: "A to-infinitive after be explains a duty, job, or goal." },
+  nounInfinitive: { label: "Noun / something + to V1", rule: "To + V1 can follow a noun or something/someone to describe a possible action." },
+  tooEnough: { label: "Too / enough + to V1", rule: "Place too before the adjective and enough after it, followed by to + V1." },
+  bothForms: { label: "Both forms accepted", rule: "Like, love, hate, prefer, start, and begin accept either V-ing or to + V1 here." },
+  wouldLike: { label: "Would like + to V1", rule: "Unlike general like, “would like” for polite wishes or offers always takes to + V1." },
+  stopMeaning: { label: "Stop: quit vs pause", rule: "Stop + V-ing quits the activity. Stop + to V1 pauses something else in order to do a new action." },
+  rememberMeaning: { label: "Remember: memory vs task", rule: "Remember + V-ing recalls a past event. Remember + to V1 is about not forgetting a task." },
+  tryMeaning: { label: "Try: test a method vs make an effort", rule: "Try + V-ing tests a solution. Try + to V1 emphasizes making an effort." },
+  forgetMeaning: { label: "Forget: memory vs task", rule: "Forget + V-ing refers to losing a memory of the past. Forget + to V1 means failing to do a task." },
+  regretMeaning: { label: "Regret: past action vs bad news", rule: "Regret + V-ing regrets a past action. Regret + to inform/tell delivers bad news politely." },
+  meanMeaning: { label: "Mean: consequence vs intention", rule: "Mean + V-ing states a consequence. Mean + to V1 states an intention." },
+  goOnMeaning: { label: "Go on: continue vs move to next", rule: "Go on + V-ing continues the same activity. Go on + to V1 moves to the next stage or topic." },
+  needPassive: { label: "Need + V-ing / to be V3", rule: "For things needing action, “needs cleaning” has a passive meaning equal to “needs to be cleaned”." },
+  negativeInfinitive: { label: "Not to V1", rule: "Not to V1 negates the infinitive activity while keeping the main verb positive." },
+  negativeGerund: { label: "Not + V-ing", rule: "Not before a gerund negates the activity while keeping the main verb positive." },
+  passiveNonfinite: { label: "Being V3 / to be V3", rule: "Being + V3 or to be + V3 shows the subject receives the action." },
+  perfectNonfinite: { label: "Having V3 / to have V3", rule: "Having + V3 or to have + V3 places the activity earlier than the main verb." },
+  continuousInfinitive: { label: "To be + V-ing", rule: "To be + V-ing highlights an action in progress at the time of the main verb." },
+  perfectPassive: { label: "Perfect + passive", rule: "Having been + V3 or to have been + V3 shows a passive action completed earlier." },
+};
+
+export const GERUND_TEMPLATE_CONTEXT_EN: Record<string, string> = {
+  "mind-request": "Politely ask whether the other person is willing to do this. Use Would you mind.",
+  "be-used-to": "The intended meaning is being accustomed to something now, not a past habit.",
+  "stop-activity": "The activity in the cues is the one being quit, not the purpose of a pause.",
+  "stop-purpose": "The person pauses another activity in order to do the activity in the cues.",
+  "remember-memory": "This is about recalling an event that already happened earlier.",
+  "remember-task": "This is about remembering to carry out a task, not recalling a past memory.",
+  "try-method": "The activity is tested as a way to solve a problem and see if it helps.",
+  "try-effort": "The activity takes effort because of a difficulty — focus on the attempt.",
+  "forget-memory": "Express that the memory of a past experience will not be forgotten.",
+  "forget-task": "This is about a task that was missed because someone forgot, not a lost memory.",
+  "regret-past": "This is about regretting an action done earlier.",
+  "regret-news": "Politely deliver bad news now using regret.",
+  "mean-result": "Mean here states the consequence of the delay, not a personal intention.",
+  "mean-intention": "Mean here expresses the subject's intention to do the activity.",
+  "go-on-same": "The subject continues doing the same activity as before.",
+  "go-on-next": "After finishing the previous activity, the subject moves on to the next one.",
+  "car-needs": "The subject needs someone to act on it. The meaning is passive; both equivalent forms are accepted.",
+};
+
+export const GERUND_TEMPLATE_INSTRUCTION_EN: Record<string, string> = {
+  "activity-takes-time": "Use a gerund as the activity subject; the main predicate is take time.",
+  "activity-is-healthy": "Use a gerund as the activity subject and be as the main verb.",
+  "activity-helps": "Use a gerund as the activity subject. One activity phrase takes singular agreement.",
+  "gerundComplement": "Use a gerund as a complement after be to name the hobby.",
+  "infinitiveSubject": "Use a to-infinitive as a formal singular subject; the main predicate is take time.",
+  "responsibility": "Explain the responsibility with a to-infinitive complement after be.",
+  "goal": "Explain the goal with a to-infinitive complement after be.",
+  "job": "Explain the job with a to-infinitive complement after be.",
+};
+
+export const GERUND_PATTERN_CONTEXT_EN: Partial<Record<GerundPattern, string>> = {
+  bothForms: "General activity; both V-ing and to + V1 are accepted here.",
+  wouldLike: "Express a polite wish or offer with would like. Use would, not will.",
+  negativeInfinitive: "The decision is not to do the activity. Negate the infinitive while keeping decide positive.",
+  negativeGerund: "The subject regrets not doing the activity. Keep regret positive and negate the gerund.",
+  passiveNonfinite: "The subject receives the action rather than doing it. Use a passive gerund or passive infinitive.",
+  perfectNonfinite: "The action happened before the time of the main verb. Use the perfect form (having + V3 / to have + V3).",
+  continuousInfinitive: "The activity appears to be in progress at the time of seem. Use to be + V-ing.",
+  perfectPassive: "The subject received the action earlier. Use having been + V3 or to have been + V3.",
+};

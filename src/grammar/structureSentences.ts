@@ -2,6 +2,12 @@ import type { ClauseCues, Mode, Question, SentenceForm, Tense, Verb } from "./ty
 import { FORM_LABELS, MODE_LABELS, TENSE_LABELS } from "./labels";
 import { conjugateVerbal } from "./engine";
 import { VERBS } from "./data/verbs";
+import type { Locale } from "../i18n";
+import {
+  STRUCTURE_LABELS_EN,
+  STRUCTURE_PATTERN_COPY_EN,
+  STRUCTURE_PATTERN_LABELS_EN,
+} from "./structureSentencesEn";
 
 export type StructureFocus = "sentenceStructure" | "thereIt" | "reasonClause" | "relativeClause" | "habits" | "causatives" | "reportedSpeech" | "wishes";
 export const STRUCTURE_LABELS: Record<StructureFocus, string> = {
@@ -66,6 +72,14 @@ export const STRUCTURE_PATTERNS = {
   ],
 } as const;
 export type StructurePattern = typeof STRUCTURE_PATTERNS[StructureFocus][number]["value"];
+export function structureLabel(focus: StructureFocus, locale: Locale = "id"): string {
+  return locale === "en" ? STRUCTURE_LABELS_EN[focus] : STRUCTURE_LABELS[focus];
+}
+export function structurePatternLabel(focus: StructureFocus, value: string | undefined, locale: Locale = "id"): string {
+  const found = STRUCTURE_PATTERNS[focus].find(item => item.value === value);
+  if (!found) return locale === "en" ? "All patterns" : "Semua pola";
+  return locale === "en" ? STRUCTURE_PATTERN_LABELS_EN[found.value] : found.label;
+}
 export const STRUCTURE_TENSES: Tense[] = ["presentSimple", "pastSimple"];
 export const STRUCTURE_MODES: Mode[] = ["verbal", "nominal"];
 export const STRUCTURE_FORMS: SentenceForm[] = ["positive", "negative", "yesNoQuestion"];
@@ -568,12 +582,18 @@ export function buildStructureQuestion(focus: StructureFocus, pattern: string | 
   const pool = remaining.length ? remaining : candidates;
   if (!pool.length) throw new RangeError("Unsupported sentence structure combination");
   const item = pool[Math.floor(Math.random() * pool.length)];
+  const copyEn = STRUCTURE_PATTERN_COPY_EN[item.pattern];
   return { tense, mode, form, answer: item.answer,
     subject: { text: item.rows[0].cues.subject ?? "it", number: "singular", person: 3, entity: "thing" },
     focused: { label: STRUCTURE_LABELS[focus], instruction: item.instruction,
       rows: item.rows.map(r => ({ ...r, detail: `${TENSE_LABELS[tense]} · ${MODE_LABELS[mode]} · ${FORM_LABELS[r.form ?? form]}` })),
       alternatives: item.alternatives ?? [], explanation: item.explanation,
       analysis: { parts: item.parts },
+      en: {
+        label: STRUCTURE_LABELS_EN[focus],
+        instruction: copyEn.instruction(form),
+        explanation: copyEn.explanation(form),
+      },
     },
   };
 }

@@ -44,6 +44,9 @@ export function buildFrequencyQuestion(tense: Tense, mode: Mode, form: SentenceF
   const explanation = form === "negative"
     ? `Letakkan ${adverb} setelah not. Not ${adverb} berarti ${meaning}; jangan pindahkan adverb melewati not karena maknanya dapat berubah.`
     : `Letakkan ${adverb} sebelum verb utama tanpa auxiliary, atau setelah auxiliary pertama/be. Usually dan often juga dapat berada di awal kalimat positif; often dapat berada di akhir.`;
+  const explanationEn = form === "negative"
+    ? `Place “${adverb}” right after “not” (“not ${adverb}”). Moving the adverb before “not” changes the meaning.`
+    : `Place “${adverb}” before the main verb (without an auxiliary) or after the first auxiliary / be. “Usually” and “often” can also start a positive sentence, and “often” can go at the end.`;
   type Part = NonNullable<NonNullable<Question["focused"]>["analysis"]>["parts"][number];
   const parts: Part[] = [];
   if (verb) {
@@ -83,6 +86,11 @@ export function buildFrequencyQuestion(tense: Tense, mode: Mode, form: SentenceF
       rows: [{ label: "Bahan kalimat", detail: `${TENSE_LABELS[tense]} · ${MODE_LABELS[mode]} · ${FORM_LABELS[form]}`,
         cues: { subject: subject.text, verb: verb?.base ?? "be", complement: verb?.object ?? complement?.text, time: adverb } }],
       explanation, alternatives, analysis: { parts },
+      en: {
+        instruction: "Build a sentence with the given frequency adverb. In negative sentences, place the adverb after not.",
+        rows: [{ label: "Sentence cues" }],
+        explanation: explanationEn,
+      },
     },
   };
 }

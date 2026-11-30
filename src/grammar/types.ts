@@ -111,6 +111,14 @@ export interface ClauseCues {
   time?: string;
 }
 
+export interface FocusedLocaleOverlay {
+  label?: string;
+  context?: string;
+  instruction?: string;
+  rows?: { label: string; detail?: string }[];
+  explanation?: string;
+}
+
 /** A single generated quiz question. */
 export interface Question {
   focused?: {
@@ -124,6 +132,7 @@ export interface Question {
     explanation: string;
     alternatives: string[];
     analysis?: { parts: { text: string; role: string; alternatives?: string[] }[] };
+    en?: FocusedLocaleOverlay;
   };
   reasonClause?: {
     cues: ClauseCues & { subject: string };

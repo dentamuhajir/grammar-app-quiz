@@ -1,7 +1,7 @@
 import { copySentenceFilter, getSentenceFocusGroups, getSentencePresets, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, STARTER_SENTENCE_FILTER } from "../grammar/sentenceSettings";
 import { TIME_PREPOSITION_TENSES } from "../grammar/timePrepositionSentences";
 import { COMPARISON_TENSES } from "../grammar/comparisonSentences";
-import { GERUND_FAMILIES, gerundCombinations, gerundPatterns, type GerundFamily } from "../grammar/gerundSentences";
+import { GERUND_FAMILIES, gerundCombinations, gerundFamilyInfo, gerundPatternLabel, gerundPatternRule, gerundPatterns, type GerundFamily } from "../grammar/gerundSentences";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { quizCombinations, REASON_TENSES, type MultiQuizFilter } from "../grammar/generator";
 import { FORM_LABELS, MODE_LABELS, TENSE_LABELS, TENSE_ORDER } from "../grammar/labels";
@@ -11,8 +11,8 @@ import type { SentencePracticeMode } from "../grammar/practiceMode";
 import { PracticeModePicker } from "./PracticeModePicker";
 import { FOCUSED_FORMS, FOCUS_PATTERNS, QUANTIFIER_TENSES, supportsQuantifier, type FocusPattern } from "../grammar/focusedSentences";
 import { FREQUENCY_ADVERBS, FREQUENCY_MODES, FREQUENCY_TENSES } from "../grammar/frequencySentences";
-import { MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatterns, type ModalSelection } from "../grammar/modalSentences";
-import { STRUCTURE_PATTERNS, structureItems, usesStructureBank, type StructureFocus, type StructurePattern } from "../grammar/structureSentences";
+import { MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatternLabel, modalPatterns, type ModalSelection } from "../grammar/modalSentences";
+import { STRUCTURE_PATTERNS, structureItems, structurePatternLabel, usesStructureBank, type StructureFocus, type StructurePattern } from "../grammar/structureSentences";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -205,7 +205,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
             </button>)}
           {STRUCTURE_PATTERNS.relativeClause.map(item => <button key={item.value} type="button"
             aria-pressed={draft.focusPattern === item.value} className={`tenses-option-pill ${draft.focusPattern === item.value ? "active" : ""}`}
-            onClick={() => changeStructure("relativeClause", item.value)}>{item.label}</button>)}
+            onClick={() => changeStructure("relativeClause", item.value)}>{structurePatternLabel("relativeClause", item.value, locale)}</button>)}
         </div>}
         {reasonFocus && <small>{t({ en: "Choose Present Simple, Past Simple, or both. The main clause uses positive verbal form.", id: "Pilih Present Simple, Past Simple, atau keduanya. Klausa utama memakai bentuk verbal positif." })}</small>}
       </fieldset>
@@ -234,7 +234,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
             onClick={() => changeStructure(draft.focus as StructureFocus)}>{t({ en: "All patterns", id: "Semua pola" })}</button>}
           {STRUCTURE_PATTERNS[draft.focus as StructureFocus].map(item => <button key={item.value} type="button"
             aria-pressed={draft.focusPattern === item.value} className={`tenses-option-pill ${draft.focusPattern === item.value ? "active" : ""}`}
-            onClick={() => changeStructure(draft.focus as StructureFocus, item.value)}>{item.label}</button>)}
+            onClick={() => changeStructure(draft.focus as StructureFocus, item.value)}>{structurePatternLabel(draft.focus as StructureFocus, item.value, locale)}</button>)}
         </div>
         <small>{draft.focus === "thereIt"
           ? t({ en: "Present/Past Simple with be; positive, negative, and yes/no questions.", id: "Present/Past Simple dengan be; positif, negatif, dan pertanyaan yes/no." })
@@ -262,7 +262,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
           {MODAL_FUNCTIONS.map(item => <button key={item.value} type="button" aria-pressed={draft.modalFunction === item.value}
             className={`tenses-option-pill ${draft.modalFunction === item.value ? "active" : ""}`}
             onClick={() => changeModal({ modalFunction: item.value, modalPattern: undefined,
-              modalTime: modalPatterns({ modalFunction: item.value, modalTime: draft.modalTime }).length ? draft.modalTime : "present" })}>{item.label}</button>)}
+              modalTime: modalPatterns({ modalFunction: item.value, modalTime: draft.modalTime }).length ? draft.modalTime : "present" })}>{locale === "en" ? item.labelEn : item.label}</button>)}
         </div>
       </fieldset>
       <fieldset className="sentence-filter-group">
@@ -273,7 +273,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
           {MODAL_TIMES.map(item => <button key={item.value} type="button" aria-pressed={draft.modalTime === item.value}
             disabled={!modalPatterns({ modalFunction: draft.modalFunction, modalTime: item.value }).length}
             className={`tenses-option-pill ${draft.modalTime === item.value ? "active" : ""}`}
-            onClick={() => changeModal({ modalTime: item.value, modalPattern: undefined })}>{item.label}</button>)}
+            onClick={() => changeModal({ modalTime: item.value, modalPattern: undefined })}>{locale === "en" ? item.labelEn : item.label}</button>)}
         </div>
         <small>{t({ en: "Time follows the modal meaning. Past obligation uses had to; must have + V3 expresses a past deduction.", id: "Waktu mengikuti makna modal. Kewajiban masa lalu memakai had to; must have + V3 menyatakan kesimpulan." })}</small>
       </fieldset>
@@ -284,7 +284,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
             onClick={() => changeModal({ modalPattern: undefined })}>{t({ en: "All patterns", id: "Semua pola" })}</button>
           {modalPatterns({ ...draft, modalPattern: undefined }).map(item => <button key={item.value} type="button" aria-pressed={draft.modalPattern === item.value}
             className={`tenses-option-pill ${draft.modalPattern === item.value ? "active" : ""}`}
-            onClick={() => changeModal({ modalPattern: item.value })}>{item.label}</button>)}
+            onClick={() => changeModal({ modalPattern: item.value })}>{modalPatternLabel(item, locale)}</button>)}
         </div>
         <small>{t({ en: "Build sentences with the selected pattern. Must not means prohibition; do not have to means no obligation.", id: "Susun sesuai pola yang dipilih. Must not berarti tidak boleh; do not have to berarti tidak perlu." })}</small>
       </fieldset>
@@ -297,7 +297,9 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
           {FOCUS_PATTERNS[draft.focus as "timePrepositions" | "comparisons" | "gerundInfinitive" | "quantifiers" | "conditionals"].map(item =>
             <button key={item.value} type="button" aria-pressed={draft.focusPattern === item.value}
               className={`tenses-option-pill ${draft.focusPattern === item.value ? "active" : ""}`}
-              onClick={() => setPattern(item.value as FocusPattern)}>{item.label}</button>)}
+              onClick={() => setPattern(item.value as FocusPattern)}>
+              {locale === "en" && "labelEn" in item ? item.labelEn : item.label}
+            </button>)}
         </div>
         {conditionalFocus && <small>{t({ en: "The conditional type determines the tense combination in the condition and result clauses.", id: "Jenis conditional menentukan kombinasi tense pada syarat dan hasil." })}</small>}
         {comparisonFocus && <small>{t({ en: "Choose comparisons of two items or a group. The data and target subject determine the answer direction.", id: "Pilih perbandingan dua hal atau anggota dalam kelompok. Data dan subjek target menentukan arah jawaban." })}</small>}
@@ -311,9 +313,9 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
               onClick={() => changeGerund()}>{t({ en: "Mix all groups", id: "Campuran semua kelompok" })}</button>
             {GERUND_FAMILIES.map(family => <button key={family.value} type="button" aria-pressed={draft.gerundFamily === family.value}
               className={`tenses-option-pill ${draft.gerundFamily === family.value ? "active" : ""}`}
-              onClick={() => changeGerund(family.value)}>{family.label}</button>)}
+              onClick={() => changeGerund(family.value)}>{gerundFamilyInfo(family.value, locale).label}</button>)}
           </div>
-          <small>{GERUND_FAMILIES.find(f => f.value === draft.gerundFamily)?.description ?? t({ en: "Cycles through patterns matching your tense, type, and form filters.", id: "Latihan bergiliran melalui pola dan makna yang sesuai pilihan tense, jenis, serta bentuk." })}</small>
+          <small>{draft.gerundFamily ? gerundFamilyInfo(draft.gerundFamily, locale).description : t({ en: "Cycles through patterns matching your tense, type, and form filters.", id: "Latihan bergiliran melalui pola dan makna yang sesuai pilihan tense, jenis, serta bentuk." })}</small>
         </fieldset>
         <fieldset className="sentence-filter-group">
           <legend>{t({ en: "Practice pattern", id: "Pola latihan" })}</legend>
@@ -322,9 +324,9 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
               onClick={() => changeGerund(draft.gerundFamily)}>{t({ en: "All patterns in group", id: "Semua pola dalam kelompok" })}</button>
             {gerundPatterns({ gerundFamily: draft.gerundFamily }).map(pattern => <button key={pattern.value} type="button"
               aria-pressed={draft.focusPattern === pattern.value} className={`tenses-option-pill ${draft.focusPattern === pattern.value ? "active" : ""}`}
-              onClick={() => changeGerund(draft.gerundFamily, pattern.value)}>{pattern.label}</button>)}
+              onClick={() => changeGerund(draft.gerundFamily, pattern.value)}>{gerundPatternLabel(pattern.value, locale)}</button>)}
           </div>
-          <small>{gerundPatterns(draft).length === 1 ? gerundPatterns(draft)[0].rule : t({ en: "The verb form depends on pattern and context. Some items accept multiple valid answers.", id: "Bentuk kegiatan ditentukan pola dan konteks. Beberapa soal menerima lebih dari satu jawaban." })}</small>
+          <small>{gerundPatterns(draft).length === 1 ? gerundPatternRule(gerundPatterns(draft)[0].value, locale) : t({ en: "The verb form depends on pattern and context. Some items accept multiple valid answers.", id: "Bentuk kegiatan ditentukan pola dan konteks. Beberapa soal menerima lebih dari satu jawaban." })}</small>
         </fieldset>
       </>}
       </div>

@@ -3,15 +3,20 @@ import { VERBS } from "./data/verbs";
 import { conjugateNominal, conjugateVerbal, nominalClusters, verbalClusters } from "./engine";
 import { FORM_LABELS } from "./labels";
 import type { Question, SentenceForm, Tense, Verb } from "./types";
+import type { Locale } from "../i18n";
 
 export const MODAL_FUNCTIONS = [
-  { value: "ability", label: "Kemampuan" }, { value: "permission", label: "Izin" },
-  { value: "advice", label: "Saran" }, { value: "obligation", label: "Kewajiban" },
-  { value: "possibility", label: "Kemungkinan" }, { value: "deduction", label: "Kesimpulan kuat" },
+  { value: "ability", label: "Kemampuan", labelEn: "Ability" },
+  { value: "permission", label: "Izin", labelEn: "Permission" },
+  { value: "advice", label: "Saran", labelEn: "Advice" },
+  { value: "obligation", label: "Kewajiban", labelEn: "Obligation" },
+  { value: "possibility", label: "Kemungkinan", labelEn: "Possibility" },
+  { value: "deduction", label: "Kesimpulan kuat", labelEn: "Deduction" },
 ] as const;
 export const MODAL_TIMES = [
-  { value: "present", label: "Sekarang" }, { value: "past", label: "Masa lalu" },
-  { value: "future", label: "Masa depan" },
+  { value: "present", label: "Sekarang", labelEn: "Present" },
+  { value: "past", label: "Masa lalu", labelEn: "Past" },
+  { value: "future", label: "Masa depan", labelEn: "Future" },
 ] as const;
 export type ModalFunction = typeof MODAL_FUNCTIONS[number]["value"];
 export type ModalTime = typeof MODAL_TIMES[number]["value"];
@@ -19,6 +24,7 @@ type Structure = "modal" | "able" | "allowed" | "haveTo";
 interface ModalDefinition {
   value: string;
   label: string;
+  labelEn?: string;
   function: ModalFunction;
   time: ModalTime;
   structure: Structure;
@@ -26,6 +32,7 @@ interface ModalDefinition {
   perfect?: boolean;
   forms: readonly SentenceForm[];
   context?: string;
+  contextEn?: string;
 }
 const allForms: SentenceForm[] = ["positive", "negative", "yesNoQuestion"];
 const statements: SentenceForm[] = ["positive", "negative"];
@@ -34,32 +41,32 @@ const statements: SentenceForm[] = ["positive", "negative"];
 export const MODAL_PATTERNS: readonly ModalDefinition[] = [
   { value: "can", label: "can", function: "ability", time: "present", structure: "modal", modal: "can", forms: allForms },
   { value: "beAble", label: "be able to", function: "ability", time: "present", structure: "able", forms: allForms },
-  { value: "could", label: "could · kemampuan umum", function: "ability", time: "past", structure: "modal", modal: "could", forms: allForms, context: "Kemampuan umum di masa lalu, bukan keberhasilan pada satu kejadian." },
-  { value: "wasAble", label: "was/were able to", function: "ability", time: "past", structure: "able", forms: allForms, context: "Satu kesempatan di masa lalu: berhasil atau tidak berhasil melakukan tindakan." },
+  { value: "could", label: "could · kemampuan umum", labelEn: "could · general ability", function: "ability", time: "past", structure: "modal", modal: "could", forms: allForms, context: "Kemampuan umum di masa lalu, bukan keberhasilan pada satu kejadian.", contextEn: "General past ability, not success on one specific occasion." },
+  { value: "wasAble", label: "was/were able to", function: "ability", time: "past", structure: "able", forms: allForms, context: "Satu kesempatan di masa lalu: berhasil atau tidak berhasil melakukan tindakan.", contextEn: "One specific past occasion: managed (or failed) to do something." },
   { value: "willAble", label: "will be able to", function: "ability", time: "future", structure: "able", forms: allForms },
-  { value: "canPermission", label: "can · izin", function: "permission", time: "present", structure: "modal", modal: "can", forms: allForms },
-  { value: "mayPermission", label: "may · izin formal", function: "permission", time: "present", structure: "modal", modal: "may", forms: allForms },
-  { value: "couldPermission", label: "could · meminta izin dengan sopan", function: "permission", time: "present", structure: "modal", modal: "could", forms: ["yesNoQuestion"], context: "Meminta izin dengan sopan sekarang; could di sini bukan kemampuan masa lalu." },
+  { value: "canPermission", label: "can · izin", labelEn: "can · permission", function: "permission", time: "present", structure: "modal", modal: "can", forms: allForms },
+  { value: "mayPermission", label: "may · izin formal", labelEn: "may · formal permission", function: "permission", time: "present", structure: "modal", modal: "may", forms: allForms },
+  { value: "couldPermission", label: "could · meminta izin dengan sopan", labelEn: "could · polite permission", function: "permission", time: "present", structure: "modal", modal: "could", forms: ["yesNoQuestion"], context: "Meminta izin dengan sopan sekarang; could di sini bukan kemampuan masa lalu.", contextEn: "Polite request for permission now; here could is not past ability." },
   { value: "wasAllowed", label: "was/were allowed to", function: "permission", time: "past", structure: "allowed", forms: allForms },
   { value: "willAllowed", label: "will be allowed to", function: "permission", time: "future", structure: "allowed", forms: allForms },
   { value: "should", label: "should", function: "advice", time: "present", structure: "modal", modal: "should", forms: allForms },
-  { value: "shouldHave", label: "should have + V3", function: "advice", time: "past", structure: "modal", modal: "should", perfect: true, forms: allForms, context: "Menilai tindakan masa lalu: seharusnya dilakukan atau seharusnya tidak dilakukan." },
-  { value: "shouldFuture", label: "should · masa depan", function: "advice", time: "future", structure: "modal", modal: "should", forms: allForms },
+  { value: "shouldHave", label: "should have + V3", function: "advice", time: "past", structure: "modal", modal: "should", perfect: true, forms: allForms, context: "Menilai tindakan masa lalu: seharusnya dilakukan atau seharusnya tidak dilakukan.", contextEn: "Evaluating a past action: should have done or should not have done." },
+  { value: "shouldFuture", label: "should · masa depan", labelEn: "should · future", function: "advice", time: "future", structure: "modal", modal: "should", forms: allForms },
   { value: "must", label: "must", function: "obligation", time: "present", structure: "modal", modal: "must", forms: allForms },
   { value: "haveTo", label: "have/has to", function: "obligation", time: "present", structure: "haveTo", forms: allForms },
   { value: "hadTo", label: "had to", function: "obligation", time: "past", structure: "haveTo", forms: allForms },
   { value: "willHaveTo", label: "will have to", function: "obligation", time: "future", structure: "haveTo", forms: allForms },
   { value: "may", label: "may", function: "possibility", time: "present", structure: "modal", modal: "may", forms: statements },
   { value: "might", label: "might", function: "possibility", time: "present", structure: "modal", modal: "might", forms: statements },
-  { value: "couldPossibility", label: "could · kemungkinan", function: "possibility", time: "present", structure: "modal", modal: "could", forms: ["positive"] },
+  { value: "couldPossibility", label: "could · kemungkinan", labelEn: "could · possibility", function: "possibility", time: "present", structure: "modal", modal: "could", forms: ["positive"] },
   { value: "mayHave", label: "may have + V3", function: "possibility", time: "past", structure: "modal", modal: "may", perfect: true, forms: statements },
   { value: "mightHave", label: "might have + V3", function: "possibility", time: "past", structure: "modal", modal: "might", perfect: true, forms: statements },
-  { value: "couldHave", label: "could have + V3", function: "possibility", time: "past", structure: "modal", modal: "could", perfect: true, forms: ["positive"], context: "Dugaan bahwa sesuatu mungkin terjadi, bukan kesempatan yang tidak digunakan." },
-  { value: "mayFuture", label: "may · masa depan", function: "possibility", time: "future", structure: "modal", modal: "may", forms: statements },
-  { value: "mightFuture", label: "might · masa depan", function: "possibility", time: "future", structure: "modal", modal: "might", forms: statements },
-  { value: "couldFuture", label: "could · kemungkinan masa depan", function: "possibility", time: "future", structure: "modal", modal: "could", forms: ["positive"] },
-  { value: "mustDeduction", label: "must · kesimpulan", function: "deduction", time: "present", structure: "modal", modal: "must", forms: ["positive"] },
-  { value: "cannotDeduction", label: "cannot · tidak mungkin", function: "deduction", time: "present", structure: "modal", modal: "can", forms: ["negative"] },
+  { value: "couldHave", label: "could have + V3", function: "possibility", time: "past", structure: "modal", modal: "could", perfect: true, forms: ["positive"], context: "Dugaan bahwa sesuatu mungkin terjadi, bukan kesempatan yang tidak digunakan.", contextEn: "Guessing something possibly happened, not an unused opportunity." },
+  { value: "mayFuture", label: "may · masa depan", labelEn: "may · future", function: "possibility", time: "future", structure: "modal", modal: "may", forms: statements },
+  { value: "mightFuture", label: "might · masa depan", labelEn: "might · future", function: "possibility", time: "future", structure: "modal", modal: "might", forms: statements },
+  { value: "couldFuture", label: "could · kemungkinan masa depan", labelEn: "could · future possibility", function: "possibility", time: "future", structure: "modal", modal: "could", forms: ["positive"] },
+  { value: "mustDeduction", label: "must · kesimpulan", labelEn: "must · deduction", function: "deduction", time: "present", structure: "modal", modal: "must", forms: ["positive"] },
+  { value: "cannotDeduction", label: "cannot · tidak mungkin", labelEn: "cannot · impossibility", function: "deduction", time: "present", structure: "modal", modal: "can", forms: ["negative"] },
   { value: "mustHave", label: "must have + V3", function: "deduction", time: "past", structure: "modal", modal: "must", perfect: true, forms: ["positive"] },
   { value: "cannotHave", label: "cannot have + V3", function: "deduction", time: "past", structure: "modal", modal: "can", perfect: true, forms: ["negative"] },
 ];
@@ -76,10 +83,19 @@ export function modalPatterns(selection: ModalSelection = {}): readonly ModalDef
 export function modalForms(selection: ModalSelection = {}): SentenceForm[] {
   return allForms.filter(form => modalPatterns(selection).some(p => p.forms.includes(form)));
 }
-export function modalSummary(selection: ModalSelection): string {
-  return [MODAL_FUNCTIONS.find(f => f.value === selection.modalFunction)?.label ?? "Semua fungsi",
-    MODAL_TIMES.find(t => t.value === selection.modalTime)?.label ?? "Semua waktu",
-    MODAL_PATTERNS.find(p => p.value === selection.modalPattern)?.label ?? "Semua pola"].join(" · ");
+export function modalPatternLabel(p: ModalDefinition, locale: Locale = "id"): string {
+  return locale === "en" ? (p.labelEn ?? p.label) : p.label;
+}
+export function modalSummary(selection: ModalSelection, locale: Locale = "id"): string {
+  const en = locale === "en";
+  const fn = MODAL_FUNCTIONS.find(f => f.value === selection.modalFunction);
+  const tm = MODAL_TIMES.find(t => t.value === selection.modalTime);
+  const pat = MODAL_PATTERNS.find(p => p.value === selection.modalPattern);
+  return [
+    fn ? (en ? fn.labelEn : fn.label) : (en ? "All functions" : "Semua fungsi"),
+    tm ? (en ? tm.labelEn : tm.label) : (en ? "All times" : "Semua waktu"),
+    pat ? modalPatternLabel(pat, locale) : (en ? "All patterns" : "Semua pola"),
+  ].join(" · ");
 }
 const subjects = SUBJECTS.filter(s => ["I", "you", "we", "they", "he", "she", "Emma", "the students"].includes(s.text));
 const actions: Record<ModalFunction, string[]> = {
@@ -103,6 +119,19 @@ function meaning(p: ModalDefinition, form: SentenceForm): string {
   if (p.function === "deduction") return form === "negative" ? "Bukti mengarah pada kesimpulan: tidak mungkin; bukan larangan." : "Bukti mengarah pada kesimpulan kuat: pasti; bukan kewajiban.";
   return form === "negative" ? p.structure === "haveTo" ? "Tidak ada kewajiban: tidak perlu, bukan tidak boleh."
     : "Larangan: must not berarti tidak boleh, bukan tidak perlu." : "Kewajiban: harus melakukan tindakan.";
+}
+
+function meaningEn(p: ModalDefinition, form: SentenceForm): string {
+  if (p.function === "ability") return form === "negative" ? "Inability: unable to do the action." : "Ability: able to do the action.";
+  if (p.function === "permission") return form === "negative" ? "No permission: not allowed to do the action."
+    : form === "yesNoQuestion" ? p.time === "past" ? "Ask whether permission was granted in the past."
+      : p.time === "future" ? "Ask whether permission will be granted." : "Ask for permission to do the action."
+      : "Permission: allowed to do the action.";
+  if (p.function === "advice") return form === "negative" ? "Advice: better not to do the action (should not have, for the past)." : "Advice: recommended to do the action (should have, for the past).";
+  if (p.function === "possibility") return form === "negative" ? "Possibility: might not happen, not certainly false." : "Possibility: may happen; the speaker is not certain.";
+  if (p.function === "deduction") return form === "negative" ? "Strong deduction: impossible based on evidence (not prohibition)." : "Strong deduction: certain based on evidence (not obligation).";
+  return form === "negative" ? p.structure === "haveTo" ? "No obligation: not necessary (not prohibition)."
+    : "Prohibition: must not means forbidden, not optional." : "Obligation: required to do the action.";
 }
 
 export function buildModalQuestion(form: SentenceForm, pattern?: string, selection: ModalSelection = {}): Question {
@@ -133,6 +162,10 @@ export function buildModalQuestion(form: SentenceForm, pattern?: string, selecti
     : p.structure === "able" || p.structure === "allowed" ? "Sesuaikan be dengan subjek dan waktu; setelah to gunakan V1."
       : p.perfect ? "Gunakan modal + have + V3; have tidak berubah menjadi has/had."
         : "Gunakan modal + V1 tanpa -s atau to. Negatif memakai not; tanya membalik modal dan subjek tanpa do/does/did."}`;
+  const explanationEn = `${meaningEn(p, form)} ${p.structure === "haveTo" ? "Have/has to becomes had to or will have to depending on time. Present/past use do/does/did in negatives and questions."
+    : p.structure === "able" || p.structure === "allowed" ? "Match be to the subject and time; use V1 after to."
+      : p.perfect ? "Use modal + have + V3; have never changes to has/had."
+        : "Use modal + V1 without -s or to. Negatives add not; questions invert the modal and subject without do/does/did."}`;
   type Part = NonNullable<NonNullable<Question["focused"]>["analysis"]>["parts"][number];
   const parts: Part[] = [];
   if (p.structure === "able" || p.structure === "allowed") {
@@ -159,13 +192,21 @@ export function buildModalQuestion(form: SentenceForm, pattern?: string, selecti
     if (verb.object) parts.push({ text: verb.object, role: "Objek" });
     parts.push({ text: time, role: "Keterangan waktu" });
   }
+  const fnDef = MODAL_FUNCTIONS.find(f => f.value === p.function)!;
+  const tmDef = MODAL_TIMES.find(t => t.value === p.time)!;
+  const labelEn = modalPatternLabel(p, "en");
   return {
     tense, mode: "verbal", form, subject, verb, answer, timeSignal: time,
     focused: {
       label: "Modals", instruction: `Gunakan pola ${p.label}. ${meaning(p, form)} ${p.context ?? ""}`.trim(),
-      rows: [{ label: "Bahan kalimat", detail: `${MODAL_FUNCTIONS.find(f => f.value === p.function)!.label} · ${MODAL_TIMES.find(t => t.value === p.time)!.label} · ${p.label} · Verbal · ${FORM_LABELS[form]}`,
+      rows: [{ label: "Bahan kalimat", detail: `${fnDef.label} · ${tmDef.label} · ${p.label} · Verbal · ${FORM_LABELS[form]}`,
         cues: { subject: subject.text, modal: p.label.split(" · ")[0].replace(" + V3", ""), verb: verb.base, complement: verb.object, time } }],
       explanation, alternatives: [], analysis: { parts },
+      en: {
+        instruction: `Use the pattern ${labelEn}. ${meaningEn(p, form)} ${p.contextEn ?? ""}`.trim(),
+        rows: [{ label: "Sentence cues", detail: `${fnDef.labelEn} · ${tmDef.labelEn} · ${labelEn} · Verbal · ${FORM_LABELS[form]}` }],
+        explanation: explanationEn,
+      },
     },
   };
 }

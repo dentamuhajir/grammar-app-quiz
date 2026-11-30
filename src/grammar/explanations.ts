@@ -3,6 +3,7 @@ import { isContinuous, isPerfectContinuous, TENSE_LABELS } from "./labels";
 import type { Question, Tense, Verb } from "./types";
 import { normalize, tokenize } from "./check/normalize";
 import { signalReason } from "./tenseGuides";
+import { resolveFocused } from "./focusedLocale";
 import type { Locale } from "../i18n";
 
 export interface SentenceGuide {
@@ -100,10 +101,11 @@ export function implicitContextCue(q: Question, locale: Locale = "id"): string {
 export function sentenceGuide(q: Question, locale: Locale = "id"): SentenceGuide {
   const en = locale === "en";
   if (q.focused?.analysis) {
+    const resolved = resolveFocused(q.focused, locale);
     const words = tokenize(normalize(q.answer));
     const roles: string[] = words.map(() => (en ? "Connector / preposition" : "Penghubung / preposisi"));
     const assigned = words.map(() => false);
-    for (const part of q.focused.analysis.parts) {
+    for (const part of resolved.analysis!.parts) {
       const spellings = [part.text, ...(part.alternatives ?? [])].sort((a, b) => tokenize(b).length - tokenize(a).length);
       for (const spelling of spellings) {
         const phrase = tokenize(normalize(spelling));
@@ -121,7 +123,7 @@ export function sentenceGuide(q: Question, locale: Locale = "id"): SentenceGuide
       else parts.push({ text: word, role: roles[i] });
     });
     return { formula: parts.map(part => part.role).join(" + "), parts,
-      reasons: [q.focused.explanation], notes: [] };
+      reasons: [resolved.explanation], notes: [] };
   }
   const tense = effectiveTense(q);
   const agreement = q.mode === "passive" && q.verb

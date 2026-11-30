@@ -3,6 +3,7 @@ import type { Question } from "../types";
 import { diffTokens, isPerfect, type DiffToken } from "./diff";
 import { buildHint } from "./hints";
 import { expandVariants, normalize, tokenize } from "./normalize";
+import { resolveFocused } from "../focusedLocale";
 import type { Locale } from "../../i18n";
 
 export type { DiffToken } from "./diff";
@@ -34,7 +35,7 @@ function matchScore(diff: DiffToken[]): number {
  */
 function focusedDiagnosticHint(q: Question, diff: DiffToken[], locale: Locale = "id"): string {
   const en = locale === "en";
-  const base = q.focused!.explanation;
+  const base = resolveFocused(q.focused!, locale).explanation;
   const issues = diff.filter(d => d.op !== "match");
   if (!issues.length) return base;
   const missing = new Set(issues.filter(d => d.correct).map(d => d.correct));
@@ -136,7 +137,7 @@ function checkReference(q: Question, raw: string, locale: Locale = "id"): CheckR
     correct,
     alternativeOrder: correct && bestAccepted !== acceptedVariants[0] || undefined,
     diff,
-    hint: correct ? "" : q.focused?.explanation ?? buildHint(q, diff, locale),
+    hint: correct ? "" : (q.focused ? resolveFocused(q.focused, locale).explanation : buildHint(q, diff, locale)),
     normalizedAnswer: bestAccepted,
     empty: false,
   };
