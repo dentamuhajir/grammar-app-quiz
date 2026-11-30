@@ -1,5 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { getPlaybookByStarterId } from "../grammar/playbooks";
 import { ROLEPLAY_STARTERS, SCENARIO_GROUPS, type RoleplayStarter } from "../grammar/qa/starters";
+import { useLocale } from "../i18n/LocaleContext";
+import { BottomSheet } from "./BottomSheet";
 import { SpokenSentence } from "./SpokenSentence";
 import { VoiceInputBar } from "./VoiceInputBar";
 
@@ -11,9 +14,27 @@ interface ConversationTurn {
   explanation: string;
 }
 
-function DialogueSession({ scenario }: { scenario: RoleplayStarter }) {
+interface TurnHint {
+  grammar: string;
+  hint: string;
+}
+
+function DialogueSession({
+  scenario,
+  onOpenPlaybook,
+}: {
+  scenario: RoleplayStarter;
+  onOpenPlaybook?: (playbookId: string) => void;
+}) {
+  const { t } = useLocale();
+  const linkedPlaybook = getPlaybookByStarterId(scenario.id);
   const [history, setHistory] = useState<ConversationTurn[]>([]);
   const [question, setQuestion] = useState(scenario.question);
+  const [turnHint, setTurnHint] = useState<TurnHint>({
+    grammar: scenario.goal,
+    hint: scenario.grammarHint ?? scenario.goal,
+  });
+  const [cheatOpen, setCheatOpen] = useState(false);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -88,6 +109,14 @@ function DialogueSession({ scenario }: { scenario: RoleplayStarter }) {
         explanation: typeof data.explanation === "string" ? data.explanation : "",
       }]);
       setQuestion(data.nextQuestion);
+      setTurnHint({
+        grammar: typeof data.nextGrammar === "string" && data.nextGrammar.trim()
+          ? data.nextGrammar.trim()
+          : scenario.goal,
+        hint: typeof data.nextHint === "string" && data.nextHint.trim()
+          ? data.nextHint.trim()
+          : scenario.grammarHint ?? scenario.goal,
+      });
       setAnswer("");
     } catch {
       if (pending.current !== controller) return;
@@ -108,6 +137,10 @@ function DialogueSession({ scenario }: { scenario: RoleplayStarter }) {
     pending.current = null;
     setHistory([]);
     setQuestion(scenario.question);
+    setTurnHint({
+      grammar: scenario.goal,
+      hint: scenario.grammarHint ?? scenario.goal,
+    });
     setAnswer("");
     setBusy(false);
     setFinished(false);
@@ -118,7 +151,21 @@ function DialogueSession({ scenario }: { scenario: RoleplayStarter }) {
 
   return <main className="card qa-dialogue-card" aria-label={scenario.title}>
     <header className="qa-scenario-intro">
-      <div className="qa-scenario-meta"><strong>{scenario.group}</strong>{history.length > 0 && <span>{history.length} giliran selesai</span>}</div>
+      <div className="qa-scenario-meta">
+        <strong>{scenario.group}</strong>
+        <div className="qa-scenario-meta-right">
+          {history.length > 0 && <span>{history.length} giliran selesai</span>}
+          {linkedPlaybook && (
+            <button
+              type="button"
+              className="btn btn-ghost qa-cheatsheet-btn"
+              onClick={() => setCheatOpen(true)}
+            >
+              📖 {t({ en: "Cheat Sheet", id: "Cheat Sheet" })}
+            </button>
+          )}
+        </div>
+      </div>
       <p>{scenario.context}</p>
     </header>
     <div className="qa-tutor">
@@ -148,8 +195,17 @@ function DialogueSession({ scenario }: { scenario: RoleplayStarter }) {
         {!finished && <section className="qa-dialogue-question qa-chat-message qa-chat-character" aria-label="Pertanyaan saat ini">
           <div className="qa-interlocutor"><span className="qa-avatar" aria-hidden="true">{scenario.speaker.charAt(0)}</span><div><strong>{scenario.speaker}</strong><span lang="en">{scenario.role}</span></div></div>
           <SpokenSentence text={question} />
-          <details><summary>{history.length ? "Fokus latihan" : "Terjemahan & fokus latihan"}</summary>
-            {!history.length && <p>{scenario.translation}</p>}<p>{scenario.goal}</p>
+          <details className="qa-grammar-hint" key={`${history.length}-${turnHint.grammar}`}>
+            <summary>
+              💡 {history.length
+                ? t({ en: "Suggested tense & hint", id: "Saran tense & pola jawaban" })
+                : t({ en: "Translation & suggested tense", id: "Terjemahan & saran tense" })}
+            </summary>
+            {!history.length && <p className="qa-hint-translation">{scenario.translation}</p>}
+            <div className="qa-hint-badge-row">
+              <span className="tag tag-tense">{turnHint.grammar}</span>
+            </div>
+            <p className="qa-hint-text">{turnHint.hint}</p>
           </details>
         </section>}
         {busy && <article className="qa-chat-message qa-chat-coach" role="status"><strong className="qa-chat-author">Tutor AI</strong><p>Sedang menyiapkan balasan…</p></article>}
@@ -176,12 +232,57 @@ function DialogueSession({ scenario }: { scenario: RoleplayStarter }) {
       {!finished && history.length > 0 && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setFinished(true)}>Akhiri percakapan</button>}
       <button type="button" className="btn btn-ghost" onClick={restart}>Mulai ulang skenario</button>
     </div>
+    {linkedPlaybook && (
+      <BottomSheet
+        open={cheatOpen}
+        onClose={() => setCheatOpen(false)}
+        title={`${linkedPlaybook.icon} ${t(linkedPlaybook.title)}`}
+      >
+        <div className="qa-cheatsheet-body">
+          <div className="playbook-cheat-list">
+            {linkedPlaybook.situations.map((item) => (
+              <div key={item.id} className="playbook-cheat-row-card">
+                <div className="playbook-cheat-row-top">
+                  <strong>{t(item.cheatLabel)}</strong>
+                  <span className="tag tag-tense">{item.mainTense}</span>
+                </div>
+                <code className="playbook-formula-inline">{item.mainFormula}</code>
+                <p className="playbook-cheat-support">
+                  {t({ en: "Supporting:", id: "Pendukung:" })} {t(item.cheatSupport)}
+                </p>
+              </div>
+            ))}
+          </div>
+          {onOpenPlaybook && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setCheatOpen(false);
+                onOpenPlaybook(linkedPlaybook.id);
+              }}
+            >
+              {t({ en: "Open full Playbook →", id: "Buka Playbook lengkap →" })}
+            </button>
+          )}
+        </div>
+      </BottomSheet>
+    )}
   </main>;
 }
 
-export function QADialoguePractice() {
-  const [group, setGroup] = useState<string>(ROLEPLAY_STARTERS[0].group);
-  const [scenarioId, setScenarioId] = useState(ROLEPLAY_STARTERS[0].id);
+export function QADialoguePractice({
+  initialStarterId,
+  onOpenPlaybook,
+}: {
+  initialStarterId?: string;
+  onOpenPlaybook?: (playbookId: string) => void;
+}) {
+  const initialScenario =
+    (initialStarterId ? ROLEPLAY_STARTERS.find((item) => item.id === initialStarterId) : undefined) ??
+    ROLEPLAY_STARTERS[0];
+  const [group, setGroup] = useState<string>(initialScenario.group);
+  const [scenarioId, setScenarioId] = useState(initialScenario.id);
   const [sessionKey, setSessionKey] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
   const [sessionAvailable, setSessionAvailable] = useState(navigator.onLine);
@@ -191,6 +292,14 @@ export function QADialoguePractice() {
     window.addEventListener("offline", update);
     return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
   }, []);
+  useEffect(() => {
+    if (!initialStarterId) return;
+    const match = ROLEPLAY_STARTERS.find((item) => item.id === initialStarterId);
+    if (!match) return;
+    setGroup(match.group);
+    setScenarioId(match.id);
+    setSessionKey((key) => key + 1);
+  }, [initialStarterId]);
   const scenario = ROLEPLAY_STARTERS.find(item => item.id === scenarioId)!;
 
   function choose(item: RoleplayStarter) {
@@ -220,6 +329,6 @@ export function QADialoguePractice() {
         <span className="qa-scenario-chevron" aria-hidden="true">▾</span></span>
     </label>
     <button type="button" className="btn btn-ghost" disabled={!online} onClick={randomScenario}>Pilih skenario acak</button>
-    {sessionAvailable ? <DialogueSession key={sessionKey} scenario={scenario} /> : <div className="feedback" role="status">Roleplay membutuhkan koneksi internet. Hubungkan perangkat untuk memulai.</div>}
+    {sessionAvailable ? <DialogueSession key={sessionKey} scenario={scenario} onOpenPlaybook={onOpenPlaybook} /> : <div className="feedback" role="status">Roleplay membutuhkan koneksi internet. Hubungkan perangkat untuk memulai.</div>}
   </>;
 }

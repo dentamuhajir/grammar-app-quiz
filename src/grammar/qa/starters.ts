@@ -9,6 +9,7 @@ export interface RoleplayStarter {
   role: string;
   context: string;
   goal: string;
+  grammarHint?: string;
   question: string;
   translation: string;
 }
@@ -204,4 +205,64 @@ export const ROLEPLAY_STARTERS: readonly RoleplayStarter[] = [
   { id: "team-choice", title: "Memilih solusi tim", group: "Pendapat & diskusi", speaker: "Sofia", role: "Team member", context: "Tim Anda harus memilih cara mengurangi sampah plastik di kantor. Diskusikan pilihan yang realistis.", goal: "Mengusulkan solusi dan menjelaskan alasan", question: "Which change should our team try first?", translation: "Perubahan mana yang sebaiknya tim kita coba terlebih dahulu?" },
   { id: "remote-work", title: "Diskusi kerja jarak jauh", group: "Pendapat & diskusi", speaker: "Jamie", role: "Friend", context: "Anda dan teman membahas manfaat dan tantangan bekerja dari rumah.", goal: "Menyampaikan pendapat dan memberikan contoh", question: "What do you think is the biggest benefit of working from home?", translation: "Menurut Anda apa manfaat terbesar bekerja dari rumah?" },
   { id: "disagree-plan", title: "Berbeda pendapat tentang rencana", group: "Pendapat & diskusi", speaker: "Chris", role: "Project partner", context: "Rekan proyek ingin mempercepat peluncuran, tetapi Anda mempertimbangkan risikonya. Diskusikan pendapat Anda.", goal: "Menyatakan ketidaksetujuan dengan sopan", question: "Why do you think we should wait before launching?", translation: "Mengapa menurut Anda kita perlu menunggu sebelum meluncurkan proyek?" },
+  {
+    id: "mock-interview-general",
+    title: "Mock Interview Kerja (General)",
+    group: "Dunia kerja",
+    speaker: "Rachel",
+    role: "Hiring Manager",
+    context: "Anda sedang mengikuti wawancara kerja. Jawab pertanyaan seputar pekerjaan saat ini, pengalaman lalu, keahlian rutin, dan tujuan karier.",
+    goal: "Present Continuous + Present Simple",
+    grammarHint: "Ceritakan project yang sedang berjalan pakai am/is/are + V-ing, lalu tugas rutinmu pakai V1 (atau durasinya dengan have been + V-ing).",
+    question: "Thanks for coming in today! To start, what kind of work or project are you currently focusing on?",
+    translation: "Terima kasih sudah hadir hari ini! Sebagai pembuka, pekerjaan atau project apa yang sedang Anda fokuskan saat ini?",
+  },
+  {
+    id: "holiday-story",
+    title: "Bercerita tentang Liburan",
+    group: "Perjalanan",
+    speaker: "Liam",
+    role: "Friend",
+    context: "Teman Anda penasaran dengan liburan terakhir Anda. Ceritakan urutan kejadian, suasana tempatnya, dan kesan paling berkesan.",
+    goal: "Past Simple + Past Continuous",
+    grammarHint: "Gunakan Past Simple (V2) untuk urutan kejadian utama, dan tambahkan Past Continuous (was/were + V-ing) untuk menggambarkan suasana.",
+    question: "I heard you just came back from a trip! Where did you go, and what was the highlight of your holiday?",
+    translation: "Kudengar kamu baru pulang liburan! Kamu pergi ke mana saja, dan momen apa yang paling berkesan?",
+  },
+  {
+    id: "weekend-catchup",
+    title: "Obrolan Akhir Pekan & Kabar Terbaru",
+    group: "Keseharian",
+    speaker: "Hannah",
+    role: "Close Friend",
+    context: "Anda bertemu teman lama di kafe. Ceritakan akhir pekan lalu, kesibukan belakangan ini, dan kabar terbaru Anda.",
+    goal: "Past Simple + Present Continuous",
+    grammarHint: "Pakai Past Simple (V2 / was) untuk cerita akhir pekan lalu, lalu Present Continuous (am + V-ing) untuk kesibukan belakangan ini.",
+    question: "Hey, it's been a while! How was your weekend, and what have you been busy with lately?",
+    translation: "Hai, lama tidak ketemu! Bagaimana akhir pekanmu, dan akhir-akhir ini lagi sibuk apa?",
+  },
+  {
+    id: "progress-update",
+    title: "Update Progress Kerja / Kuliah",
+    group: "Dunia kerja",
+    speaker: "David",
+    role: "Project Coordinator",
+    context: "Rapat singkat untuk mengecek status tugas. Sampaikan apa yang sudah selesai, sedang dikerjakan, dan rencana langkah berikutnya.",
+    goal: "Past Simple / Present Perfect + Present Continuous",
+    grammarHint: "Sebut yang sudah beres dengan V2 atau have + V3, yang sedang jalan dengan am + V-ing, dan langkah selanjutnya dengan am going to + V1.",
+    question: "Quick check-in: what have you completed so far, and what are you working on today?",
+    translation: "Cek singkat: apa saja yang sudah kamu selesaikan sejauh ini, dan apa yang sedang kamu kerjakan hari ini?",
+  },
+  {
+    id: "weekend-plans-advice",
+    title: "Bikin Rencana & Kasih Saran",
+    group: "Keseharian",
+    speaker: "Sam",
+    role: "Friend",
+    context: "Anda dan teman sedang menyusun rencana akhir pekan bersama. Diskusikan jadwal pasti, saran tempat, dan rencana cadangan kalau hujan.",
+    goal: "Present Continuous / be going to + Modals (should / could)",
+    grammarHint: "Gunakan be going to / am + V-ing untuk rencana, should/could + V1 untuk saran, dan If + V1, will + V1 untuk rencana cadangan.",
+    question: "We're finally free this Saturday! What are we going to do, and where do you think we should go?",
+    translation: "Akhirnya kita luang hari Sabtu ini! Kita bakal ngapain, dan menurutmu sebaiknya kita pergi ke mana?",
+  },
 ];

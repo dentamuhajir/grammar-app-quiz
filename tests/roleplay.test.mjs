@@ -181,3 +181,23 @@ test("both providers return quota immediately, skip cooldowns, and recover", asy
   assert.equal((await next()).status, 200);
   assert.equal(provider.mock.callCount(), 3);
 });
+
+
+test("conversation mode passes through nextGrammar and nextHint when provided", async t => {
+  const { branches, ...input } = turn;
+  const replyWithHint = {
+    feedback: "Jawaban sudah jelas.",
+    correction: "",
+    explanation: "",
+    nextQuestion: "What project are you currently leading?",
+    nextGrammar: "Present Continuous + Present Simple",
+    nextHint: "Gunakan am/is/are + V-ing untuk project yang sedang berjalan.",
+  };
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(replyWithHint) }] } }],
+  }));
+  const response = await submit({ ...input, mode: "conversation" });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.nextGrammar, replyWithHint.nextGrammar);
+  assert.equal(response.body.nextHint, replyWithHint.nextHint);
+});

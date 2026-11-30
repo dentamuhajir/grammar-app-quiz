@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   checkQA,
   INTENT_LABELS,
@@ -252,8 +252,17 @@ function QASession({ filter }: { filter: QAFilter }) {
   );
 }
 
-export function QAPractice() {
+export function QAPractice({
+  initialStarterId,
+  onOpenPlaybook,
+}: {
+  initialStarterId?: string;
+  onOpenPlaybook?: (playbookId: string) => void;
+}) {
   const [mode, setMode] = useState<"drill" | "dialogue">("dialogue");
+  useEffect(() => {
+    if (initialStarterId) setMode("dialogue");
+  }, [initialStarterId]);
   const [filter, setFilter] = useState<QAFilter>({
     tense: "all",
     intent: "all",
@@ -285,7 +294,12 @@ export function QAPractice() {
         <button type="button" className={`btn ${mode === "dialogue" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "dialogue"} onClick={() => setMode("dialogue")}>Roleplay percakapan</button>
         <button type="button" className={`btn ${mode === "drill" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "drill"} onClick={() => setMode("drill")}>Latihan singkat</button>
       </div>
-      {mode === "dialogue" ? <QADialoguePractice /> : <>
+      {mode === "dialogue" ? (
+        <QADialoguePractice
+          initialStarterId={initialStarterId}
+          onOpenPlaybook={onOpenPlaybook}
+        />
+      ) : <>
       <button
         type="button"
         className="filter-pill-bar"

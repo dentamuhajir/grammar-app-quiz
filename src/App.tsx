@@ -7,6 +7,7 @@ import { BasicsPractice } from "./ui/BasicsPractice";
 import { SentencePractice } from "./ui/SentencePractice";
 import { StoryChallengePractice } from "./ui/StoryChallengePractice";
 import { InstallPrompt } from "./ui/InstallPrompt";
+import { PlaybookPractice } from "./ui/PlaybookPractice";
 import { TensesExplorer } from "./ui/TensesExplorer";
 import type { Question } from "./grammar/types";
 import { ThemePicker } from "./ui/ThemePicker";
@@ -18,13 +19,14 @@ import { useLocale } from "./i18n/LocaleContext";
 import type { LocalizedText } from "./i18n";
 
 type PracticeMode = keyof typeof PRACTICE_LABELS;
-type ExtraPracticeMode = "articles" | "story" | "qa" | "explorer";
+type ExtraPracticeMode = "playbooks" | "articles" | "story" | "qa" | "explorer";
 const DEFAULT_MODE: PracticeMode = "sentences";
-const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics"]);
+const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks"]);
 
 const NAV_LABELS: Record<PracticeMode, string> = {
   sentences: "Sentences",
   basics: "Topics",
+  playbooks: "Playbooks",
   articles: "Articles",
   story: "Stories",
   qa: "Chat",
@@ -35,6 +37,13 @@ const EXTRA_MODES: Array<{
   mode: ExtraPracticeMode;
   description: LocalizedText;
 }> = [
+  {
+    mode: "playbooks",
+    description: {
+      en: "Real-life tense mapping & cheat sheets for job interviews, holiday stories, daily chats, and more.",
+      id: "Panduan cepat pemetaan tense untuk interview kerja, cerita liburan, obrolan harian, dan lainnya.",
+    },
+  },
   {
     mode: "explorer",
     description: {
@@ -69,12 +78,14 @@ export default function App() {
   const desktop = useDesktopLayout();
   const { locale, setLocale, t } = useLocale();
   const [practice, setPractice] = useState<PracticeMode>(DEFAULT_MODE);
-  const [extraMode, setExtraMode] = useState<ExtraPracticeMode>("qa");
+  const [extraMode, setExtraMode] = useState<ExtraPracticeMode>("playbooks");
   const [extraOpen, setExtraOpen] = useState(false);
+  const [qaStarterId, setQaStarterId] = useState<string | undefined>(undefined);
+  const [playbookId, setPlaybookId] = useState<string | undefined>(undefined);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; scrollY: number} | null>(null);
 
   const isExtraActive =
-    practice === "articles" || practice === "story" || practice === "qa" || practice === "explorer";
+    practice === "playbooks" || practice === "articles" || practice === "story" || practice === "qa" || practice === "explorer";
   const navModes: PracticeMode[] = desktop
     ? ["sentences", "basics", ...EXTRA_MODES.map(item => item.mode)]
     : ["sentences", "basics"];
@@ -107,6 +118,22 @@ export default function App() {
       setExplorer(null);
     }
     setExtraOpen(false);
+  }
+
+  function openRoleplayFromPlaybook(starterId: string) {
+    setQaStarterId(starterId);
+    setExtraMode("qa");
+    setPractice("qa");
+    setExplorer(null);
+    window.scrollTo(0, 0);
+  }
+
+  function openPlaybookFromChat(id: string) {
+    setPlaybookId(id);
+    setExtraMode("playbooks");
+    setPractice("playbooks");
+    setExplorer(null);
+    window.scrollTo(0, 0);
   }
 
   const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Practice modes", id: "Mode latihan" })}>
@@ -191,12 +218,14 @@ export default function App() {
       )}
       {practice === "explorer" ? (
         <TensesExplorer key={explorer?.source?.answer ?? "free"} source={explorer?.source} onBack={exitExplorer} />
-      ) : practice === "sentences" || practice === "basics" ? null : practice === "articles" ? (
+      ) : practice === "sentences" || practice === "basics" ? null : practice === "playbooks" ? (
+        <PlaybookPractice initialPlaybookId={playbookId} onStartRoleplay={openRoleplayFromPlaybook} />
+      ) : practice === "articles" ? (
         <ArticlePractice />
       ) : practice === "story" ? (
         <StoryChallengePractice />
       ) : (
-        <QAPractice />
+        <QAPractice initialStarterId={qaStarterId} onOpenPlaybook={openPlaybookFromChat} />
       )}
 
       <InstallPrompt showInstall={!desktop} />

@@ -112,6 +112,34 @@ export function ModeIcon({ mode }: { mode: keyof typeof PRACTICE_LABELS }) {
       </svg>
     );
   }
+  if (mode === "playbooks") {
+    return (
+      <svg
+        width="26"
+        height="26"
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="#141414"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M5 6.5C5 5.4 5.9 4.5 7 4.5H13.5V22.5H7C5.9 22.5 5 21.6 5 20.5V6.5Z"
+          fill="#fb85c6"
+        />
+        <path
+          d="M14.5 4.5H21C22.1 4.5 23 5.4 23 6.5V20.5C23 21.6 22.1 22.5 21 22.5H14.5V4.5Z"
+          fill="#fde047"
+        />
+        <path d="M8.5 10H11" />
+        <path d="M8.5 14H11" />
+        <path d="M17 10H19.5" />
+        <path d="M17 14H19.5" />
+      </svg>
+    );
+  }
   if (mode === "explorer") {
     return (
       <svg
