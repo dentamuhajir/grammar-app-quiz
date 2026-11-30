@@ -1,5 +1,13 @@
 import { TIME_SIGNALS } from "./data/timeSignals";
 import type { Tense } from "./types";
+import type { Locale } from "../i18n";
+import {
+  ASPECT_HINTS_EN,
+  KIND_NOTES_EN,
+  PASSIVE_NOTE_EN,
+  TENSE_GUIDES_EN,
+  VERB_FORM_LEGEND_EN,
+} from "./tenseGuidesEn";
 
 /**
  * Learner-facing tense material written for Indonesian speakers.
@@ -275,7 +283,7 @@ export const VERB_FORM_LEGEND =
 export const PASSIVE_NOTE =
   "Passive mirip kata kerja “di-” dalam bahasa Indonesia: “Surat itu ditulis oleh Emma.” Tense-nya tetap sama; yang berubah hanya be (mengikuti tense) + V3, dan pelaku ditulis setelah by.";
 
-type SignalKind = "habit" | "now" | "period" | "early" | "recent" | "yet" | "duration" | "start"
+export type SignalKind = "habit" | "now" | "period" | "early" | "recent" | "yet" | "duration" | "start"
   | "pastPoint" | "pastMoment" | "interrupt" | "before" | "future" | "futureMoment" | "deadline" | "durationDeadline";
 
 const KIND_NOTES: Record<SignalKind, string> = {
@@ -384,17 +392,46 @@ export interface SignalGloss {
   position: "mid" | "end";
 }
 
-/** Indonesian meaning, purpose and position for a time expression. */
-export function signalGloss(text: string): SignalGloss {
+export function getTenseGuide(tense: Tense, locale: Locale = "id"): TenseGuideInfo {
+  return locale === "en" ? TENSE_GUIDES_EN[tense] : TENSE_GUIDES[tense];
+}
+
+export function getAspectHint(aspect: string, locale: Locale = "id"): string {
+  return (locale === "en" ? ASPECT_HINTS_EN : ASPECT_HINTS)[aspect] ?? "";
+}
+
+export function getVerbFormLegend(locale: Locale = "id"): string {
+  return locale === "en" ? VERB_FORM_LEGEND_EN : VERB_FORM_LEGEND;
+}
+
+export function getPassiveNote(locale: Locale = "id"): string {
+  return locale === "en" ? PASSIVE_NOTE_EN : PASSIVE_NOTE;
+}
+
+/** Localized meaning, purpose and position for a time expression. */
+export function signalGloss(text: string, locale: Locale = "id"): SignalGloss {
   const entry = SIGNAL_GLOSSARY[text];
   const kind = entry?.kind ?? patternKind(text);
   const known = Object.values(TIME_SIGNALS).flatMap(group => [...group.action, ...group.state, ...group.role])
     .find(signal => signal.text === text);
-  return { text, meaning: entry?.meaning, note: kind && KIND_NOTES[kind], position: known?.pos ?? "end" };
+  const notes = locale === "en" ? KIND_NOTES_EN : KIND_NOTES;
+  return {
+    text,
+    meaning: locale === "id" ? entry?.meaning : undefined,
+    note: kind && notes[kind],
+    position: known?.pos ?? "end",
+  };
 }
 
-export function signalReason(text: string): string {
-  const gloss = signalGloss(text);
+export function signalReason(text: string, locale: Locale = "id"): string {
+  const gloss = signalGloss(text, locale);
+  if (locale === "en") {
+    const purpose = gloss.note ? ` It ${gloss.note}.` : "";
+    const position = gloss.position === "mid"
+      ? " It goes in mid-position: before the main verb, or after be / the first auxiliary."
+      : " It usually goes at the end of the sentence.";
+    return `Time signal “${text}”.${purpose}${position}`;
+  }
   const meaning = gloss.meaning ? ` (${gloss.meaning})` : "";
   const purpose = gloss.note ? ` ${gloss.note.charAt(0).toUpperCase()}${gloss.note.slice(1)}.` : "";
   const position = gloss.position === "mid"

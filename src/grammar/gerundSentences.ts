@@ -4,8 +4,17 @@ import { FORM_LABELS, MODE_LABELS, TENSE_LABELS } from "./labels";
 import type { ClauseCues, Mode, Question, SentenceForm, Subject, Tense } from "./types";
 import type { BasicsTopicGuide } from "./basics/engine";
 import { GERUND_GUIDE_VISUALS } from "./basics/guideVisuals";
+import { GERUND_GUIDE_VISUALS_EN } from "./basics/guideVisualsEn";
 import { GERUND_FAMILIES, GERUND_PATTERNS, GERUND_TEMPLATES, gerundVerb,
   type Activity, type GerundFamily, type GerundPattern, type GerundTemplate, type NonfiniteShape } from "./gerundSentenceData";
+import {
+  GERUND_FAMILIES_EN,
+  GERUND_PATTERN_CONTEXT_EN,
+  GERUND_PATTERNS_EN,
+  GERUND_TEMPLATE_CONTEXT_EN,
+  GERUND_TEMPLATE_INSTRUCTION_EN,
+} from "./gerundSentenceEn";
+import type { Locale } from "../i18n";
 export { GERUND_FAMILIES, GERUND_PATTERNS, GERUND_TEMPLATES, gerundVerb };
 export type { GerundFamily, GerundPattern };
 
@@ -20,8 +29,17 @@ export function gerundPatterns(selection: GerundSelection = {}) {
     && (!selection.gerundFamily || p.family === selection.gerundFamily));
 }
 export function supportsGerund(pattern?: string): boolean { return gerundPatterns({ focusPattern: pattern }).length > 0; }
-export function gerundPatternLabel(pattern?: string): string {
-  return GERUND_PATTERNS.find(p => p.value === pattern)?.label ?? "Semua pola";
+export function gerundPatternLabel(pattern?: string, locale: Locale = "id"): string {
+  const found = GERUND_PATTERNS.find(p => p.value === pattern);
+  if (!found) return locale === "en" ? "All patterns" : "Semua pola";
+  return locale === "en" ? GERUND_PATTERNS_EN[found.value].label : found.label;
+}
+export function gerundFamilyInfo(family: GerundFamily, locale: Locale = "id") {
+  const base = GERUND_FAMILIES.find(f => f.value === family)!;
+  return locale === "en" ? { ...base, ...GERUND_FAMILIES_EN[family] } : base;
+}
+export function gerundPatternRule(pattern: GerundPattern, locale: Locale = "id"): string {
+  return locale === "en" ? GERUND_PATTERNS_EN[pattern].rule : GERUND_PATTERNS.find(p => p.value === pattern)!.rule;
 }
 export interface GerundCombination { tense: Tense; mode: Mode; form: SentenceForm; gerundPattern: GerundPattern; gerundVariant: string }
 export function gerundCombinations(selection: GerundSelection = {}): GerundCombination[] {
@@ -31,20 +49,36 @@ export function gerundCombinations(selection: GerundSelection = {}): GerundCombi
       gerundPattern: pattern.value, gerundVariant: template.id,
     })))));
 }
-export function gerundGuide(selection: GerundSelection = {}): BasicsTopicGuide {
+export function gerundGuide(selection: GerundSelection = {}, locale: Locale = "id"): BasicsTopicGuide {
+  const en = locale === "en";
   const patterns = gerundPatterns(selection);
   const visualKeys: Partial<Record<GerundPattern, string>> = { enjoy: "verbGerund", avoid: "verbGerund", verbGerund: "verbGerund",
     gerundSubject: "subject", prepositionGerund: "preposition", prepositionalTo: "twoTo", want: "verbInfinitive",
     verbInfinitive: "verbInfinitive", objectInfinitive: "person", purposeInfinitive: "purpose", adjectiveInfinitive: "adjective",
     complementInfinitive: "responsibility", bothForms: "both", stopMeaning: "stop", rememberMeaning: "remember", tryMeaning: "try" };
+  const visuals = en ? GERUND_GUIDE_VISUALS_EN : GERUND_GUIDE_VISUALS;
   return {
-    summary: "Tentukan bentuk kegiatan dari fungsi, pola kata sebelumnya, dan konteks makna. Tense dan bentuk kalimat berlaku pada predikat utama. Bentuk lanjutan memiliki petunjuk tersendiri.",
-    rules: patterns.map(p => ({ label: p.label, detail: p.rule, visual: GERUND_GUIDE_VISUALS[visualKeys[p.value] ?? ""] ?? {
-      formulaLabel: "Pola", formula: [{ text: p.label }],
-      examples: [{ status: "correct", tokens: [{ text: p.example }], note: p.rule }],
-    } })),
-    examples: ["Reading is useful. (Gerund sebagai subjek)", "She is reading. (Continuous: kegiatan sedang berlangsung)",
-      ...patterns.slice(0, 4).map(p => p.example)],
+    summary: en
+      ? "Choose the verb form based on its grammatical role, the preceding word pattern, and context. Tense and sentence form apply to the main predicate."
+      : "Tentukan bentuk kegiatan dari fungsi, pola kata sebelumnya, dan konteks makna. Tense dan bentuk kalimat berlaku pada predikat utama. Bentuk lanjutan memiliki petunjuk tersendiri.",
+    rules: patterns.map(p => {
+      const label = en ? GERUND_PATTERNS_EN[p.value].label : p.label;
+      const rule = en ? GERUND_PATTERNS_EN[p.value].rule : p.rule;
+      return {
+        label,
+        detail: rule,
+        visual: visuals[visualKeys[p.value] ?? ""] ?? {
+          formulaLabel: en ? "Pattern" : "Pola",
+          formula: [{ text: label }],
+          examples: [{ status: "correct", tokens: [{ text: p.example }], note: rule }],
+        },
+      };
+    }),
+    examples: [
+      en ? "Reading is useful. (Gerund as subject)" : "Reading is useful. (Gerund sebagai subjek)",
+      en ? "She is reading. (Continuous: action in progress)" : "She is reading. (Continuous: kegiatan sedang berlangsung)",
+      ...patterns.slice(0, 4).map(p => p.example),
+    ],
   };
 }
 export function nonfinite(base: string, shape: NonfiniteShape): string {
@@ -161,11 +195,32 @@ function renderQuestion(c: GerundCombination, template: GerundTemplate, activity
   ] : [{ label: "Bahan kalimat", detail, cues }];
   const explanation = `${metadata.rule} ${subjectActivity ? "Bentuk subjek kegiatan mengikuti instruksi; perubahan tense ada pada predikat utama."
     : `${template.main} ${secondary}. Tense dan bentuk berlaku pada verb utama; bentuk kegiatan mengikuti pola yang diminta.`}`;
+  const enPattern = GERUND_PATTERNS_EN[pattern];
+  const explanationEn = `${enPattern.rule} ${subjectActivity ? "The activity subject follows the instruction; tense changes apply to the main predicate."
+    : `${template.main} ${secondary}. Tense and sentence form apply to the main verb; the activity follows the required pattern.`}`;
+  const contextEn = template.context
+    ? (GERUND_TEMPLATE_CONTEXT_EN[template.id] ?? GERUND_PATTERN_CONTEXT_EN[pattern] ?? template.context)
+    : undefined;
+  const baseInstructionEn = template.instruction
+    ? (GERUND_TEMPLATE_INSTRUCTION_EN[template.id] ?? GERUND_TEMPLATE_INSTRUCTION_EN[pattern] ?? "Build one sentence from the cues below. Choose the activity form that fits the pattern and context.")
+    : "Build one sentence from the cues below. Choose the activity form that fits the pattern and context.";
+  const enRows = template.splitPurpose
+    ? [
+        { label: "Main action" },
+        { label: "Purpose", detail: "Same subject as main action · use to-infinitive" },
+      ]
+    : [{ label: "Sentence cues" }];
   return { tense, mode, form, subject, verb, whWord, answer,
     ...(mode === "nominal" ? { complement: { text: tail, kind: "adjective" as const } } : {}),
     focused: { label: "Gerund & To-infinitive", pattern, family: metadata.family, variant: template.id,
       context: template.context,
       instruction: `${template.instruction ?? "Susun satu kalimat dari bahan berikut. Tentukan bentuk kegiatan sesuai pola dan konteks."} Tense, jenis, dan bentuk pada baris berlaku untuk predikat utama.${form === "whQuestion" ? " Gunakan Why." : ""}`,
-      rows, explanation, alternatives, analysis: { parts: parts.filter(p => p.text) } },
+      rows, explanation, alternatives, analysis: { parts: parts.filter(p => p.text) },
+      en: {
+        context: contextEn,
+        instruction: `${baseInstructionEn} Tense, type, and form labels apply to the main predicate.${form === "whQuestion" ? " Use Why." : ""}`,
+        rows: enRows,
+        explanation: explanationEn,
+      } },
   };
 }

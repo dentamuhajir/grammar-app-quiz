@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale } from "../i18n/LocaleContext";
 
 interface WordToken {
   word: string;
@@ -124,6 +125,7 @@ function SlowTurtleIcon({ active }: { active: boolean }) {
 }
 
 export function SpokenSentence({ text, highlightWord }: { text: string; highlightWord?: string }) {
+  const { t } = useLocale();
   const supported =
     typeof window !== "undefined" && "speechSynthesis" in window;
   const tokens = useMemo(() => tokenizeSentence(text), [text]);
@@ -246,7 +248,7 @@ export function SpokenSentence({ text, highlightWord }: { text: string; highligh
       </span>
 
       {supported && (
-        <div className="speech-controls" role="group" aria-label="Dengarkan pengucapan">
+        <div className="speech-controls" role="group" aria-label={t({ en: "Listen to pronunciation", id: "Dengarkan pengucapan" })}>
           <button
             type="button"
             className={`speech-pill speech-pill-normal ${
@@ -254,10 +256,10 @@ export function SpokenSentence({ text, highlightWord }: { text: string; highligh
             }`}
             onClick={() => speak("normal")}
             aria-pressed={activeMode === "normal"}
-            title="Dengarkan pengucapan normal"
+            title={t({ en: "Listen at normal speed", id: "Dengarkan pengucapan normal" })}
           >
             <SpeakerWaveIcon active={activeMode === "normal"} />
-            <span>{activeMode === "normal" ? "Berbicara…" : "Ucapkan"}</span>
+            <span>{activeMode === "normal" ? t({ en: "Speaking…", id: "Berbicara…" }) : t({ en: "Listen", id: "Ucapkan" })}</span>
           </button>
 
           <button
@@ -267,10 +269,10 @@ export function SpokenSentence({ text, highlightWord }: { text: string; highligh
             }`}
             onClick={() => speak("slow")}
             aria-pressed={activeMode === "slow"}
-            title="Dengarkan pengucapan lambat"
+            title={t({ en: "Listen slowly", id: "Dengarkan pengucapan lambat" })}
           >
             <SlowTurtleIcon active={activeMode === "slow"} />
-            <span>{activeMode === "slow" ? "Lambat…" : "Lambat"}</span>
+            <span>{activeMode === "slow" ? t({ en: "Slow…", id: "Lambat…" }) : t({ en: "Slow", id: "Lambat" })}</span>
           </button>
         </div>
       )}

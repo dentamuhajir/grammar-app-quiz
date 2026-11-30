@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BottomSheet } from "./BottomSheet";
+import { useLocale } from "../i18n/LocaleContext";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -7,6 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPrompt({ showInstall = true }: { showInstall?: boolean }) {
+  const { locale, t } = useLocale();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -66,7 +68,7 @@ export function InstallPrompt({ showInstall = true }: { showInstall?: boolean })
       <div className="pwa-bar-row">
         {offline && (
           <span className="tag tag-tense" role="status">
-            ⚡ Mode Offline Aktif
+            {t({ en: "⚡ Offline Mode Active", id: "⚡ Mode Offline Aktif" })}
           </span>
         )}
         {showInstall && !installed && (
@@ -91,7 +93,7 @@ export function InstallPrompt({ showInstall = true }: { showInstall?: boolean })
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            <span>Install Aplikasi Offline</span>
+            <span>{t({ en: "Install Offline App", id: "Install Aplikasi Offline" })}</span>
           </button>
         )}
       </div>
@@ -99,26 +101,50 @@ export function InstallPrompt({ showInstall = true }: { showInstall?: boolean })
       <BottomSheet
         open={showInstall && showGuide && !installed}
         onClose={() => setShowGuide(false)}
-        title="Install Aplikasi Offline"
+        title={t({ en: "Install Offline App", id: "Install Aplikasi Offline" })}
       >
         <div className="pwa-guide">
-          <p>
-            <strong>Siap digunakan 100% offline!</strong> Seluruh soal dan
-            materi sudah tersimpan otomatis di perangkat ini. Untuk memasangnya
-            seperti aplikasi di layar utama:
-          </p>
-          <ul>
-            <li>
-              <strong>Android / Laptop (Chrome &amp; Edge):</strong> Klik ikon{" "}
-              <strong>Install (⊕)</strong> di kolom alamat atas atau buka menu{" "}
-              <strong>⋮ → Install app / Tambahkan ke Layar Utama</strong>.
-            </li>
-            <li>
-              <strong>iPhone / iPad (Safari):</strong> Ketuk tombol{" "}
-              <strong>Share</strong> di bawah lalu pilih{" "}
-              <strong>Add to Home Screen</strong>.
-            </li>
-          </ul>
+          {locale === "en" ? (
+            <>
+              <p>
+                <strong>Ready 100% offline!</strong> All exercises and guides are
+                cached automatically on this device. To install it on your home
+                screen:
+              </p>
+              <ul>
+                <li>
+                  <strong>Android / Desktop (Chrome &amp; Edge):</strong> Click
+                  the <strong>Install (⊕)</strong> icon in the address bar or
+                  open <strong>⋮ → Install app / Add to Home Screen</strong>.
+                </li>
+                <li>
+                  <strong>iPhone / iPad (Safari):</strong> Tap{" "}
+                  <strong>Share</strong> at the bottom and choose{" "}
+                  <strong>Add to Home Screen</strong>.
+                </li>
+              </ul>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>Siap digunakan 100% offline!</strong> Seluruh soal dan
+                materi sudah tersimpan otomatis di perangkat ini. Untuk memasangnya
+                seperti aplikasi di layar utama:
+              </p>
+              <ul>
+                <li>
+                  <strong>Android / Laptop (Chrome &amp; Edge):</strong> Klik ikon{" "}
+                  <strong>Install (⊕)</strong> di kolom alamat atas atau buka menu{" "}
+                  <strong>⋮ → Install app / Tambahkan ke Layar Utama</strong>.
+                </li>
+                <li>
+                  <strong>iPhone / iPad (Safari):</strong> Ketuk tombol{" "}
+                  <strong>Share</strong> di bawah lalu pilih{" "}
+                  <strong>Add to Home Screen</strong>.
+                </li>
+              </ul>
+            </>
+          )}
         </div>
       </BottomSheet>
     </div>

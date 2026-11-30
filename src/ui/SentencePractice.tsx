@@ -16,7 +16,7 @@ import { implicitContextCue, sentenceGuide } from "../grammar/explanations";
 import type { ClauseCues, Question } from "../grammar/types";
 import { SentenceFilters } from "./SentenceFilters";
 import { SentenceSidebar } from "./SentenceSidebar";
-import { TIME_PREPOSITION_PATTERNS } from "../grammar/timePrepositionSentences";
+import { timePrepositionPatternLabel } from "../grammar/timePrepositionSentences";
 import { SentenceExplanation } from "./SentenceExplanation";
 import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
@@ -32,24 +32,28 @@ import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentenceP
 import { useAutoResizeTextarea } from "./useAutoResizeTextarea";
 import { SwipeGuide } from "./SwipeGuide";
 import { SentenceMaterial } from "./SentenceMaterial";
-import { STRUCTURE_LABELS, STRUCTURE_PATTERNS, usesStructureBank, type StructureFocus } from "../grammar/structureSentences";
-import { BASICS_TOPIC_GUIDES } from "../grammar/basics/engine";
+import { structureLabel, structurePatternLabel, usesStructureBank, type StructureFocus } from "../grammar/structureSentences";
+import { getBasicsTopicGuide } from "../grammar/basics/topicGuidesEn";
 import { TopicGuide } from "./TopicGuide";
 import { modalSummary } from "../grammar/modalSentences";
-import { GERUND_FAMILIES, gerundGuide, gerundPatternLabel } from "../grammar/gerundSentences";
+import { gerundFamilyInfo, gerundGuide, gerundPatternLabel } from "../grammar/gerundSentences";
+import { resolveFocused } from "../grammar/focusedLocale";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
 import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
+import { useLocale } from "../i18n/LocaleContext";
+import type { Locale } from "../i18n";
 
 /** The chips shown as the puzzle prompt. */
 function PromptChips({ q }: { q: Question }) {
+  const { t } = useLocale();
   if (q.mode === "passive") {
     return (
       <div className="prompt">
         <span className="prompt-label">
           {q.whWord
-            ? "Buat pertanyaan passive voice dengan kata tanya berikut:"
-            : "Ubah kalimat ini menjadi passive voice:"}
+            ? t({ en: "Form a passive voice question with this question word:", id: "Buat pertanyaan passive voice dengan kata tanya berikut:" })
+            : t({ en: "Rewrite this sentence in the passive voice:", id: "Ubah kalimat ini menjadi passive voice:" })}
         </span>
         {q.whWord && <span className="chip chip-wh">{q.whWord}</span>}
         <span className="chip chip-active">{q.activePrompt}</span>
@@ -88,9 +92,13 @@ function PromptChips({ q }: { q: Question }) {
   );
 }
 
-const PRAISE = ["Benar!", "Tepat!", "Jawabanmu sesuai!"];
+const PRAISE: Record<Locale, readonly string[]> = {
+  en: ["Correct!", "Spot on!", "Well done!"],
+  id: ["Benar!", "Tepat!", "Jawabanmu sesuai!"],
+};
 
 function RelativePrompt({ q, relative }: { q: Question; relative: NonNullable<Question["relativeClause"]> }) {
+  const { locale, t } = useLocale();
   const mainCues: ClauseCues = {
     wh: q.whWord, subject: relative.antecedent,
     verb: q.mode === "nominal" ? "be" : q.verb!.base,
@@ -98,10 +106,12 @@ function RelativePrompt({ q, relative }: { q: Question; relative: NonNullable<Qu
     time: q.timeSignal,
   };
   const rows = [
-    { label: "Kalimat utama", detail: [TENSE_LABELS[q.tense], MODE_LABELS[q.mode].split(" (")[0], FORM_LABELS[q.form].split(" (")[0]].join(" · "), cues: mainCues },
-    { label: "Sisipan", detail: TENSE_LABELS[relative.tense], cues: relative.cues },
+    { label: t({ en: "Main clause", id: "Kalimat utama" }), detail: [TENSE_LABELS[q.tense], MODE_LABELS[q.mode].split(" (")[0], FORM_LABELS[q.form].split(" (")[0]].join(" · "), cues: mainCues },
+    { label: t({ en: "Relative clause", id: "Sisipan" }), detail: TENSE_LABELS[relative.tense], cues: relative.cues },
   ];
-  return <ClausePrompt rows={rows} instruction={<>Rangkai satu kalimat. Apit informasi tambahan tentang <strong lang="en">{relative.antecedent}</strong> dengan dua koma.</>} />;
+  return <ClausePrompt rows={rows} instruction={locale === "en"
+    ? <>Combine into one sentence. Set off the extra information about <strong lang="en">{relative.antecedent}</strong> with two commas.</>
+    : <>Rangkai satu kalimat. Apit informasi tambahan tentang <strong lang="en">{relative.antecedent}</strong> dengan dua koma.</>} />;
 }
 
 function ClauseChips({ cues }: { cues: ClauseCues }) {
@@ -130,7 +140,8 @@ function ClauseChips({ cues }: { cues: ClauseCues }) {
 }
 
 function ClausePrompt({ rows, instruction }: { rows: { label: string; detail: string; cues: ClauseCues }[]; instruction: ReactNode }) {
-  return <section aria-label="Bahan kalimat" className="relative-prompt">
+  const { t } = useLocale();
+  return <section aria-label={t({ en: "Sentence cues", id: "Bahan kalimat" })} className="relative-prompt">
     <p>{instruction}</p>
     {rows.map(row => <section key={row.label} aria-label={row.label}>
       <header><strong>{row.label}</strong><small>{row.detail}</small></header>
@@ -139,31 +150,35 @@ function ClausePrompt({ rows, instruction }: { rows: { label: string; detail: st
   </section>;
 }
 
-function filterSummary(f: MultiQuizFilter): string {
-  if (f.focus === "timePrepositions") return `Preposisi waktu · ${TIME_PREPOSITION_PATTERNS.find(p => p.value === f.focusPattern)?.label ?? "Semua pola"} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
-  if (f.focus === "comparisons") return `Comparatives & Superlatives · ${f.focusPattern ?? "Semua pola"} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
-  if (f.focus === "gerundInfinitive") return `Gerund & To-infinitive · ${GERUND_FAMILIES.find(p => p.value === f.gerundFamily)?.label ?? "Campuran"} · ${gerundPatternLabel(f.focusPattern)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
+function filterSummary(f: MultiQuizFilter, locale: Locale = "id"): string {
+  const en = locale === "en";
+  const formsText = en ? `${f.forms.length} ${f.forms.length === 1 ? "form" : "forms"}` : `${f.forms.length} bentuk`;
+  const allPatterns = en ? "All patterns" : "Semua pola";
+  if (f.focus === "timePrepositions") return `${en ? "Time Prepositions" : "Preposisi waktu"} · ${timePrepositionPatternLabel(f.focusPattern, locale)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
+  if (f.focus === "comparisons") return `Comparatives & Superlatives · ${f.focusPattern ?? allPatterns} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
+  if (f.focus === "gerundInfinitive") return `Gerund & To-infinitive · ${f.gerundFamily ? gerundFamilyInfo(f.gerundFamily, locale).label : (en ? "Mixed" : "Campuran")} · ${gerundPatternLabel(f.focusPattern, locale)} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
   if (usesStructureBank(f.focus, f.focusPattern)) {
     const focus = f.focus as StructureFocus;
-    const pattern = STRUCTURE_PATTERNS[focus].find(item => item.value === f.focusPattern)?.label ?? "Semua pola";
-    return `${STRUCTURE_LABELS[focus]} · ${pattern} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${f.forms.length} bentuk`;
+    const pattern = structurePatternLabel(focus, f.focusPattern, locale);
+    return `${structureLabel(focus, locale)} · ${pattern} · ${f.tenses.map(t => TENSE_LABELS[t]).join(" / ")} · ${formsText}`;
   }
-  if (f.focus === "modals") return `Modals · ${modalSummary(f)} · Verbal · ${f.forms.length} bentuk`;
-  if (f.focus === "reasonClause") return `Sebab dan alasan · ${f.tenses.map(tense => TENSE_LABELS[tense]).join(" / ")}`;
-  if (f.focus === "quantifiers" || f.focus === "conditionals") return `${f.focus === "quantifiers" ? "Quantifiers" : "If / Conditionals"} · ${f.focusPattern ?? "Semua pola"} · ${f.forms.length} bentuk${f.focus === "quantifiers" ? ` · ${f.tenses.map(tense => TENSE_LABELS[tense]).join(" / ")}` : ""}`;
+  if (f.focus === "modals") return `Modals · ${modalSummary(f, locale)} · Verbal · ${formsText}`;
+  if (f.focus === "reasonClause") return `${en ? "Cause & reason" : "Sebab dan alasan"} · ${f.tenses.map(tense => TENSE_LABELS[tense]).join(" / ")}`;
+  if (f.focus === "quantifiers" || f.focus === "conditionals") return `${f.focus === "quantifiers" ? "Quantifiers" : "If / Conditionals"} · ${f.focusPattern ?? allPatterns} · ${formsText}${f.focus === "quantifiers" ? ` · ${f.tenses.map(tense => TENSE_LABELS[tense]).join(" / ")}` : ""}`;
   const parts = [
-    f.tenses.length === TENSE_ORDER.length ? "Semua tense"
-      : f.tenses.length === 1 ? TENSE_LABELS[f.tenses[0]] : `${f.tenses.length} tense`,
-    f.modes.length === 3 ? "Semua jenis"
-      : f.modes.length === 1 ? MODE_LABELS[f.modes[0]].replace(/\s*\(.*\)/, "") : `${f.modes.length} jenis`,
-    f.forms.length === 4 ? "Semua bentuk"
-      : f.forms.length === 1 ? FORM_LABELS[f.forms[0]].replace(/\s*\(.*\)/, "") : `${f.forms.length} bentuk`,
+    f.tenses.length === TENSE_ORDER.length ? (en ? "All tenses" : "Semua tense")
+      : f.tenses.length === 1 ? TENSE_LABELS[f.tenses[0]] : (en ? `${f.tenses.length} tenses` : `${f.tenses.length} tense`),
+    f.modes.length === 3 ? (en ? "All types" : "Semua jenis")
+      : f.modes.length === 1 ? MODE_LABELS[f.modes[0]].replace(/\s*\(.*\)/, "") : (en ? `${f.modes.length} types` : `${f.modes.length} jenis`),
+    f.forms.length === 4 ? (en ? "All forms" : "Semua bentuk")
+      : f.forms.length === 1 ? FORM_LABELS[f.forms[0]].replace(/\s*\(.*\)/, "") : formsText,
   ];
-  if (f.focus) parts.unshift(f.focus === "frequencyAdverbs" ? `Adverbs of Frequency · ${f.focusPattern ?? "Semua adverb"}` : "Relative clause");
+  if (f.focus) parts.unshift(f.focus === "frequencyAdverbs" ? `Adverbs of Frequency · ${f.focusPattern ?? (en ? "All adverbs" : "Semua adverb")}` : "Relative clause");
   return parts.join(" · ");
 }
 
 export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplore: (question: Question) => void; initialFilter?: MultiQuizFilter; onBack?: () => void }) {
+  const { locale, t } = useLocale();
   const [initialSettings] = useState(() => {
     const saved = loadSentenceSettings();
     return initialFilter ? { filter: copySentenceFilter(initialFilter), practiceMode: "arrange" as const,
@@ -194,27 +209,33 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const [materialRequested, setMaterialRequested] = useState(false);
   const studyOpenButton = useRef<HTMLButtonElement>(null);
   const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
+  const activePracticeMode: SentencePracticeMode = locale === "en" && practiceMode === "translate" ? "arrange" : practiceMode;
   const [showWordHint, setShowWordHint] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
   const answerRef = useAutoResizeTextarea(input);
   const relative = question.relativeClause;
   const reason = question.reasonClause;
-  const focusLabel = relative ? "Relative clause" : reason ? "Sebab dan alasan" : question.focused?.label;
+  const focused = question.focused ? resolveFocused(question.focused, locale) : undefined;
+  const focusLabel = relative ? "Relative clause" : reason ? t({ en: "Cause & reason", id: "Sebab dan alasan" }) : focused?.label;
   const structureFocus = usesStructureBank(filter.focus, filter.focusPattern) ? filter.focus as StructureFocus : undefined;
   const focusGuide = structureFocus
-    ? BASICS_TOPIC_GUIDES[structureFocus === "relativeClause" ? "relatives" : structureFocus === "reasonClause" ? "conjunctions" : structureFocus]
-    : filter.focus === "gerundInfinitive" ? gerundGuide({ ...filter, focusPattern: question.focused?.pattern ?? filter.focusPattern })
-    : filter.focus === "comparisons" ? BASICS_TOPIC_GUIDES.comparatives
-    : filter.focus === "timePrepositions" ? BASICS_TOPIC_GUIDES.prepositions
-    : filter.focus === "modals" ? BASICS_TOPIC_GUIDES.modals
-    : filter.focus === "conditionals" ? BASICS_TOPIC_GUIDES.conditionals
-    : filter.focus === "quantifiers" ? BASICS_TOPIC_GUIDES.quantifiers
-    : filter.focus === "frequencyAdverbs" ? BASICS_TOPIC_GUIDES.adjectives
-    : filter.focus === "relativeClause" ? BASICS_TOPIC_GUIDES.relatives
-    : filter.focus === "reasonClause" ? BASICS_TOPIC_GUIDES.conjunctions : undefined;
-  const translation = practiceMode === "translate" ? sentenceTranslation(question) : null;
+    ? getBasicsTopicGuide(structureFocus === "relativeClause" ? "relatives" : structureFocus === "reasonClause" ? "conjunctions" : structureFocus, locale)
+    : filter.focus === "gerundInfinitive" ? gerundGuide({ ...filter, focusPattern: question.focused?.pattern ?? filter.focusPattern }, locale)
+    : filter.focus === "comparisons" ? getBasicsTopicGuide("comparatives", locale)
+    : filter.focus === "timePrepositions" ? getBasicsTopicGuide("prepositions", locale)
+    : filter.focus === "modals" ? getBasicsTopicGuide("modals", locale)
+    : filter.focus === "conditionals" ? getBasicsTopicGuide("conditionals", locale)
+    : filter.focus === "quantifiers" ? getBasicsTopicGuide("quantifiers", locale)
+    : filter.focus === "frequencyAdverbs" ? getBasicsTopicGuide("adjectives", locale)
+    : filter.focus === "relativeClause" ? getBasicsTopicGuide("relatives", locale)
+    : filter.focus === "reasonClause" ? getBasicsTopicGuide("conjunctions", locale) : undefined;
+  const translation = activePracticeMode === "translate" ? sentenceTranslation(question) : null;
   const relativeFeedback = relative && <p className="basics-explanation">
-    <strong lang="en">{relative.pronoun}</strong> merujuk pada <strong lang="en">{relative.antecedent}</strong>, {relative.pronoun === "who" ? "orang" : "benda"} yang dijelaskan dalam sisipan.
+    {locale === "en" ? (
+      <><strong lang="en">{relative.pronoun}</strong> refers to <strong lang="en">{relative.antecedent}</strong>, the {relative.pronoun === "who" ? "person" : "thing"} described in the relative clause.</>
+    ) : (
+      <><strong lang="en">{relative.pronoun}</strong> merujuk pada <strong lang="en">{relative.antecedent}</strong>, {relative.pronoun === "who" ? "orang" : "benda"} yang dijelaskan dalam sisipan.</>
+    )}
   </p>;
   const acceptedClause = result?.correct && relative?.alternatives.find(clause => result.normalizedAnswer.includes(clause.toLowerCase()));
   const fronted = result?.correct && reason && result.normalizedAnswer.startsWith("because ");
@@ -238,8 +259,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   }, []);
 
   const solved = revealed || result?.correct === true;
-  const showBadges = practiceMode === "arrange" || solved;
-  const showFormBadges = practiceMode !== "translate" || solved;
+  const showBadges = activePracticeMode === "arrange" || solved;
+  const showFormBadges = activePracticeMode !== "translate" || solved;
 
   function openMaterial() {
     if (desktop) {
@@ -267,8 +288,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     setGuideOpen(false);
   }, [desktop, materialOpen, guideOpen]);
 
-  const material = (question.focused?.analysis || relative || reason) && focusGuide ? <TopicGuide guide={focusGuide} />
-    : question.focused ? <p className="note">{question.focused.explanation}</p>
+  const material = (focused?.analysis || relative || reason) && focusGuide ? <TopicGuide guide={focusGuide} />
+    : focused ? <p className="note">{focused.explanation}</p>
     : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
       hint={result && !result.correct && !result.empty ? result.hint : undefined}
       onExplore={selected => { setMaterialOpen(false); onExplore(selected); }} />;
@@ -277,14 +298,14 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
   const hideStudyMaterial = !solved && (question.focused
     ? !question.focused.analysis || !focusGuide
     : (relative || reason) ? !focusGuide
-    : practiceMode !== "arrange" && !materialRequested);
+    : activePracticeMode !== "arrange" && !materialRequested);
 
   const check = useCallback(() => {
     if (solved) {
       next();
       return;
     }
-    const r = practiceMode === "translate" ? checkTranslationAnswer(question, input) : checkAnswer(question, input);
+    const r = activePracticeMode === "translate" ? checkTranslationAnswer(question, input) : checkAnswer(question, input, locale);
     if (r.empty) {
       setResult(r);
       return;
@@ -303,7 +324,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     }
     if (r.correct && celebratedQuestion.current !== question) {
       celebratedQuestion.current = question;
-      setPraise(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+      const praisePool = PRAISE[locale];
+      setPraise(praisePool[Math.floor(Math.random() * praisePool.length)]);
       setConfetti((c) => c + 1);
       incorrectAudio.current?.pause();
       const audio = successAudio.current;
@@ -313,7 +335,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
         void audio.play().catch(() => {});
       }
     }
-  }, [input, next, practiceMode, question, solved]);
+  }, [activePracticeMode, input, locale, next, question, solved]);
 
   function selectPracticeMode(mode: SentencePracticeMode) {
     setPracticeMode(mode);
@@ -346,39 +368,39 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     onSwipeRight: openMaterial,
   });
 
-  const fullSummary = `${!filter.focus ? `${matchingSentencePreset(filter)?.label ?? "Kustom"} · ` : ""}${filterSummary(filter)}${practiceMode === "context" ? " · Tanpa nama tense" : practiceMode === "translate" ? " · Terjemahkan" : ""}`;
+  const fullSummary = `${!filter.focus ? `${matchingSentencePreset(filter, locale)?.label ?? t({ en: "Custom", id: "Kustom" })} · ` : ""}${filterSummary(filter, locale)}${activePracticeMode === "context" ? t({ en: " · Context only", id: " · Tanpa nama tense" }) : activePracticeMode === "translate" ? t({ en: " · Translate", id: " · Terjemahkan" }) : ""}`;
 
   return (
     <>
       <audio ref={successAudio} src={new URL("../assets/sentence-success.mp3", import.meta.url).href} preload="auto" />
       <audio ref={incorrectAudio} src={new URL("../assets/sentence-incorrect.mp3", import.meta.url).href} preload="auto" />
       <Confetti fire={confetti} />
-      {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>← Kembali ke Grammar Topics</button>}
+      {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>{t({ en: "← Back to Grammar Topics", id: "← Kembali ke Grammar Topics" })}</button>}
 
-      <section className="sentence-workspace" aria-label="Latihan kalimat">
+      <section className="sentence-workspace" aria-label={t({ en: "Sentence practice", id: "Latihan kalimat" })}>
       {desktop && <SentenceSidebar
         filter={filter}
         generalFilter={generalFilter.current}
-        practiceMode={practiceMode}
+        practiceMode={activePracticeMode}
         summaryText={fullSummary}
         onSelect={applyFilter}
         onOpenSettings={() => setFiltersOpen(true)}
       />}
       <div className="sentence-practice-column">
       <div className="sentence-workspace-toolbar">
-      {desktop ? <h2 className="sentence-question-title">Latihan kalimat</h2> : <button
+      {desktop ? <h2 className="sentence-question-title">{t({ en: "Sentence practice", id: "Latihan kalimat" })}</h2> : <button
         type="button"
         className="filter-pill-bar"
         onClick={() => setFiltersOpen(true)}
       >
         <span className="filter-toggle-text">
-          <span className="filter-toggle-label">Pengaturan latihan</span>
+          <span className="filter-toggle-label">{t({ en: "Practice settings", id: "Pengaturan latihan" })}</span>
           <span className="filter-toggle-summary">{fullSummary}</span>
         </span>
-        <span className="filter-pill-action">⚙ Ubah</span>
+        <span className="filter-pill-action">{t({ en: "⚙ Edit", id: "⚙ Ubah" })}</span>
       </button>}
-      {desktop && <div className="sentence-session-progress" role="status" aria-label="Progres sesi" aria-atomic="true">
-        <span><strong>{session.completed}</strong> selesai</span>
+      {desktop && <div className="sentence-session-progress" role="status" aria-label={t({ en: "Session progress", id: "Progres sesi" })} aria-atomic="true">
+        <span><strong>{session.completed}</strong> {t({ en: "completed", id: "selesai" })}</span>
         <span><strong>{session.streak}</strong> streak</span>
       </div>}
       </div>
@@ -391,14 +413,14 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
           <div className="sentence-exercise-header">
           <div className="tags">
             {focusLabel && ((question.focused?.analysis || relative || reason) && focusGuide ? <button type="button" className="tag tag-tense tag-clickable"
-              onClick={openMaterial} title="Buka materi fokus latihan">{focusLabel} ⓘ</button>
+              onClick={openMaterial} title={t({ en: "Open focus guide", id: "Buka materi fokus latihan" })}>{focusLabel} ⓘ</button>
               : <span className="tag tag-tense">{focusLabel}</span>)}
             {showBadges && !focusLabel && (
               <button
                 type="button"
                 className="tag tag-tense tag-clickable"
                 onClick={openMaterial}
-                title="Buka materi tense dan pola kalimat"
+                title={t({ en: "Open tense & pattern guide", id: "Buka materi tense dan pola kalimat" })}
               >
                 {TENSE_LABELS[question.tense]}{" "}
                 <span className="tag-info-icon" aria-hidden="true">
@@ -417,27 +439,29 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
               </span>
             )}
             {showBadges && question.rare && (
-              <span className="tag tag-rare">⚠ jarang digunakan</span>
+              <span className="tag tag-rare">{t({ en: "⚠ rarely used", id: "⚠ jarang digunakan" })}</span>
             )}
 
           </div>
           </div>
 
-          {practiceMode === "context" && (
+          {activePracticeMode === "context" && (
             <p className="implicit-context-box">
-              🧭 <strong>{implicitContextCue(question)}</strong>
+              🧭 <strong>{implicitContextCue(question, locale)}</strong>
             </p>
           )}
 
-          {question.focused?.context && <p className="basics-context"><strong>Konteks: </strong>{question.focused.context}</p>}
-          {question.focused ? <ClausePrompt instruction={question.focused.instruction} rows={question.focused.rows} /> : reason ? <ClausePrompt instruction={<>Hubungkan kejadian dan alasannya dengan <strong lang="en">because</strong>.</>} rows={[
-            { label: "Kejadian", detail: TENSE_LABELS[question.tense], cues: { subject: question.subject.text, verb: question.verb!.base, complement: question.verb!.object } },
-            { label: "Alasan", detail: TENSE_LABELS[question.tense], cues: reason.cues },
-          ]} /> : relative ? <RelativePrompt q={question} relative={relative} /> : practiceMode === "translate" ? <section className="translation-prompt" aria-label="Terjemahkan ke bahasa Inggris">
+          {focused?.context && <p className="basics-context"><strong>{t({ en: "Context: ", id: "Konteks: " })}</strong>{focused.context}</p>}
+          {focused ? <ClausePrompt instruction={focused.instruction} rows={focused.rows} /> : reason ? <ClausePrompt instruction={locale === "en"
+            ? <>Connect the event and its reason using <strong lang="en">because</strong>.</>
+            : <>Hubungkan kejadian dan alasannya dengan <strong lang="en">because</strong>.</>} rows={[
+            { label: t({ en: "Event", id: "Kejadian" }), detail: TENSE_LABELS[question.tense], cues: { subject: question.subject.text, verb: question.verb!.base, complement: question.verb!.object } },
+            { label: t({ en: "Reason", id: "Alasan" }), detail: TENSE_LABELS[question.tense], cues: reason.cues },
+          ]} /> : relative ? <RelativePrompt q={question} relative={relative} /> : activePracticeMode === "translate" ? <section className="translation-prompt" aria-label="Terjemahkan ke bahasa Inggris">
             <p className="basics-prompt" lang="id">
               {translation?.text ?? "Terjemahan soal ini belum tersedia. Buka petunjuk kata untuk melanjutkan latihan."}
             </p>
-            <p className="note">{translation?.context ?? implicitContextCue(question)}</p>
+            <p className="note">{translation?.context ?? implicitContextCue(question, locale)}</p>
             <p className="note">Gunakan {question.mode === "nominal" ? "be" : question.verb?.base} sesuai konteks kalimat.</p>
             {!solved && hasIncorrectAttempt && <button type="button" className="btn btn-ghost" aria-expanded={showWordHint}
               onClick={() => setShowWordHint(value => !value)}>
@@ -449,7 +473,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
           </section> : <PromptChips q={question} />}
 
           <div className="sentence-answer-block">
-            <label className="sentence-answer-label" htmlFor="sentence-answer">Jawaban Anda</label>
+            <label className="sentence-answer-label" htmlFor="sentence-answer">{t({ en: "Your answer", id: "Jawaban Anda" })}</label>
             <form className={`qa-composer sentence-composer ${result && !result.empty ? result.correct ? "is-correct" : "is-incorrect" : ""}`}
               onSubmit={event => { event.preventDefault(); check(); }}>
               <textarea
@@ -458,8 +482,8 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                 wrap="soft"
                 value={input}
                 id="sentence-answer"
-                aria-label="Jawabanmu"
-                placeholder="Tulis kalimat dalam bahasa Inggris…"
+                aria-label={t({ en: "Your answer", id: "Jawabanmu" })}
+                placeholder={t({ en: "Write the sentence in English…", id: "Tulis kalimat dalam bahasa Inggris…" })}
                 readOnly={solved}
                 aria-invalid={Boolean(result && !result.correct && !result.empty)}
                 aria-describedby={result?.empty ? "sentence-empty-error" : result && !result.correct && !result.empty ? "sentence-answer-hint" : undefined}
@@ -490,17 +514,17 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                 }}
                 />
                 {desktop && <button type="button" className="sentence-skip-action" disabled={Boolean(input.trim())}
-                  onClick={skip}>Lewati soal</button>}
-                <button type="submit" className="btn btn-primary qa-send" title="Periksa jawaban">
+                  onClick={skip}>{t({ en: "Skip", id: "Lewati soal" })}</button>}
+                <button type="submit" className="btn btn-primary qa-send" title={t({ en: "Check answer", id: "Periksa jawaban" })}>
                   <CheckIcon /><span lang="en">Check</span>
                 </button>
               </div>}
             </form>
           </div>
 
-          {!solved && hasIncorrectAttempt && !focusLabel && practiceMode !== "translate" && <details key={question.answer} className="sentence-start-hint">
-            <summary>Petunjuk</summary>
-            <p className="sentence-formula">{sentenceGuide(question).formula}</p>
+          {!solved && hasIncorrectAttempt && !focusLabel && activePracticeMode !== "translate" && <details key={question.answer} className="sentence-start-hint">
+            <summary>{t({ en: "Hint", id: "Petunjuk" })}</summary>
+            <p className="sentence-formula">{sentenceGuide(question, locale).formula}</p>
           </details>}
 
           {result?.correct && (
@@ -509,18 +533,28 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                 <SuccessBadge />
                 <span>{praise}</span>
               </span>
-              <SentencePlayback text={question.focused || practiceMode === "translate" ? input.trim() : reviewed.answer} question={question.focused ? undefined : reviewed} />
-              {question.focused && <p className="basics-explanation">{question.focused.explanation}</p>}
+              <SentencePlayback text={question.focused || activePracticeMode === "translate" ? input.trim() : reviewed.answer} question={question.focused ? undefined : reviewed} />
+              {focused && <p className="basics-explanation">{focused.explanation}</p>}
               {relativeFeedback}
-              {reason && <p className="basics-explanation"><strong lang="en">Because {reason.clause}</strong> menjelaskan mengapa kejadian itu terjadi.
-                {fronted && !input.includes(",") && " Saat alasan ditulis di awal, tambahkan koma sebelum klausa utama."}</p>}
+              {reason && <p className="basics-explanation">
+                {locale === "en" ? (
+                  <><strong lang="en">Because {reason.clause}</strong> explains why the event happened.{fronted && !input.includes(",") && " When the reason clause comes first, add a comma before the main clause."}</>
+                ) : (
+                  <><strong lang="en">Because {reason.clause}</strong> menjelaskan mengapa kejadian itu terjadi.{fronted && !input.includes(",") && " Saat alasan ditulis di awal, tambahkan koma sebelum klausa utama."}</>
+                )}
+              </p>}
               {relative && input.split(",").length < 3 && <p className="basics-explanation">
-                Susunan katanya tepat. Saat menulis, apit sisipan dengan dua koma seperti pada contoh di atas.
+                {t({
+                  en: "The word order is right. In writing, set off the relative clause with two commas as shown above.",
+                  id: "Susunan katanya tepat. Saat menulis, apit sisipan dengan dua koma seperti pada contoh di atas.",
+                })}
               </p>}
               {result.alternativeOrder && (
                 <p className="basics-explanation">
-                  Letak keterangan waktu di awal kalimat juga diterima. Di atas
-                  adalah susunan acuan.
+                  {t({
+                    en: "Placing the time expression at the start of the sentence is also accepted. Above is the reference order.",
+                    id: "Letak keterangan waktu di awal kalimat juga diterima. Di atas adalah susunan acuan.",
+                  })}
                 </p>
               )}
               {(!question.focused || question.focused.analysis) && <button
@@ -529,7 +563,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                 onClick={openGuide}
               >
                 <BookIcon />
-                <span>Lihat analisis &amp; bagian kalimat →</span>
+                <span>{t({ en: "View analysis & sentence parts →", id: "Lihat analisis & bagian kalimat →" })}</span>
               </button>}
             </div>
           )}
@@ -543,15 +577,15 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
 
           {result?.empty && (
             <p id="sentence-empty-error" className="hint hint-plain" role="status">
-              Tulis kalimatmu terlebih dahulu, lalu periksa jawabannya.
+              {t({ en: "Write your sentence first, then check your answer.", id: "Tulis kalimatmu terlebih dahulu, lalu periksa jawabannya." })}
             </p>
           )}
 
           {revealed && !result?.correct && (
             <div className="feedback feedback-reveal">
-              <strong>Contoh jawaban</strong>
+              <strong>{t({ en: "Example answer", id: "Contoh jawaban" })}</strong>
               <SentencePlayback text={question.answer} question={question.focused ? undefined : question} />
-              {question.focused && <p className="basics-explanation">{question.focused.explanation}</p>}
+              {focused && <p className="basics-explanation">{focused.explanation}</p>}
               {relativeFeedback}
               {(!question.focused || question.focused.analysis) && <button
                 type="button"
@@ -559,15 +593,15 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
                 onClick={openGuide}
               >
                 <BookIcon />
-                <span>Lihat mengapa bentuknya begitu →</span>
+                <span>{t({ en: "See why it is formed this way →", id: "Lihat mengapa bentuknya begitu →" })}</span>
               </button>}
             </div>
           )}
 
           {!solved && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); }}>Lihat contoh jawaban</button>}
+            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); }}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
           {solved && <div className="actions">
-            <button type="button" className="btn btn-primary" onClick={next}>Soal berikutnya →</button>
+            <button type="button" className="btn btn-primary" onClick={next}>{t({ en: "Next exercise →", id: "Soal berikutnya →" })}</button>
           </div>}
 
         </main>
@@ -581,10 +615,11 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
         {studyView === "analysis" && solved ? explanation : hideStudyMaterial
           ? <div className="sentence-study-placeholder">
             <LightbulbIcon />
-            <h3>Kerjakan soal dengan petunjuk yang tersedia</h3>
-            <p>{question.focused ? "Penjelasan soal ini tersedia setelah Anda menjawab atau membuka contoh jawaban."
-              : "Coba tentukan pola dari konteks kalimat. Materi dapat dibuka bila Anda membutuhkan bantuan."}</p>
-            {!question.focused && <button type="button" className="btn btn-ghost" onClick={openMaterial}>Buka materi sebagai bantuan</button>}
+            <h3>{t({ en: "Try solving with the available cues", id: "Kerjakan soal dengan petunjuk yang tersedia" })}</h3>
+            <p>{question.focused
+              ? t({ en: "The explanation unlocks after you answer or reveal the example answer.", id: "Penjelasan soal ini tersedia setelah Anda menjawab atau membuka contoh jawaban." })
+              : t({ en: "Try identifying the pattern from context. You can open the guide if you need help.", id: "Coba tentukan pola dari konteks kalimat. Materi dapat dibuka bila Anda membutuhkan bantuan." })}</p>
+            {!question.focused && <button type="button" className="btn btn-ghost" onClick={openMaterial}>{t({ en: "Open guide for help", id: "Buka materi sebagai bantuan" })}</button>}
           </div>
           : material}
       </SentenceStudyPanel>}
@@ -593,7 +628,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
       {filtersOpen && <SentenceFilters
         filter={filter}
         generalFilter={generalFilter.current}
-        practiceMode={practiceMode}
+        practiceMode={activePracticeMode}
         variant="dialog"
         onClose={() => setFiltersOpen(false)}
         onApply={applyFilter}
@@ -603,7 +638,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
         open={!desktop && materialOpen}
         closeButtonOnly
         onClose={() => setMaterialOpen(false)}
-        title="Materi kalimat"
+        title={t({ en: "Sentence guide", id: "Materi kalimat" })}
       >
         {material}
       </BottomSheet>
@@ -612,7 +647,9 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
         open={!desktop && guideOpen}
         closeButtonOnly
         onClose={() => setGuideOpen(false)}
-        title={solved ? "Rumus & Penjelasan Jawaban" : "Rumus & Pola Kalimat"}
+        title={solved
+          ? t({ en: "Formula & Answer Explanation", id: "Rumus & Penjelasan Jawaban" })
+          : t({ en: "Formula & Sentence Pattern", id: "Rumus & Pola Kalimat" })}
       >
         {explanation}
       </BottomSheet>

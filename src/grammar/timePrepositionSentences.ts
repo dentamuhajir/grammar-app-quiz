@@ -3,13 +3,20 @@ import { VERBS } from "./data/verbs";
 import { conjugateVerbal, verbalClusters } from "./engine";
 import { FORM_LABELS, TENSE_LABELS } from "./labels";
 import type { Question, SentenceForm, Tense } from "./types";
+import type { Locale } from "../i18n";
 
 export const TIME_PREPOSITION_PATTERNS = [
-  { value: "timeClock", label: "Jam & titik waktu" },
-  { value: "timeDay", label: "Hari & tanggal" },
-  { value: "timePeriod", label: "Bulan, tahun & bagian hari" },
-  { value: "timeBare", label: "Tanpa preposisi" },
+  { value: "timeClock", label: "Jam & titik waktu", labelEn: "Clock times & moments" },
+  { value: "timeDay", label: "Hari & tanggal", labelEn: "Days & dates" },
+  { value: "timePeriod", label: "Bulan, tahun & bagian hari", labelEn: "Months, years & parts of day" },
+  { value: "timeBare", label: "Tanpa preposisi", labelEn: "No preposition" },
 ] as const;
+
+export function timePrepositionPatternLabel(value: string | undefined, locale: Locale = "id"): string {
+  const found = TIME_PREPOSITION_PATTERNS.find(p => p.value === value);
+  if (!found) return locale === "en" ? "All patterns" : "Semua pola";
+  return locale === "en" ? found.labelEn : found.label;
+}
 export const TIME_PREPOSITION_TENSES: Tense[] = ["presentSimple", "pastSimple", "futureSimple"];
 export const TIME_PREPOSITION_FORMS: SentenceForm[] = ["positive", "negative", "yesNoQuestion"];
 type Pattern = typeof TIME_PREPOSITION_PATTERNS[number]["value"];
@@ -58,6 +65,10 @@ export function buildTimePrepositionQuestion(tense: Tense, form: SentenceForm, p
     : time.preposition === "on" ? "Gunakan on untuk hari, tanggal, dan bagian hari yang menyebut hari tertentu."
     : time.preposition === "in" ? "Gunakan in untuk bulan, tahun, dan bagian hari seperti the morning."
     : "Today, yesterday, dan tomorrow serta frasa waktu dengan this, last, next, atau every tidak memakai at/on/in.";
+  const explanationEn = time.preposition === "at" ? "Use “at” for exact clock times and specific moments like noon or midnight."
+    : time.preposition === "on" ? "Use “on” for days, dates, and specific parts of named days."
+    : time.preposition === "in" ? "Use “in” for months, years, and parts of the day like the morning."
+    : "Do not use at/on/in before today, yesterday, tomorrow, or time phrases starting with this, last, next, or every.";
   return {
     tense, mode: "verbal", form, subject, verb, timeSignal: phrase, answer,
     focused: {
@@ -75,6 +86,12 @@ export function buildTimePrepositionQuestion(tense: Tense, form: SentenceForm, p
         ...(time.preposition ? [{ text: time.preposition, role: "Preposisi waktu" }] : []),
         { text: time.cue, role: "Keterangan waktu" },
       ] },
+      en: {
+        label: "Time Prepositions",
+        instruction: "Build a sentence matching the tense and form labels. Choose at, on, in, or no preposition for the time cue. Time expressions may go at the start or end.",
+        rows: [{ label: "Sentence cues" }],
+        explanation: explanationEn,
+      },
     },
   };
 }

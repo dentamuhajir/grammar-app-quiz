@@ -3,6 +3,8 @@ import { isContinuous, isPerfectContinuous, TENSE_LABELS } from "./labels";
 import type { Question, Tense, Verb } from "./types";
 import { normalize, tokenize } from "./check/normalize";
 import { signalReason } from "./tenseGuides";
+import { resolveFocused } from "./focusedLocale";
+import type { Locale } from "../i18n";
 
 export interface SentenceGuide {
   formula: string;
@@ -61,16 +63,49 @@ const IMPLICIT_SITUATIONS: Record<Tense, string> = {
     "Situasi: Durasi kegiatan yang akan sudah berlangsung hingga titik waktu tertentu di masa depan.",
 };
 
-export function implicitContextCue(q: Question): string {
-  return IMPLICIT_SITUATIONS[effectiveTense(q)];
+const USES_EN: Record<Tense, string> = {
+  presentSimple: "Present Simple is used for habits, general facts, and fixed schedules.",
+  pastSimple: "Past Simple is used for actions finished at a specific time in the past.",
+  futureSimple: "Future Simple with will is used for predictions, instant decisions, promises, or offers.",
+  presentContinuous: "Present Continuous is used for actions happening right now or temporary situations.",
+  pastContinuous: "Past Continuous is used for actions in progress at a specific moment in the past.",
+  futureContinuous: "Future Continuous is used for actions that will be in progress at a specific time in the future.",
+  presentPerfect: "Present Perfect is used for experiences, past actions with a present result, or states continuing up to now.",
+  pastPerfect: "Past Perfect is used for an action completed earlier than another event in the past.",
+  futurePerfect: "Future Perfect is used for an action that will already be completed before a future deadline.",
+  presentPerfectContinuous: "Present Perfect Continuous emphasizes the duration of an activity continuing up to now or just finished.",
+  pastPerfectContinuous: "Present Perfect Continuous in the past (Past Perfect Continuous) emphasizes how long an activity continued before another past event.",
+  futurePerfectContinuous: "Future Perfect Continuous measures how long an activity will have continued up to a future deadline.",
+};
+
+const IMPLICIT_SITUATIONS_EN: Record<Tense, string> = {
+  presentSimple: "Situation: A regular habit, general fact, or present state.",
+  pastSimple: "Situation: An event or state that happened and finished in the past.",
+  futureSimple: "Situation: A prediction, decision, or future event.",
+  presentContinuous: "Situation: An ongoing action or temporary behavior happening right now.",
+  pastContinuous: "Situation: An action in progress at a specific moment in the past.",
+  futureContinuous: "Situation: An action that will be in progress at a specific future time.",
+  presentPerfect: "Situation: A past event whose result or relevance still connects to now.",
+  pastPerfect: "Situation: An event completed earlier before another past time or event.",
+  futurePerfect: "Situation: Something already completed before a future deadline.",
+  presentPerfectContinuous: "Situation: An activity that started in the past and continues up to now.",
+  pastPerfectContinuous: "Situation: The duration of an activity continuing before another past point.",
+  futurePerfectContinuous: "Situation: The duration of an activity continuing up to a future point.",
+};
+
+export function implicitContextCue(q: Question, locale: Locale = "id"): string {
+  const table = locale === "en" ? IMPLICIT_SITUATIONS_EN : IMPLICIT_SITUATIONS;
+  return table[effectiveTense(q)];
 }
 
-export function sentenceGuide(q: Question): SentenceGuide {
+export function sentenceGuide(q: Question, locale: Locale = "id"): SentenceGuide {
+  const en = locale === "en";
   if (q.focused?.analysis) {
+    const resolved = resolveFocused(q.focused, locale);
     const words = tokenize(normalize(q.answer));
-    const roles = words.map(() => "Penghubung / preposisi");
+    const roles: string[] = words.map(() => (en ? "Connector / preposition" : "Penghubung / preposisi"));
     const assigned = words.map(() => false);
-    for (const part of q.focused.analysis.parts) {
+    for (const part of resolved.analysis!.parts) {
       const spellings = [part.text, ...(part.alternatives ?? [])].sort((a, b) => tokenize(b).length - tokenize(a).length);
       for (const spelling of spellings) {
         const phrase = tokenize(normalize(spelling));
@@ -88,7 +123,7 @@ export function sentenceGuide(q: Question): SentenceGuide {
       else parts.push({ text: word, role: roles[i] });
     });
     return { formula: parts.map(part => part.role).join(" + "), parts,
-      reasons: [q.focused.explanation], notes: [] };
+      reasons: [resolved.explanation], notes: [] };
   }
   const tense = effectiveTense(q);
   const agreement = q.mode === "passive" && q.verb
@@ -100,51 +135,105 @@ export function sentenceGuide(q: Question): SentenceGuide {
     : q.mode === "nominal" ? nominalClusters(tense, agreement, being)
     : verbalClusters(tense, agreement, symbolic);
   const isQuestion = q.form === "yesNoQuestion" || q.form === "whQuestion";
-  const subjectLabel = q.mode === "passive" ? "Subjek penerima tindakan" : "Subjek";
-  const head = q.relativeClause ? `${subjectLabel} + sisipan ${q.relativeClause.pronoun}` : subjectLabel;
+  const subjectLabel = q.mode === "passive"
+    ? (en ? "Receiver (subject)" : "Subjek penerima tindakan")
+    : (en ? "Subject" : "Subjek");
+  const head = q.relativeClause
+    ? (en ? `${subjectLabel} + ${q.relativeClause.pronoun}-clause` : `${subjectLabel} + sisipan ${q.relativeClause.pronoun}`)
+    : subjectLabel;
   const formulaParts = q.form === "positive" ? [head, cluster.positiveCluster]
     : q.form === "negative" ? [head, cluster.aux, "not", cluster.afterAux]
     : [q.form === "whQuestion" ? q.whWord : "", cluster.aux, head, cluster.afterAux];
-  if (q.mode === "passive") formulaParts.push("V3", "by + pelaku");
-  if (q.mode === "nominal" && !["What", "Where", "How"].includes(q.whWord ?? "")) formulaParts.push("Pelengkap");
-  if (q.mode === "verbal" && q.verb?.object && q.whWord !== "What" && !(q.whWord === "How" && ["fast", "well", "hard", "smoothly"].includes(q.verb.object))) formulaParts.push("Objek / pelengkap");
-  const reasons = [USES[tense]];
+  if (q.mode === "passive") formulaParts.push("V3", en ? "by + agent" : "by + pelaku");
+  if (q.mode === "nominal" && !["What", "Where", "How"].includes(q.whWord ?? "")) formulaParts.push(en ? "Complement" : "Pelengkap");
+  if (q.mode === "verbal" && q.verb?.object && q.whWord !== "What" && !(q.whWord === "How" && ["fast", "well", "hard", "smoothly"].includes(q.verb.object))) formulaParts.push(en ? "Object / complement" : "Objek / pelengkap");
+  const reasons = [(en ? USES_EN : USES)[tense]];
   if (q.reasonClause) {
     const fronted = q.answer === q.reasonClause.frontedAnswer;
-    if (fronted) formulaParts.unshift("Because + klausa alasan,");
-    else formulaParts.push("because", "klausa alasan");
-    reasons.push(`Kalimat ini termasuk complex sentence. “Because ${q.reasonClause.clause}” menjelaskan alasan terjadinya peristiwa pada klausa utama.`);
+    if (fronted) formulaParts.unshift(en ? "Because + reason clause," : "Because + klausa alasan,");
+    else formulaParts.push("because", en ? "reason clause" : "klausa alasan");
+    reasons.push(en
+      ? `This is a complex sentence. “Because ${q.reasonClause.clause}” explains the reason for the main clause.`
+      : `Kalimat ini termasuk complex sentence. “Because ${q.reasonClause.clause}” menjelaskan alasan terjadinya peristiwa pada klausa utama.`);
   }
-  if (q.relativeClause) reasons.push(`“${q.relativeClause.pronoun}” merujuk pada “${q.relativeClause.antecedent}”. Jika sisipan dilepas, kalimat utamanya menjadi “${q.relativeClause.mainSentence}”`);
+  if (q.relativeClause) {
+    reasons.push(en
+      ? `“${q.relativeClause.pronoun}” refers back to “${q.relativeClause.antecedent}”. Without the relative clause, the main sentence is “${q.relativeClause.mainSentence}”`
+      : `“${q.relativeClause.pronoun}” merujuk pada “${q.relativeClause.antecedent}”. Jika sisipan dilepas, kalimat utamanya menjadi “${q.relativeClause.mainSentence}”`);
+  }
   if (q.mode !== "passive" && q.subject.head) {
-    reasons.push(`Kata inti subjek “${q.subject.text}” adalah “${q.subject.head}”. Subjek ini ${q.subject.number === "singular" ? "tunggal" : "jamak"} sehingga bentuk kata kerja dan kata bantu mengikuti kata inti tersebut.`);
+    reasons.push(en
+      ? `The head noun of “${q.subject.text}” is “${q.subject.head}”. It is ${q.subject.number === "singular" ? "singular" : "plural"}, so the verb and auxiliary agree with it.`
+      : `Kata inti subjek “${q.subject.text}” adalah “${q.subject.head}”. Subjek ini ${q.subject.number === "singular" ? "tunggal" : "jamak"} sehingga bentuk kata kerja dan kata bantu mengikuti kata inti tersebut.`);
   }
   if (q.mode === "passive") {
-    reasons.push(`Dalam passive, “${agreement.text}” menjadi subjek penerima tindakan. Kata bantu mengikuti subjek ini, bukan pelaku “${q.subject.text}”. Kata kerja utama memakai V3${q.verb ? `: ${q.verb.participle}` : ""}.`);
+    reasons.push(en
+      ? `In the passive voice, “${agreement.text}” becomes the subject receiving the action. The auxiliary agrees with it, not with the agent “${q.subject.text}”. The main verb uses V3${q.verb ? `: ${q.verb.participle}` : ""}.`
+      : `Dalam passive, “${agreement.text}” menjadi subjek penerima tindakan. Kata bantu mengikuti subjek ini, bukan pelaku “${q.subject.text}”. Kata kerja utama memakai V3${q.verb ? `: ${q.verb.participle}` : ""}.`);
   } else if (q.mode === "nominal") {
-    reasons.push(being ? "Being + kata sifat perilaku menyatakan cara bersikap sementara, bukan sifat tetap." : "Kalimat ini memakai be untuk menghubungkan subjek dengan identitas, sifat, atau tempat; tidak memakai do/does/did sebagai kata bantu.");
-    if (q.complement?.kind === "noun" && q.subject.number === "plural") reasons.push(`Subjek jamak memakai pelengkap jamak: ${q.complement.plural}.`);
+    reasons.push(being
+      ? (en ? "Being + behavioral adjective describes temporary behavior, not a permanent trait." : "Being + kata sifat perilaku menyatakan cara bersikap sementara, bukan sifat tetap.")
+      : (en ? "This sentence uses be to link the subject to an identity, quality, or place — no do/does/did auxiliary is used." : "Kalimat ini memakai be untuk menghubungkan subjek dengan identitas, sifat, atau tempat; tidak memakai do/does/did sebagai kata bantu."));
+    if (q.complement?.kind === "noun" && q.subject.number === "plural") {
+      reasons.push(en ? `A plural subject takes a plural noun complement: ${q.complement.plural}.` : `Subjek jamak memakai pelengkap jamak: ${q.complement.plural}.`);
+    }
   } else if (q.verb) {
-    if (["presentSimple", "pastSimple"].includes(tense) && q.form !== "positive") reasons.push(`Setelah ${cluster.aux}, gunakan V1 “${q.verb.base}”. Penanda waktu atau kesesuaian subjek sudah ada pada kata bantu; jangan menambahkan -s atau memakai V2 lagi.`);
-    else if (tense === "presentSimple") reasons.push(agreement.person === 3 && agreement.number === "singular"
-      ? `“${agreement.text}” adalah orang ketiga tunggal. Bentuk kata kerjanya “${q.verb.thirdSingular}” (umumnya -s/-es; have menjadi has).`
-      : `Dengan subjek “${agreement.text}”, gunakan bentuk dasar “${q.verb.base}” tanpa tambahan -s/-es.`);
-    else if (tense === "pastSimple") reasons.push(`Kalimat positif Past Simple memakai V2: ${q.verb.base} → ${q.verb.past}.`);
-    else if (isContinuous(tense)) reasons.push(`Kata kerja utama memakai bentuk -ing: ${q.verb.ing}. Rangkaian kata bantu mengikuti tense pada pola di atas.`);
-    else if (tense.includes("Perfect")) reasons.push(`Bentuk perfect memakai V3: ${q.verb.participle}, setelah have/has/had atau will have.`);
-    else reasons.push(`Setelah will, gunakan bentuk dasar “${q.verb.base}”.`);
+    if (["presentSimple", "pastSimple"].includes(tense) && q.form !== "positive") {
+      reasons.push(en
+        ? `After ${cluster.aux}, use the base form (V1) “${q.verb.base}”. Tense and subject agreement are already carried by the auxiliary — do not add -s or V2 again.`
+        : `Setelah ${cluster.aux}, gunakan V1 “${q.verb.base}”. Penanda waktu atau kesesuaian subjek sudah ada pada kata bantu; jangan menambahkan -s atau memakai V2 lagi.`);
+    } else if (tense === "presentSimple") {
+      reasons.push(agreement.person === 3 && agreement.number === "singular"
+        ? (en
+          ? `“${agreement.text}” is third-person singular, so the verb takes “${q.verb.thirdSingular}” (usually -s/-es; have becomes has).`
+          : `“${agreement.text}” adalah orang ketiga tunggal. Bentuk kata kerjanya “${q.verb.thirdSingular}” (umumnya -s/-es; have menjadi has).`)
+        : (en
+          ? `With the subject “${agreement.text}”, use the base verb “${q.verb.base}” without -s/-es.`
+          : `Dengan subjek “${agreement.text}”, gunakan bentuk dasar “${q.verb.base}” tanpa tambahan -s/-es.`));
+    } else if (tense === "pastSimple") {
+      reasons.push(en
+        ? `Positive Past Simple uses V2 (past form): ${q.verb.base} → ${q.verb.past}.`
+        : `Kalimat positif Past Simple memakai V2: ${q.verb.base} → ${q.verb.past}.`);
+    } else if (isContinuous(tense)) {
+      reasons.push(en
+        ? `The main verb uses the -ing form: ${q.verb.ing}. The auxiliary chain follows the tense formula above.`
+        : `Kata kerja utama memakai bentuk -ing: ${q.verb.ing}. Rangkaian kata bantu mengikuti tense pada pola di atas.`);
+    } else if (tense.includes("Perfect")) {
+      reasons.push(en
+        ? `Perfect forms use V3 (past participle): ${q.verb.participle}, after have/has/had or will have.`
+        : `Bentuk perfect memakai V3: ${q.verb.participle}, setelah have/has/had atau will have.`);
+    } else {
+      reasons.push(en
+        ? `After will, always use the base verb (V1) “${q.verb.base}”.`
+        : `Setelah will, gunakan bentuk dasar “${q.verb.base}”.`);
+    }
   }
-  if (q.form === "negative") reasons.push(`Not diletakkan setelah kata bantu pertama: ${cluster.aux} not.`);
-  if (isQuestion) reasons.push(`Kata bantu pertama (${cluster.aux}) berada sebelum subjek${q.form === "whQuestion" ? `, setelah kata tanya ${q.whWord}` : ""}.`);
-  if (q.timeSignal) reasons.push(signalReason(q.timeSignal));
+  if (q.form === "negative") {
+    reasons.push(en ? `Place not right after the first auxiliary: ${cluster.aux} not.` : `Not diletakkan setelah kata bantu pertama: ${cluster.aux} not.`);
+  }
+  if (isQuestion) {
+    reasons.push(en
+      ? `The first auxiliary (${cluster.aux}) moves before the subject${q.form === "whQuestion" ? `, right after ${q.whWord}` : ""}.`
+      : `Kata bantu pertama (${cluster.aux}) berada sebelum subjek${q.form === "whQuestion" ? `, setelah kata tanya ${q.whWord}` : ""}.`);
+  }
+  if (q.timeSignal) reasons.push(signalReason(q.timeSignal, locale));
   const notes: string[] = [];
-  if (tense !== q.tense) notes.push(`Pada soal berlabel ${TENSE_LABELS[q.tense]} ini, pola yang digunakan sebenarnya ${TENSE_LABELS[tense]}. ${q.mode === "nominal" ? "Generator memakai bentuk nominal pengganti; ini bukan pola continuous nominal tersendiri." : `Kata kerja “${q.verb?.base}” pada makna ini menyatakan keadaan, sehingga latihan memakai bentuk perfect tanpa -ing.`}`);
-  if (q.rare && q.mode === "passive") notes.push("Bentuk passive ini valid tetapi jarang dipakai dalam percakapan sehari-hari.");
-  return { formula: formulaParts.filter(Boolean).join(" + "), reasons, notes, parts: sentenceParts(q) };
+  if (tense !== q.tense) {
+    notes.push(en
+      ? `Although this item is labeled ${TENSE_LABELS[q.tense]}, the actual pattern used is ${TENSE_LABELS[tense]}. ${q.mode === "nominal" ? "A nominal substitute form is used because nominal continuous is restricted here." : `The verb “${q.verb?.base}” expresses a state in this meaning, so the non-continuous perfect form is used.`}`
+      : `Pada soal berlabel ${TENSE_LABELS[q.tense]} ini, pola yang digunakan sebenarnya ${TENSE_LABELS[tense]}. ${q.mode === "nominal" ? "Generator memakai bentuk nominal pengganti; ini bukan pola continuous nominal tersendiri." : `Kata kerja “${q.verb?.base}” pada makna ini menyatakan keadaan, sehingga latihan memakai bentuk perfect tanpa -ing.`}`);
+  }
+  if (q.rare && q.mode === "passive") {
+    notes.push(en
+      ? "This passive form is grammatically valid, though rare in everyday conversation."
+      : "Bentuk passive ini valid tetapi jarang dipakai dalam percakapan sehari-hari.");
+  }
+  return { formula: formulaParts.filter(Boolean).join(" + "), reasons, notes, parts: sentenceParts(q, locale) };
 }
 
 /** Label known spans before classifying auxiliaries; time clauses may contain their own verbs. */
-function sentenceParts(q: Question): SentenceGuide["parts"] {
+function sentenceParts(q: Question, locale: Locale = "id"): SentenceGuide["parts"] {
+  const en = locale === "en";
   const tokens = q.answer.split(/\s+/);
   const clean = (s: string) => s.toLowerCase().replace(/[.,!?]+$/g, "");
   const words = tokens.map(clean);
@@ -159,27 +248,35 @@ function sentenceParts(q: Question): SentenceGuide["parts"] {
       }
     }
   }
-  if (q.relativeClause) mark(q.relativeClause.clause, "Klausa relatif");
-  if (q.reasonClause) mark(`because ${q.reasonClause.clause}`, "Klausa alasan");
-  mark(q.timeSignal, "Keterangan waktu / frekuensi");
-  mark(q.whWord, "Kata tanya");
+  if (q.relativeClause) mark(q.relativeClause.clause, en ? "Relative clause" : "Klausa relatif");
+  if (q.reasonClause) mark(`because ${q.reasonClause.clause}`, en ? "Reason clause" : "Klausa alasan");
+  mark(q.timeSignal, en ? "Time / frequency signal" : "Keterangan waktu / frekuensi");
+  mark(q.whWord, en ? "Question word" : "Kata tanya");
   if (q.mode === "passive") {
-    mark(q.verb?.object, "Subjek penerima tindakan");
-    mark(`by ${q.subject.objectForm ?? q.subject.text}`, "Pelaku tindakan");
-  } else mark(q.subject.text, "Subjek");
-  if (q.mode === "nominal" && q.complement) mark(q.subject.number === "plural" && q.complement.kind === "noun" ? q.complement.plural : q.complement.text, "Pelengkap");
-  if (q.mode === "verbal") mark(q.verb?.object, "Objek / pelengkap");
+    mark(q.verb?.object, en ? "Receiver (subject)" : "Subjek penerima tindakan");
+    mark(`by ${q.subject.objectForm ?? q.subject.text}`, en ? "Agent (doer)" : "Pelaku tindakan");
+  } else mark(q.subject.text, en ? "Subject" : "Subjek");
+  if (q.mode === "nominal" && q.complement) mark(q.subject.number === "plural" && q.complement.kind === "noun" ? q.complement.plural : q.complement.text, en ? "Complement" : "Pelengkap");
+  if (q.mode === "verbal") mark(q.verb?.object, en ? "Object / complement" : "Objek / pelengkap");
   const verbForms = q.verb ? [q.verb.base, q.verb.thirdSingular, q.verb.past, q.verb.participle, q.verb.ing] : [];
   // Last unmatched verb-form occurrence is the main verb (e.g. "Does she do …?").
   if (q.mode !== "nominal") {
     for (let i = words.length - 1; i >= 0; i--) {
-      if (!roles[i] && verbForms.includes(words[i])) { roles[i] = q.mode === "passive" ? "Kata kerja V3" : "Kata kerja utama"; break; }
+      if (!roles[i] && verbForms.includes(words[i])) {
+        roles[i] = q.mode === "passive" ? (en ? "Main verb (V3)" : "Kata kerja V3") : (en ? "Main verb" : "Kata kerja utama");
+        break;
+      }
     }
   }
   words.forEach((word, i) => {
     if (roles[i]) return;
-    roles[i] = word === "not" ? "Penyangkalan" : /^(am|is|are|was|were|be|being|been|do|does|did|have|has|had|will)$/.test(word)
-      ? (q.mode === "nominal" && /^(am|is|are|was|were|be|being|been)$/.test(word) ? "Bentuk be / penghubung" : "Kata bantu") : "Bagian kalimat";
+    roles[i] = word === "not"
+      ? (en ? "Negation" : "Penyangkalan")
+      : /^(am|is|are|was|were|be|being|been|do|does|did|have|has|had|will)$/.test(word)
+        ? (q.mode === "nominal" && /^(am|is|are|was|were|be|being|been)$/.test(word)
+          ? (en ? "Linking verb (be)" : "Bentuk be / penghubung")
+          : (en ? "Auxiliary verb" : "Kata bantu"))
+        : (en ? "Sentence part" : "Bagian kalimat");
   });
   const parts: SentenceGuide["parts"] = [];
   tokens.forEach((text, i) => {

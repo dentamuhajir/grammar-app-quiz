@@ -1,0 +1,763 @@
+import type { BasicsQuestionEn } from "./questionsEnTypes";
+
+export const BASICS_QUESTIONS_EN_BATCH_4: Record<string, BasicsQuestionEn> = {
+  "ext-quant-most-general": {
+    rule: "Most + noun (general) vs Most of the + noun (specific)",
+    hint: "The noun “tourists” has no determiner (the/these/my) because it refers to tourists in general.",
+    explanation: "When referring to people or things in general without “the/these/my”, use “Most + noun” (“Most tourists”), not “Most of tourists”.",
+  },
+  "ext-quant-most-of-the": {
+    rule: "Most of + the/these/my + noun (specific group)",
+    hint: "Notice the determiner “the” before “participants”.",
+    explanation: "Before a determiner such as “the / these / those / my / our”, you must include “of”: “Most of the participants”.",
+  },
+  "ext-quant-plenty-of": {
+    rule: "Plenty of / A lot of (countable & uncountable)",
+    hint: "“Time” is an uncountable noun, and the sentence is affirmative (meaning more than enough time).",
+    explanation: "“Plenty of” (more than enough) or “a lot of” can be used with both uncountable nouns (“time”) and plural countable nouns in affirmative sentences.",
+  },
+  "foundation-count-advice": {
+    rule: "Uncountable nouns",
+    hint: "“Advice” is an uncountable noun. “Piece” supplies the unit.",
+    explanation: "“Advice” does not have a plural form “advices”. Use “a piece of advice”.",
+  },
+  "foundation-count-books": {
+    rule: "Countable nouns",
+    hint: "“Book” is countable and the quantity is more than one.",
+    explanation: "“Book” is countable. After “three”, use the plural form “books”.",
+  },
+  "foundation-count-water": {
+    rule: "Uncountable nouns",
+    hint: "“Water” is normally not counted directly. “Glass” supplies the unit.",
+    explanation: "“Water” is normally uncountable. Express quantity with a unit phrase such as “a glass of water”.",
+  },
+  "quant-afew-days": {
+    rule: "A few vs A little · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Days” is a plural countable noun, so use “a few”.",
+  },
+  "quant-afew-minutes": {
+    rule: "A few vs A little · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Minutes” is a plural countable noun (-s), so use “a few”.",
+  },
+  "quant-afew-mistakes": {
+    rule: "A few vs A little · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Mistakes” is a plural countable noun, so it takes “a few”.",
+  },
+  "quant-alittle-patience": {
+    rule: "A few vs A little · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Patience” is an uncountable noun, so use “a little”.",
+  },
+  "quant-alittle-rest": {
+    rule: "A few vs A little · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Rest” is an uncountable noun, so it takes “a little”.",
+  },
+  "quant-alittle-salt": {
+    rule: "A few vs A little · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Salt” is an uncountable noun, so use “a little”.",
+  },
+  "quant-any-bread": {
+    rule: "Some vs Any · negative sentence",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "In a negative sentence (“don't have”), use “any” rather than “some”.",
+  },
+  "quant-any-questions": {
+    rule: "Some vs Any · negative sentence",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "Use “any” after a negative verb (“didn't ask”).",
+  },
+  "quant-any-stamps": {
+    rule: "Some vs Any · question",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "In general questions asking about availability, use “any”.",
+  },
+  "quant-many-books": {
+    rule: "Much vs Many · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Books” is a plural countable noun, so use “many”.",
+  },
+  "quant-many-chairs": {
+    rule: "Much vs Many · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Chairs” is a plural countable noun, so it takes “many”.",
+  },
+  "quant-many-emails": {
+    rule: "Much vs Many · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Emails” is a plural countable noun, so use “many”.",
+  },
+  "quant-many-people": {
+    rule: "Much vs Many · plural countable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“People” is the countable plural of “person”, so use “many”.",
+  },
+  "quant-much-money": {
+    rule: "Much vs Many · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Money” is an uncountable noun in English, so you must use “much”.",
+  },
+  "quant-much-sugar": {
+    rule: "Much vs Many · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Sugar” is an uncountable noun, so use “much” in this negative sentence.",
+  },
+  "quant-much-time": {
+    rule: "Much vs Many · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Time” is uncountable in this sense, so it takes “much”.",
+  },
+  "quant-much-water": {
+    rule: "Much vs Many · uncountable",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "“Water” is an uncountable noun, so use “much”.",
+  },
+  "quant-some-friends": {
+    rule: "Some vs Any · affirmative sentence",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "This is an affirmative statement (+), so use “some”.",
+  },
+  "quant-some-milk": {
+    rule: "Some vs Any · affirmative sentence",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "Use “some” in an affirmative statement.",
+  },
+  "quant-some-offer": {
+    rule: "Some vs Any · polite offer",
+    hint: "Check whether the noun after the blank is plural countable (many / a few) or uncountable (much / a little), and whether the sentence is affirmative/an offer (some) or negative/a question (any).",
+    explanation: "Even though this is a question, polite offers (“Would you like…?”) use “some”.",
+  },
+  "write-quantifiers-a-few": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“A few” is used with plural countable nouns and means some / a small but sufficient number. “Few” emphasizes almost none.",
+  },
+  "write-quantifiers-a-little": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Time” is uncountable here. “A little” means there is still some, while “little” emphasizes almost none.",
+  },
+  "write-quantifiers-few": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Few” (without “a”) emphasizes a very small number with plural countable nouns. “A few” means there are still some.",
+  },
+  "write-quantifiers-little": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Little” (without “a”) emphasizes that there is almost no time left. Use “little” with uncountable “time”.",
+  },
+  "write-quantifiers-many": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Apples” is countable. Use “how many” with plural “apples” and “do you need”.",
+  },
+  "write-quantifiers-much": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Time” is uncountable in this sense. Use “much” in negative sentences.",
+  },
+  "write-quantifiers-some": {
+    rule: "Quantifiers",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Water” takes “there is”. “Some” expresses an unspecified amount in an affirmative statement.",
+  },
+  "ext-tag-am-i": {
+    rule: "Special question tag · I am → aren't I?",
+    hint: "This is a standard English exception for affirmative “I am ...” statements.",
+    explanation: "The standard negative question tag for “I am” is “aren't I?” (“amn't I” is not used in standard English).",
+  },
+  "ext-tag-everyone": {
+    rule: "Question tag for Everyone / Somebody → they",
+    hint: "In question tags, indefinite pronouns like “Everyone” or “Someone” are replaced by the plural pronoun “they”.",
+    explanation: "Subjects like “Everyone / Everybody / Someone / Nobody” take the pronoun “they” in the question tag, and the verb agrees with “they”: “haven't they?”.",
+  },
+  "ext-tag-imperative": {
+    rule: "Question tag for imperatives",
+    hint: "Use a modal tag to soften an imperative request.",
+    explanation: "Imperative sentences use modal question tags such as “will you?” or “would you?”.",
+  },
+  "ext-tag-lets": {
+    rule: "Special question tag · Let's → shall we?",
+    hint: "Suggestions beginning with “Let's ...” have a fixed question tag.",
+    explanation: "After a suggestion starting with “Let's ...”, always use the question tag “shall we?”.",
+  },
+  "ext-tag-negative": {
+    rule: "Question tags",
+    hint: "A negative statement is followed by an affirmative tag.",
+    explanation: "“Don't drive” is negative, so the affirmative tag is “do they”.",
+  },
+  "ext-tag-never": {
+    rule: "Question tag with negative-meaning adverbs (never/hardly)",
+    hint: "The word “never” already gives this statement a negative meaning!",
+    explanation: "Because of a negative-meaning word like “never” (or “hardly / rarely / seldom”), the statement counts as negative and requires an affirmative tag: “does he?”.",
+  },
+  "ext-tag-past": {
+    rule: "Question tags",
+    hint: "“Arrived” is Past Simple. Use a negative tag with “did”.",
+    explanation: "An affirmative Past Simple statement takes the negative tag “didn't she”.",
+  },
+  "ext-tag-positive": {
+    rule: "Question tags",
+    hint: "An affirmative statement takes a negative tag with the matching form of “be”.",
+    explanation: "“She's ready” uses “is”, so the negative tag is “isn't she”.",
+  },
+  "question-formation-0": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "Use “does” with “she”, followed by the base verb “work”.",
+  },
+  "question-formation-1": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "After “did”, always use the base verb “go”.",
+  },
+  "question-formation-10": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "Use “how much” with uncountable nouns such as “water”.",
+  },
+  "question-formation-11": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "In an indirect question, use statement word order (subject + verb): “where she works”.",
+  },
+  "question-formation-2": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "In questions with “be”, place “are” before “you”.",
+  },
+  "question-formation-3": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "Present Continuous questions place “is” before the subject “he” and “doing” after it.",
+  },
+  "question-formation-4": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Who” is the object here, so use “did” before “you” and the base verb “call”.",
+  },
+  "question-formation-5": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Who” is the subject here, so use Past Simple “called” directly without “did”.",
+  },
+  "question-formation-6": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Wait for” takes the preposition “for”, which naturally goes at the end of the question.",
+  },
+  "question-formation-7": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Listen to” takes the preposition “to”, which naturally goes at the end of the question.",
+  },
+  "question-formation-8": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Talk about” is used when discussing a topic, with “about” at the end of the question.",
+  },
+  "question-formation-9": {
+    rule: "Question Formation",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "Use “how many” with plural countable nouns such as “books”.",
+  },
+  "ext-rel-prep-which": {
+    rule: "Preposition + which (formal)",
+    hint: "Notice the preposition “for” immediately before the blank.",
+    explanation: "Immediately after a preposition (“for ___”), you must use “which” for things (or “whom” for people). “That” can never directly follow a preposition.",
+  },
+  "ext-rel-prep-whom": {
+    rule: "Preposition + whom (person as object of preposition)",
+    hint: "There is a preposition “to” right before the blank referring to a person (“The professor”).",
+    explanation: "Directly after a preposition (“to ___”), use the formal object form “whom” for people (not “to who” or “to that”).",
+  },
+  "ext-rel-quantifier-of-whom": {
+    rule: "Quantifier + of whom / of which",
+    hint: "The two clauses are joined with a comma (no “and/but”), so you need a relative pronoun after “three of ___” referring to “candidates” (people).",
+    explanation: "To join clauses with a quantifier after a comma without a conjunction, use “of whom” for people (“three of whom”) or “of which” for things. Using “them” would create a comma splice.",
+  },
+  "ext-rel-sentential-which": {
+    rule: "Sentential relative clause · , which (referring to a whole event)",
+    hint: "There is a comma, and this pronoun refers to the entire fact that the train arrived early.",
+    explanation: "Use “, which” to comment on the entire preceding clause or event. Neither “what” nor “that” can be used after a comma in this way.",
+  },
+  "ext-rel-when-time": {
+    rule: "Relative adverb of time · when",
+    hint: "This clause describes a time noun (“the day”).",
+    explanation: "Use the relative adverb “when” (= “on which”) after time nouns such as “the day”, “the year”, or “the moment”.",
+  },
+  "rel-def-thing-bag": {
+    rule: "Things without commas · that / which",
+    hint: "Use a relative pronoun for a thing in a defining clause without commas (that / which).",
+    explanation: "In a defining relative clause for things (no commas), both “that” and “which” are acceptable.",
+  },
+  "rel-def-thing-book": {
+    rule: "Things without commas · that / which",
+    hint: "Use a relative pronoun for a thing in a defining clause without commas (that / which).",
+    explanation: "In a defining relative clause for things (no commas), both “that” and “which” are acceptable.",
+  },
+  "rel-def-thing-bus": {
+    rule: "Things without commas · that / which",
+    hint: "Use a relative pronoun for a thing in a defining clause without commas (that / which).",
+    explanation: "In a defining relative clause for things (no commas), both “that” and “which” are acceptable.",
+  },
+  "rel-def-thing-cake": {
+    rule: "Things without commas · that / which",
+    hint: "Use a relative pronoun for a thing in a defining clause without commas (that / which).",
+    explanation: "In a defining relative clause for things (no commas), both “that” and “which” are acceptable.",
+  },
+  "rel-nondef-which-camera": {
+    rule: "Clause with commas · which",
+    hint: "Choose a relative pronoun (that / which / who / whose). Notice the antecedent is a thing and there is a comma before the blank.",
+    explanation: "A non-defining clause set off by commas (extra information) for a thing must use “which”, never “that”.",
+  },
+  "rel-nondef-which-car": {
+    rule: "Clause with commas · which",
+    hint: "Choose a relative pronoun (that / which / who / whose). Notice the antecedent is a thing and there is a comma before the blank.",
+    explanation: "A non-defining clause set off by commas (extra information) for a thing must use “which”, never “that”.",
+  },
+  "rel-nondef-which-hotel": {
+    rule: "Clause with commas · which",
+    hint: "Choose a relative pronoun (that / which / who / whose). Notice the antecedent is a thing and there is a comma before the blank.",
+    explanation: "A non-defining clause set off by commas (extra information) for a thing must use “which”, never “that”.",
+  },
+  "rel-nondef-which-laptop": {
+    rule: "Clause with commas · which",
+    hint: "Choose a relative pronoun (that / which / who / whose). Notice the antecedent is a thing and there is a comma before the blank.",
+    explanation: "A non-defining clause set off by commas (extra information) for a thing must use “which”, never “that”.",
+  },
+  "rel-nondef-which-museum": {
+    rule: "Clause with commas · which",
+    hint: "Choose a relative pronoun (that / which / who / whose). Notice the antecedent is a thing and there is a comma before the blank.",
+    explanation: "A non-defining clause set off by commas (extra information) for a thing must use “which”, never “that”.",
+  },
+  "rel-that-only-best-movie": {
+    rule: "Superlatives & indefinites · that",
+    hint: "Choose from that / which / who / whose. Notice the superlative (the best/only/first) or indefinite word (everything/something).",
+    explanation: "After superlatives (“the best / the first / the only”) or indefinite pronouns like “everything / something”, use “that” (not “which”).",
+  },
+  "rel-that-only-everything": {
+    rule: "Superlatives & indefinites · that",
+    hint: "Choose from that / which / who / whose. Notice the superlative (the best/only/first) or indefinite word (everything/something).",
+    explanation: "After superlatives (“the best / the first / the only”) or indefinite pronouns like “everything / something”, use “that” (not “which”).",
+  },
+  "rel-that-only-first-book": {
+    rule: "Superlatives & indefinites · that",
+    hint: "Choose from that / which / who / whose. Notice the superlative (the best/only/first) or indefinite word (everything/something).",
+    explanation: "After superlatives (“the best / the first / the only”) or indefinite pronouns like “everything / something”, use “that” (not “which”).",
+  },
+  "rel-that-only-only-key": {
+    rule: "Superlatives & indefinites · that",
+    hint: "Choose from that / which / who / whose. Notice the superlative (the best/only/first) or indefinite word (everything/something).",
+    explanation: "After superlatives (“the best / the first / the only”) or indefinite pronouns like “everything / something”, use “that” (not “which”).",
+  },
+  "rel-that-only-something": {
+    rule: "Superlatives & indefinites · that",
+    hint: "Choose from that / which / who / whose. Notice the superlative (the best/only/first) or indefinite word (everything/something).",
+    explanation: "After superlatives (“the best / the first / the only”) or indefinite pronouns like “everything / something”, use “that” (not “which”).",
+  },
+  "rel-where-cafe": {
+    rule: "Places · where",
+    hint: "The noun before the blank is a place, and the following clause tells what happened at that place.",
+    explanation: "Use “where” to describe the place where an action happens (equivalent to “in/at which”).",
+  },
+  "rel-where-hotel": {
+    rule: "Places · where",
+    hint: "The noun before the blank is a place, and the following clause tells what happened at that place.",
+    explanation: "Use “where” to describe the place where an action happens (equivalent to “in/at which”).",
+  },
+  "rel-where-office": {
+    rule: "Places · where",
+    hint: "The noun before the blank is a place, and the following clause tells what happened at that place.",
+    explanation: "Use “where” to describe the place where an action happens (equivalent to “in/at which”).",
+  },
+  "rel-where-town": {
+    rule: "Places · where",
+    hint: "The noun before the blank is a place, and the following clause tells what happened at that place.",
+    explanation: "Use “where” to describe the place where an action happens (equivalent to “in/at which”).",
+  },
+  "rel-who-doctor": {
+    rule: "People · who",
+    hint: "Use a relative pronoun for a person acting as the subject of the next verb.",
+    explanation: "To refer to a person as the subject of a relative clause, use “who” (in defining clauses without commas, “that” is also accepted).",
+  },
+  "rel-who-engineer": {
+    rule: "People · who",
+    hint: "Use a relative pronoun for a person acting as the subject of the next verb.",
+    explanation: "To refer to a person as the subject of a relative clause, use “who” (in defining clauses without commas, “that” is also accepted).",
+  },
+  "rel-who-teacher": {
+    rule: "People · who",
+    hint: "Use a relative pronoun for a person acting as the subject of the next verb.",
+    explanation: "For a person in a non-defining clause with commas (extra information), you must use “who” (not “that”).",
+  },
+  "rel-who-woman": {
+    rule: "People · who",
+    hint: "Use a relative pronoun for a person acting as the subject of the next verb.",
+    explanation: "To refer to a person as the subject of a relative clause, use “who” (in defining clauses without commas, “that” is also accepted).",
+  },
+  "rel-whose-man": {
+    rule: "Possession · whose",
+    hint: "Notice the noun directly after the blank. Use the possessive relative pronoun showing ownership.",
+    explanation: "Use “whose” before a noun to show possession or belonging.",
+  },
+  "rel-whose-neighbor": {
+    rule: "Possession · whose",
+    hint: "Notice the noun directly after the blank. Use the possessive relative pronoun showing ownership.",
+    explanation: "Use “whose” before a noun to show possession or belonging.",
+  },
+  "rel-whose-student": {
+    rule: "Possession · whose",
+    hint: "Notice the noun directly after the blank. Use the possessive relative pronoun showing ownership.",
+    explanation: "Use “whose” before a noun to show possession or belonging.",
+  },
+  "rel-whose-writer": {
+    rule: "Possession · whose",
+    hint: "Notice the noun directly after the blank. Use the possessive relative pronoun showing ownership.",
+    explanation: "Use “whose” before a noun to show possession or belonging.",
+  },
+  "relative-required-nondefining": {
+    rule: "Non-defining clause requires pronoun",
+    hint: "There are commas: this clause gives extra information about the laptop.",
+    explanation: "In a non-defining clause set off by commas, the relative pronoun cannot be omitted even when it is an object. For a thing, use “which”, not “that”.",
+  },
+  "relative-required-subject": {
+    rule: "Subject relative pronoun required",
+    hint: "What is the subject of “called”? A subject relative pronoun cannot be omitted.",
+    explanation: "“Who/that” is the subject of “called” and must be written. This defining clause (without commas) identifies which woman is meant.",
+  },
+  "relative-zero-object": {
+    rule: "Zero relative pronoun",
+    cue: "Omit the pronoun if optional: type -; if required, write the correct pronoun.",
+    hint: "“I” is the subject of “bought”. What role does the pronoun referring to “the book” play?",
+    explanation: "The relative pronoun is the object of “bought” in a defining clause (no commas), so it can be omitted. “The book I bought is expensive” is natural and correct (“that/which” are also possible in general usage).",
+  },
+  "write-relatives-that": {
+    rule: "Relative Clauses",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“That” connects “the book” to “I bought yesterday”. “Yesterday” takes the past form “bought”.",
+  },
+  "write-relatives-where": {
+    rule: "Relative Clauses",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Where” connects a place (“the cafe”) to an event that happened there.",
+  },
+  "write-relatives-which": {
+    rule: "Relative Clauses",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Which” refers to things such as “the bus”. Singular “the bus” takes “stops” and “goes”.",
+  },
+  "write-relatives-who": {
+    rule: "Relative Clauses",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Who” refers to people. Singular “the woman” takes “lives” and “is”.",
+  },
+  "write-relatives-whose": {
+    rule: "Relative Clauses",
+    hint: "Look at the words around the blank and the meaning of the sentence. Open the topic guide if needed.",
+    explanation: "“Whose” shows possession and is followed by a noun (“bike”). “Who” replaces a person as subject or object.",
+  },
+  "ext-report-asked": {
+    rule: "Reported questions",
+    hint: "Indirect questions use statement word order: subject followed by verb.",
+    explanation: "After “where”, use statement word order (“I lived”), without auxiliary “did”.",
+  },
+  "ext-report-backshift-could": {
+    rule: "Modal backshift · can → could",
+    hint: "Change “can” to its past form to match “Maya said” and “was ill”.",
+    explanation: "In reported speech with a past reporting verb, “can” shifts back to “could”.",
+  },
+  "ext-report-backshift-perfect": {
+    rule: "Tense backshift · Past Simple → Past Perfect",
+    hint: "The reporting verb “said” is past; losing the key happened before Budi spoke.",
+    explanation: "In reported speech with a past reporting verb, Past Simple (“lost”) or Present Perfect backshifts to Past Perfect (“had lost”).",
+  },
+  "ext-report-backshift-would": {
+    rule: "Modal backshift · will → would",
+    hint: "The reporting verb “promised” is past; shift “will” to its past form.",
+    explanation: "After a past reporting verb (“promised”), the modal “will” shifts back to “would”.",
+  },
+  "ext-report-neg-command": {
+    rule: "Reported negative command · not to + V1",
+    hint: "Reporting a prohibition ('Don't smoke!') uses the pattern: tell + person + not to + V1.",
+    explanation: "To report a negative command or prohibition, place “not” before “to + V1”: “told him not to smoke”.",
+  },
+  "ext-report-request": {
+    rule: "Reported requests",
+    hint: "The pattern for reported requests is: ask + person + to-infinitive.",
+    explanation: "Use “asked us to be” to report a polite request.",
+  },
+  "ext-report-said": {
+    rule: "Reported statement",
+    hint: "Use the past form to report Maya's state at the time she spoke.",
+    explanation: "In this reported statement, “am” shifts back to “was” to reflect the past time frame.",
+  },
+  "ext-report-said-to": {
+    rule: "Say to + person",
+    hint: "Notice the preposition “to” before the recipient “us”.",
+    explanation: "When followed by “to + person” (“to us”), use “said” (“said to us”), not “told to us”.",
+  },
+  "ext-report-time-tomorrow": {
+    rule: "Time expression shift · tomorrow",
+    hint: "He said this two weeks ago, so that “tomorrow” has already passed.",
+    explanation: "When reporting past speech on a later day, “tomorrow” shifts to “the next day” or “the following day”.",
+  },
+  "ext-report-time-yesterday": {
+    rule: "Time expression shift · yesterday",
+    hint: "In indirect speech reported from last month, “yesterday” shifts back.",
+    explanation: "“Yesterday” in direct speech shifts to “the day before” (or “the previous day”) in reported speech.",
+  },
+  "ext-report-told": {
+    rule: "Tell + person",
+    hint: "This reporting verb is followed directly by the person being informed.",
+    explanation: "Use “told” directly before the listener (“told me”). “Say” requires “to” before the listener.",
+  },
+  "ext-report-verb-advise": {
+    rule: "Reporting verb · advise + person + to V1",
+    hint: "There is a person object (“her client”) after the verb “advised”.",
+    explanation: "“Advise + person” is followed by a to-infinitive: “advised her client to read”.",
+  },
+  "ext-report-verb-apologize": {
+    rule: "Reporting verb · apologize for + V-ing",
+    hint: "After the preposition “for” in “apologized for”, use the verb form that names an activity.",
+    explanation: "To report an apology, use “apologize (to someone) for + V-ing”: “apologized for arriving”.",
+  },
+  "ext-report-verb-deny": {
+    rule: "Reporting verb · deny + V-ing",
+    hint: "“Deny” belongs to the same reporting-verb group as “admit” and “suggest”.",
+    explanation: "The verb “deny” is followed by a gerund (V-ing): “denied stealing” (or “having stolen”).",
+  },
+  "ext-report-verb-remind": {
+    rule: "Reporting verb · remind + person + to V1",
+    hint: "Reminding someone to do a task follows: remind + person + to V1.",
+    explanation: "Use “remind + person + to V1” (“remind me to pack”) to remind someone to do a task.",
+  },
+  "ext-report-verb-suggest": {
+    rule: "Reporting verb · suggest + V-ing",
+    hint: "Think about the verb pattern after “suggest” when no “that”-clause is used.",
+    explanation: "“Suggest” is followed directly by a gerund V-ing (“suggested taking”), never a to-infinitive (“suggested to take” is incorrect).",
+  },
+  "ext-report-yesno": {
+    rule: "Reported Yes/No question · if / whether",
+    hint: "Reporting a Yes/No question ('Do you have a reservation?') requires a conjunction that introduces an indirect Yes/No question.",
+    explanation: "To report a Yes/No question, use “whether” or “if” followed by statement word order (subject + past verb).",
+  },
+  "structure-adverbs": {
+    rule: "Manner, place, time",
+    prompt: "Maya works ___ every morning. Use the usual order: manner → place → time.",
+    hint: "“Quietly” expresses manner, “at home” expresses place, and “every morning” expresses time. That is the usual end-position adverbial order.",
+    explanation: "“Quietly” expresses manner, “at home” expresses place, and “every morning” expresses time. That is the usual end-position adverbial order.",
+  },
+  "structure-subject-complement": {
+    rule: "Complement function",
+    prompt: "In 'Maya is happy', happy is a ___.",
+    cue: "subject complement / object",
+    answer: "subject complement",
+    acceptedAnswers: ["subject complement"],
+    hint: "“Happy” describes Maya's state through the linking verb “be”; it does not receive an action.",
+    explanation: "“Happy” describes Maya's state through the linking verb “be”; it is a subject complement, not an object receiving an action.",
+  },
+  "structure-sv": {
+    rule: "Subject + verb",
+    hint: "“Sleep” can stand without an object. “The baby” is the subject and “sleeps” is the verb.",
+    explanation: "“Sleep” is an intransitive verb that needs no object. “The baby” is the subject and “sleeps” is the verb.",
+  },
+  "structure-svc": {
+    rule: "Subject complement",
+    hint: "“A teacher” identifies Maya. Use the linking verb “be” (“is”), not an action verb like “reads”.",
+    explanation: "“A teacher” identifies Maya. Use the linking verb “is” (S–V–C), not an action verb like “reads”.",
+  },
+  "structure-svo": {
+    rule: "Object after verb",
+    hint: "“Some books” is a noun phrase acting as the object of “reads”.",
+    explanation: "“Some books” is a noun phrase acting as the direct object of “reads”.",
+  },
+  "structure-svoc": {
+    rule: "Object complement",
+    hint: "“Blue” describes the resulting state of the object “the door”, acting as an object complement.",
+    explanation: "“Blue” describes the resulting state of the object “the door”, so it functions as an object complement.",
+  },
+  "structure-svoo": {
+    rule: "Recipient then thing",
+    hint: "“Her brother” is the recipient; “some books” is the thing given.",
+    explanation: "In the S–V–O–O pattern, “her brother” is the recipient and “some books” is the thing given.",
+  },
+  "structure-time": {
+    rule: "Fronted time adverbial",
+    hint: "Putting a time expression at the start does not change normal subject–verb order in this statement. Affirmative Past Simple uses “visited”.",
+    explanation: "A fronted time adverbial does not invert the subject and verb in a normal statement. Affirmative Past Simple uses “visited”.",
+  },
+  "structure-time-clause": {
+    rule: "Time clause",
+    hint: "The “when”-clause comes first and is separated by a comma. “We stopped talking” is the main clause in Past Simple.",
+    explanation: "The fronted “when”-clause is separated by a comma, and “we stopped talking” is the Past Simple main clause.",
+  },
+  "structure-to-recipient": {
+    rule: "Thing + to + recipient",
+    hint: "“Give” can take the pattern thing + to + recipient: “gives some books to her brother”.",
+    explanation: "“Give” can follow the pattern thing + to + recipient: “gives some books to her brother”.",
+  },
+  "there-it-clock": {
+    rule: "It for clock time",
+    hint: "Use “it” as a dummy subject to state clock time.",
+    explanation: "Use dummy subject “it” to tell the time on a clock: “It is five o'clock.”",
+  },
+  "there-it-evaluation": {
+    rule: "Evaluating an activity",
+    hint: "The pattern “it + be + adjective + to V1” evaluates an activity: “important to practise”.",
+    explanation: "Use “it + be + adjective + to V1” to evaluate an activity: “It is important to practise every day.”",
+  },
+  "there-it-negative": {
+    rule: "Negative existence",
+    hint: "Use “are not any books”. With “no”, the pattern is “there are no books” without “any”.",
+    explanation: "Use “are not any books” when “any” is present. The alternative “no” pattern omits “any”: “There are no books.”",
+  },
+  "there-it-past-plural": {
+    rule: "Past plural existence",
+    hint: "“Some books” is plural and “yesterday” is past, so use “were”.",
+    explanation: "“Some books” is plural and “yesterday” refers to the past, so use “There were”.",
+  },
+  "there-it-past-singular": {
+    rule: "Past singular existence",
+    hint: "“A book” is singular and “yesterday” is past, so use “was”.",
+    explanation: "“A book” is singular and “yesterday” refers to the past, so use “There was”.",
+  },
+  "there-it-place": {
+    rule: "There as a place adverbial",
+    prompt: "In 'The book is there', there is a ___.",
+    cue: "place adverbial / dummy subject",
+    answer: "place adverbial",
+    acceptedAnswers: ["place adverbial"],
+    hint: "Here, “there” refers to a location (in that place). The subject of the sentence is “the book”; compare with “There is a book.”",
+    explanation: "In “The book is there”, “there” is a place adverbial referring to a location, while “the book” is the subject. Compare with dummy subject “there” in “There is a book.”",
+  },
+  "there-it-plural": {
+    rule: "There + plural noun",
+    hint: "Plural “some books” takes “there are” in Present Simple.",
+    explanation: "Plural “some books” takes “there are” in Present Simple.",
+  },
+  "there-it-question": {
+    rule: "Question about existence",
+    hint: "Questions put “be” before “there”. Plural “books” takes “are”.",
+    explanation: "In questions with “there”, invert “be” before “there”. Plural “books” takes “Are”.",
+  },
+  "there-it-rain": {
+    rule: "Weather with continuous aspect",
+    hint: "“It is raining” uses Present Continuous (“is + V-ing”) for rain happening right now.",
+    explanation: "“It is raining” uses Present Continuous (“is + V-ing”) to describe rain in progress now.",
+  },
+  "there-it-reference": {
+    rule: "It referring to a noun",
+    prompt: "In 'I bought a book. It is interesting', it refers to ___.",
+    cue: "a book / the weather",
+    hint: "“It” refers back to the book already mentioned; here “it” is not a dummy subject.",
+    explanation: "“It” is a personal pronoun referring back to “a book”, not a dummy subject.",
+  },
+  "there-it-singular": {
+    rule: "There + singular noun",
+    hint: "Singular “a book” takes “there is” in Present Simple.",
+    explanation: "Singular “a book” takes “there is” in Present Simple.",
+  },
+  "there-it-weather": {
+    rule: "It for weather",
+    prompt: "___ is cold today. This sentence describes the weather.",
+    hint: "Weather statements use “it” as a dummy subject: “It is cold.”",
+    explanation: "Weather statements use dummy subject “it”: “It is cold today.”",
+  },
+  "topic-wishes-ability": {
+    rule: "Basic · desired ability",
+    hint: "The desired ability is something the speaker does not have right now.",
+    explanation: "“If only I could swim” expresses a wish to have the ability to swim now, not a past event.",
+  },
+  "topic-wishes-as-if-real": {
+    rule: "Advanced · as if: real possibility",
+    context: "You see wet streets and people carrying umbrellas; it seems genuinely likely to be raining right now.",
+    hint: "“As if” can also describe an appearance that seems likely to be true.",
+    explanation: "Use “is” when rain seems genuinely likely to be happening. “As if” does not always require an unreal past form.",
+  },
+  "topic-wishes-as-if-unreal": {
+    rule: "Advanced · as if: unreal comparison",
+    context: "He is not the owner of the place, yet he behaves like the owner.",
+    hint: "The speaker does not believe he is really the owner.",
+    explanation: "“As if + were” signals an unreal situation. “Was” is also common in less formal usage.",
+  },
+  "topic-wishes-be": {
+    rule: "Basic · wish + were / was",
+    context: "I want to be taller than I actually am right now.",
+    hint: "“Wish” here describes a present state you want to be different. Two forms of “be” are commonly used.",
+    explanation: "“Were” is the standard formal unreal form. “Was” is also used with “I” in everyday speech; both are accepted.",
+  },
+  "topic-wishes-high-time": {
+    rule: "Intermediate · it's high time",
+    hint: "The action needs to happen now and feels overdue.",
+    explanation: "“It's high time + subject + Past Simple” expresses that it is overdue to act now: “went home”.",
+  },
+  "topic-wishes-hope": {
+    rule: "Basic · hope for a possible future outcome",
+    hint: "Passing tomorrow's exam is still possible; this is a wish for a future outcome.",
+    explanation: "Use “hope” for a future outcome that is still possible: “I hope you pass.” “Wish you pass” does not work in this pattern.",
+  },
+  "topic-wishes-past": {
+    rule: "Intermediate · past regret",
+    context: "I did not study enough yesterday and regret it now.",
+    hint: "The test is already over. Use the form that expresses regret about the past.",
+    explanation: "“Wish + Past Perfect” expresses regret about a past event you cannot change: “had studied”.",
+  },
+  "topic-wishes-past-negative": {
+    rule: "Intermediate · wish + negative Past Perfect",
+    context: "We left too late last night and regret it now.",
+    cue: "leave · negative",
+    hint: "The regret is about an action that already happened last night.",
+    explanation: "“Had not left” or “hadn't left” expresses regret that leaving late actually happened.",
+  },
+  "topic-wishes-present": {
+    rule: "Basic · wish for a present state",
+    context: "I do not know the answer right now, but I want to know it.",
+    hint: "The desired state is different from present reality.",
+    explanation: "“Wish + Past Simple” talks about an unreal present state: “knew” shows I do not know now.",
+  },
+  "topic-wishes-rather-different": {
+    rule: "Advanced · would rather: different subject",
+    context: "I prefer you to wait outside right now instead of staying in this room.",
+    hint: "The speaker is stating a present preference about someone else's (“you”) action.",
+    explanation: "“Would rather + different subject + Past Simple” expresses a present preference: “you waited”.",
+  },
+  "topic-wishes-rather-past": {
+    rule: "Advanced · would rather for the past",
+    context: "You did not tell me yesterday. I would have preferred you to tell me.",
+    hint: "The preferred action should have happened yesterday.",
+    explanation: "“Would rather + different subject + Past Perfect” expresses a preference contrary to what happened in the past: “had told”.",
+  },
+  "topic-wishes-rather-same": {
+    rule: "Intermediate · would rather: same subject",
+    hint: "The speaker and the person doing the action are both “I”; there is no second subject.",
+    explanation: "With the same subject, “would rather” is followed by the base verb (V1) without “to”: “would rather stay”.",
+  },
+  "topic-wishes-time": {
+    rule: "Intermediate · it's time",
+    hint: "In “it's time + subject”, the past verb form refers to an action that should happen now.",
+    explanation: "Use “took” after “It is time you”. The past form here shows distance from what should already be happening, not past time.",
+  },
+  "topic-wishes-wish-to": {
+    rule: "Advanced · wish to: formal desire",
+    hint: "In this pattern, “wish” expresses a formal desire to do something.",
+    explanation: "“Wish to speak” is a formal way to say “want to speak”. This differs from “wish + clause” for unreal situations.",
+  },
+  "topic-wishes-would": {
+    rule: "Intermediate · desired change",
+    hint: "The speaker wants someone else to change their behavior and feels annoyed.",
+    explanation: "“Wish + would” expresses a wish for someone else to change, often with annoyance: “would stop making noise”.",
+  },
+  "topic-wishes-would-negative": {
+    rule: "Intermediate · desired negative change",
+    context: "He often blocks the gate with his car, and the speaker feels annoyed.",
+    cue: "would park · negative",
+    hint: "The speaker wants someone else to stop a repeated habit.",
+    explanation: "“Would not park” or “wouldn't park” expresses a wish that he stop parking his car there.",
+  },
+};

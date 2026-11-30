@@ -5,6 +5,7 @@ import { conjugateNominal, conjugatePassive, conjugateVerbal } from "./engine";
 import { effectiveTense } from "./explanations";
 import { isContinuous, isPerfectContinuous, isRarePassive } from "./labels";
 import type { Complement, Question, Tense, Verb, WhWord } from "./types";
+import type { Locale } from "../i18n";
 
 export const EXPLORER_VERBS: Verb[] = [
   ...["write", "eat", "take"].map(base => VERBS.find(verb => verb.base === base)!),
@@ -53,14 +54,28 @@ export function explorerTimeOptions(q: Question): string[] {
   return result;
 }
 
-export function explorerRestriction(q: Question, tense: Tense): string | undefined {
+export function explorerRestriction(q: Question, tense: Tense, locale: Locale = "id"): string | undefined {
   if (q.mode === "nominal") {
-    if (isPerfectContinuous(tense)) return "Perfect Continuous dengan be + pelengkap sangat jarang dipakai. Pelajari pola Perfect untuk keadaan di halaman ini.";
-    if (tense === "futureContinuous") return "Future Continuous dengan be + pelengkap memerlukan konteks khusus. Gunakan Future Simple untuk keadaan masa depan di latihan ini.";
-    if (isContinuous(tense) && !q.complement?.behavioral) return "Pilih pelengkap perilaku seperti careful untuk mempelajari be + being dalam konteks sementara.";
+    if (isPerfectContinuous(tense)) {
+      return locale === "en"
+        ? "Perfect Continuous with be + complement is rarely used. Explore the Perfect form for states on this page."
+        : "Perfect Continuous dengan be + pelengkap sangat jarang dipakai. Pelajari pola Perfect untuk keadaan di halaman ini.";
+    }
+    if (tense === "futureContinuous") {
+      return locale === "en"
+        ? "Future Continuous with be + complement requires special context. Use Future Simple for future states here."
+        : "Future Continuous dengan be + pelengkap memerlukan konteks khusus. Gunakan Future Simple untuk keadaan masa depan di latihan ini.";
+    }
+    if (isContinuous(tense) && !q.complement?.behavioral) {
+      return locale === "en"
+        ? "Pick a behavioral adjective like careful to explore be + being for temporary behavior."
+        : "Pilih pelengkap perilaku seperti careful untuk mempelajari be + being dalam konteks sementara.";
+    }
   }
   if (q.mode === "verbal" && q.verb?.stative && isContinuous(tense)) {
-    return "Kata kerja keadaan ini dipelajari dengan pola Simple atau Perfect.";
+    return locale === "en"
+      ? "This stative verb is practiced with Simple or Perfect forms."
+      : "Kata kerja keadaan ini dipelajari dengan pola Simple atau Perfect.";
   }
 }
 

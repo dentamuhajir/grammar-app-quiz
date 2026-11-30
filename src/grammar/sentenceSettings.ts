@@ -6,6 +6,7 @@ import { gerundCombinations, type GerundSelection } from "./gerundSentences";
 import { COMPARISON_TENSES } from "./comparisonSentences";
 import { TIME_PREPOSITION_TENSES } from "./timePrepositionSentences";
 import type { Mode, SentenceForm, Tense } from "./types";
+import type { Locale } from "../i18n";
 
 export const SENTENCE_PRESETS: { id: string; label: string; description: string; filter: MultiQuizFilter }[] = [
   { id: "basic", label: "Dasar", description: "Present Simple · verbal dan nominal · positif",
@@ -23,9 +24,25 @@ export const STARTER_SENTENCE_FILTER = SENTENCE_PRESETS[0].filter;
 export function copySentenceFilter(filter: MultiQuizFilter): MultiQuizFilter {
   return { ...filter, tenses: [...filter.tenses], modes: [...filter.modes], forms: [...filter.forms] };
 }
-export function matchingSentencePreset(filter: MultiQuizFilter) {
+export const SENTENCE_PRESETS_EN: { id: string; label: string; description: string; filter: MultiQuizFilter }[] = [
+  { id: "basic", label: "Starter", description: "Present Simple · verbal and nominal · positive",
+    filter: SENTENCE_PRESETS[0].filter },
+  { id: "everyday", label: "Everyday", description: "Four core tenses: habits, past events, ongoing actions, and future.",
+    filter: SENTENCE_PRESETS[1].filter },
+  { id: "extended", label: "Extended", description: "Everyday pack plus Present Perfect and Past Continuous.",
+    filter: SENTENCE_PRESETS[2].filter },
+  { id: "all", label: "All tenses", description: "All supported General Practice combinations, including passive and WH.",
+    filter: SENTENCE_PRESETS[3].filter },
+];
+
+export function getSentencePresets(locale: Locale = "id") {
+  return locale === "en" ? SENTENCE_PRESETS_EN : SENTENCE_PRESETS;
+}
+
+export function matchingSentencePreset(filter: MultiQuizFilter, locale: Locale = "id") {
   const same = <T,>(a: T[], b: T[]) => a.length === b.length && a.every(item => b.includes(item));
-  return !filter.focus ? SENTENCE_PRESETS.find(p => same(p.filter.tenses, filter.tenses)
+  const list = getSentencePresets(locale);
+  return !filter.focus ? list.find(p => same(p.filter.tenses, filter.tenses)
     && same(p.filter.modes, filter.modes) && same(p.filter.forms, filter.forms) && p.filter.includeRare === filter.includeRare) : undefined;
 }
 type Focus = MultiQuizFilter["focus"];
@@ -53,6 +70,35 @@ export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; labe
     { value: "wishes", label: "Wishes & Unreal Past", sublabel: "Harapan & pengandaian (wish, would rather)" },
   ] },
 ];
+
+export const SENTENCE_FOCUS_GROUPS_EN: { label: string; items: { value: Focus; label: string; sublabel: string }[] }[] = [
+  { label: "Core sentences", items: [
+    { value: undefined, label: "General practice", sublabel: "All tenses · verbal, nominal & passive" },
+    { value: "sentenceStructure", label: "Sentence Structure & Word Order", sublabel: "S–V–O order & adverb placement" },
+    { value: "thereIt", label: "There & It", sublabel: "Existence, weather, time & evaluation" },
+  ] },
+  { label: "Word patterns", items: [
+    { value: "frequencyAdverbs", label: "Adverbs of Frequency", sublabel: "Placing usually, often, always" },
+    { value: "modals", label: "Modals", sublabel: "Can, must, should, have to & able to" },
+    { value: "timePrepositions", label: "Time Prepositions", sublabel: "When to use at, on, in, or no preposition" },
+    { value: "comparisons", label: "Comparatives & Superlatives", sublabel: "Comparing two things & groups" },
+    { value: "gerundInfinitive", label: "Gerund & To-infinitive", sublabel: "32 V-ing vs to + V1 patterns" },
+    { value: "quantifiers", label: "Quantifiers", sublabel: "Much, many, some/any, a few/a little" },
+    { value: "habits", label: "Used to & Be Used to", sublabel: "Past habits vs being accustomed now" },
+    { value: "causatives", label: "Causative Verbs", sublabel: "Have, get, and make patterns" },
+  ] },
+  { label: "Clause connections", items: [
+    { value: "relativeClause", label: "Relative Clauses", sublabel: "Who, which & that clauses" },
+    { value: "reasonClause", label: "Clause Connectors", sublabel: "Because, although, when, before, after" },
+    { value: "conditionals", label: "If / Conditionals", sublabel: "Type 0–3 conditional sentences" },
+    { value: "reportedSpeech", label: "Reported & Indirect Speech", sublabel: "Indirect statements & questions (said / asked)" },
+    { value: "wishes", label: "Wishes & Unreal Past", sublabel: "Wish & would rather patterns" },
+  ] },
+];
+
+export function getSentenceFocusGroups(locale: Locale = "id") {
+  return locale === "en" ? SENTENCE_FOCUS_GROUPS_EN : SENTENCE_FOCUS_GROUPS;
+}
 
 export function selectSentenceFocus(current: MultiQuizFilter, general: MultiQuizFilter, focus: Focus): MultiQuizFilter {
   if (!focus || focus === "relativeClause") return { ...copySentenceFilter(general), focus, focusPattern: undefined };

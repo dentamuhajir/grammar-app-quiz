@@ -179,8 +179,10 @@ export function buildConditionalQuestion(pattern: FocusPattern | undefined, form
   const chosen = pool[Math.floor(Math.random() * pool.length)];
   const subject: Subject = { text: chosen.situation.result.subject, number: chosen.situation.result.number, person: chosen.situation.result.person, entity: "person" };
   const resultDetail = form === "yesNoQuestion" ? "Yes/No Question" : form === "negative" ? "Negatif" : "Positif";
+  const resultDetailEn = form === "yesNoQuestion" ? "Yes/No Question" : form === "negative" ? "Negative" : "Positive";
   const conditionText = conditionClause(chosen.situation.condition, type);
   const resultText = resultClause(chosen.situation.result, type, form);
+  const resultPattern = type === "zero" ? "Present Simple" : type === "first" ? "will + V1" : type === "second" ? "would + V1" : "would have + V3";
   return {
     ...questionBase("presentSimple", "verbal", form, subject, chosen.answer),
     focused: {
@@ -188,7 +190,7 @@ export function buildConditionalQuestion(pattern: FocusPattern | undefined, form
       instruction: `${COND_LABELS[type]} conditional. Susun syarat positif dan hasil ${FORM_LABELS[form]}. Bentuk negatif atau pertanyaan hanya diterapkan pada Hasil.`,
       rows: [
         { label: "Syarat", detail: `${type} · ${TENSE_LABELS[CONDITIONAL_TENSES[type]]} · Positif`, cues: cuesFromClause(chosen.situation.condition, "if") },
-        { label: "Hasil", detail: `${type === "zero" ? "Present Simple" : type === "first" ? "will + V1" : type === "second" ? "would + V1" : "would have + V3"} · ${resultDetail}`, cues: cuesFromClause(chosen.situation.result) },
+        { label: "Hasil", detail: `${resultPattern} · ${resultDetail}`, cues: cuesFromClause(chosen.situation.result) },
       ],
       explanation: conditionalExplanation(type),
       alternatives: [chosen.alternative],
@@ -197,6 +199,14 @@ export function buildConditionalQuestion(pattern: FocusPattern | undefined, form
           { text: `If ${conditionText}`, role: "Klausa syarat (If)" },
           { text: resultText, role: "Klausa hasil", alternatives: [cap(resultText)] },
         ],
+      },
+      en: {
+        instruction: `${COND_LABELS[type]} conditional. Build a positive condition and a ${FORM_LABELS[form]} result. Negatives and questions apply only to the Result clause.`,
+        rows: [
+          { label: "Condition", detail: `${type} · ${TENSE_LABELS[CONDITIONAL_TENSES[type]]} · Positive` },
+          { label: "Result", detail: `${resultPattern} · ${resultDetailEn}` },
+        ],
+        explanation: conditionalExplanationEn(type),
       },
     },
   };
@@ -212,6 +222,15 @@ function conditionalExplanation(type: CondType): string {
     case "first": return "First conditional: syarat Present Simple, hasil will + V1 (kemungkinan nyata di masa depan).";
     case "second": return "Second conditional: syarat Past Simple (were untuk be), hasil would + V1 (pengandaian masa kini).";
     case "third": return "Third conditional: syarat had + V3, hasil would have + V3 (pengandaian masa lalu).";
+  }
+}
+
+function conditionalExplanationEn(type: CondType): string {
+  switch (type) {
+    case "zero": return "Zero conditional: both condition and result use Present Simple (general truths and facts).";
+    case "first": return "First conditional: Present Simple in the if-clause, will + V1 in the result (real future possibility).";
+    case "second": return "Second conditional: Past Simple in the if-clause (were for be), would + V1 in the result (unreal present/future).";
+    case "third": return "Third conditional: had + V3 in the if-clause, would have + V3 in the result (unreal past).";
   }
 }
 
@@ -250,28 +269,37 @@ interface QuantSpec {
   interrogativeWord?: string;
   countable: boolean;
   explain: (word: string) => string;
+  explainEn: (word: string) => string;
 }
 
 const QUANT_SPECS: Record<"much" | "many" | "some" | "few", QuantSpec> = {
   much: {
     positiveWord: "much", countable: false,
     explain: () => "much digunakan dengan kata benda yang tidak dapat dihitung.",
+    explainEn: () => "“much” is used with uncountable nouns.",
   },
   many: {
     positiveWord: "many", countable: true,
     explain: () => "many digunakan dengan kata benda jamak yang dapat dihitung.",
+    explainEn: () => "“many” is used with plural countable nouns.",
   },
   some: {
     positiveWord: "some", interrogativeWord: "any", countable: true,
     explain: (word) => word === "some"
       ? "some digunakan pada kalimat positif atau tawaran."
       : "any digunakan pada kalimat negatif atau pertanyaan.",
+    explainEn: (word) => word === "some"
+      ? "“some” is used in positive statements or offers."
+      : "“any” is used in negatives and questions.",
   },
   few: {
     positiveWord: "a few", countable: true,
     explain: (word) => word.includes("few")
       ? "a few digunakan dengan kata benda jamak yang dapat dihitung."
       : "a little digunakan dengan kata benda yang tidak dapat dihitung.",
+    explainEn: (word) => word.includes("few")
+      ? "“a few” is used with plural countable nouns."
+      : "“a little” is used with uncountable nouns.",
   },
 };
 
@@ -359,6 +387,11 @@ function buildQuantifierQuestion(pattern: FocusPattern | undefined, tense: Tense
       explanation: spec.explain(quantWord),
       alternatives: [],
       analysis: { parts },
+      en: {
+        instruction: "Build a sentence using the given quantifier.",
+        rows: [{ label: "Sentence cues" }],
+        explanation: spec.explainEn(quantWord),
+      },
     },
   };
 }

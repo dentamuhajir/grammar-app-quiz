@@ -3,12 +3,13 @@ import type { MultiQuizFilter } from "../grammar/generator";
 import type { SentencePracticeMode } from "../grammar/practiceMode";
 import {
   copySentenceFilter,
+  getSentenceFocusGroups,
+  getSentencePresets,
   matchingSentencePreset,
   selectSentenceFocus,
-  SENTENCE_FOCUS_GROUPS,
-  SENTENCE_PRESETS,
   STARTER_SENTENCE_FILTER,
 } from "../grammar/sentenceSettings";
+import { useLocale } from "../i18n/LocaleContext";
 
 export function SentenceSidebar({
   filter,
@@ -25,14 +26,17 @@ export function SentenceSidebar({
   onSelect: (filter: MultiQuizFilter, mode: SentencePracticeMode, general: MultiQuizFilter) => void;
   onOpenSettings: () => void;
 }) {
+  const { locale, t } = useLocale();
   const [search, setSearch] = useState("");
   const focusGroupName = useId();
   const presetGroupName = useId();
-  const activePreset = matchingSentencePreset(filter);
+  const presets = getSentencePresets(locale);
+  const focusGroups = getSentenceFocusGroups(locale);
+  const activePreset = matchingSentencePreset(filter, locale);
   const isDefault = activePreset?.id === "basic" && practiceMode === "arrange";
   const normalizedQuery = search.trim().toLowerCase();
 
-  const visibleGroups = SENTENCE_FOCUS_GROUPS.map(group => ({
+  const visibleGroups = focusGroups.map(group => ({
     ...group,
     items: group.items.filter(item =>
       !normalizedQuery ||
@@ -62,33 +66,33 @@ export function SentenceSidebar({
     <aside className="sentence-settings-sidebar sentence-nav-sidebar" aria-labelledby="sentence-nav-title">
       <div className="sentence-settings-header">
         <div className="sentence-settings-title-row">
-          <h2 id="sentence-nav-title">Fokus latihan</h2>
+          <h2 id="sentence-nav-title">{t({ en: "Practice focus", id: "Fokus latihan" })}</h2>
           {!isDefault && (
             <button
               type="button"
               className="sentence-settings-reset"
-              title="Reset ke paket Dasar"
+              title={t({ en: "Reset to Starter pack", id: "Reset ke paket Dasar" })}
               onClick={resetAll}
             >
               Reset
             </button>
           )}
         </div>
-        <p>Pilih paket umum atau topik kalimat khusus.</p>
+        <p>{t({ en: "Pick a general pack or a focused grammar topic.", id: "Pilih paket umum atau topik kalimat khusus." })}</p>
         <div className="topics-search-box">
           <input
             type="search"
             value={search}
             onChange={event => setSearch(event.target.value)}
-            placeholder="Cari fokus (mis. modal, gerund, if)…"
-            aria-label="Cari fokus kalimat"
+            placeholder={t({ en: "Search focus (e.g. modal, gerund, if)…", id: "Cari fokus (mis. modal, gerund, if)…" })}
+            aria-label={t({ en: "Search sentence focus", id: "Cari fokus kalimat" })}
           />
           {search && (
             <button
               type="button"
               className="topics-search-clear"
               onClick={() => setSearch("")}
-              aria-label="Bersihkan pencarian"
+              aria-label={t({ en: "Clear search", id: "Bersihkan pencarian" })}
             >
               ×
             </button>
@@ -100,9 +104,9 @@ export function SentenceSidebar({
         <div className="sheet-form topics-filter-list">
           {!normalizedQuery && !filter.focus && (
             <fieldset className="sentence-filter-group sentence-sidebar-presets">
-              <legend className="sentence-sidebar-subhead">Paket cepat</legend>
-              <div className="sentence-sidebar-preset-grid" role="radiogroup" aria-label="Paket latihan">
-                {SENTENCE_PRESETS.map(preset => (
+              <legend className="sentence-sidebar-subhead">{t({ en: "Quick packs", id: "Paket cepat" })}</legend>
+              <div className="sentence-sidebar-preset-grid" role="radiogroup" aria-label={t({ en: "Practice packs", id: "Paket latihan" })}>
+                {presets.map(preset => (
                   <label
                     key={preset.id}
                     className={`sentence-sidebar-preset-chip ${activePreset?.id === preset.id ? "active" : ""}`}
@@ -123,17 +127,17 @@ export function SentenceSidebar({
           )}
 
           <fieldset className="sentence-filter-group">
-            <legend className="topics-nav-legend">Daftar fokus kalimat</legend>
+            <legend className="topics-nav-legend">{t({ en: "Sentence focus list", id: "Daftar fokus kalimat" })}</legend>
             {visibleGroups.length === 0 && (
-              <p className="topics-search-empty">Fokus tidak ditemukan.</p>
+              <p className="topics-search-empty">{t({ en: "No matching focus found.", id: "Fokus tidak ditemukan." })}</p>
             )}
-            {visibleGroups.map(group => {
+            {visibleGroups.map((group, groupIndex) => {
               const hasActive = group.items.some(item => item.value === filter.focus);
               return (
                 <details
                   key={group.label}
                   className={`topics-filter-group${hasActive ? " has-active" : ""}`}
-                  open={Boolean(normalizedQuery) || hasActive || group.label === "Kalimat dasar"}
+                  open={Boolean(normalizedQuery) || hasActive || groupIndex === 0}
                 >
                   <summary>
                     <span className="topics-group-title">
@@ -191,7 +195,7 @@ export function SentenceSidebar({
 
       <div className="sentence-sidebar-footer">
         <div className="sentence-sidebar-summary">
-          <span className="sentence-sidebar-summary-label">Filter aktif</span>
+          <span className="sentence-sidebar-summary-label">{t({ en: "Active filter", id: "Filter aktif" })}</span>
           <span className="sentence-sidebar-summary-text" title={summaryText}>{summaryText}</span>
         </div>
         <button
@@ -199,7 +203,7 @@ export function SentenceSidebar({
           className="sentence-sidebar-customize-btn"
           onClick={onOpenSettings}
         >
-          <span>⚙ Atur pola &amp; filter…</span>
+          <span>{t({ en: "⚙ Patterns & filters…", id: "⚙ Atur pola & filter…" })}</span>
         </button>
       </div>
     </aside>

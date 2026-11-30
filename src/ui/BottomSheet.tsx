@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useLocale } from "../i18n/LocaleContext";
 
 interface BottomSheetProps {
   open: boolean;
@@ -21,6 +22,7 @@ export function BottomSheet({
   footer,
   panelClassName,
 }: BottomSheetProps) {
+  const { t } = useLocale();
   const startY = useRef<number | null>(null);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function BottomSheet({
             type="button"
             className="sheet-close"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={t({ en: "Close", id: "Tutup" })}
           >
             ✕
           </button>

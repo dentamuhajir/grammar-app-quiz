@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "../i18n/LocaleContext";
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -65,6 +66,7 @@ export function VoiceInputBar({
   disabled = false,
   multiline = false,
 }: VoiceInputBarProps) {
+  const { t } = useLocale();
   const [supported] = useState<boolean>(() =>
     Boolean(getSpeechRecognitionCtor()),
   );
@@ -97,7 +99,7 @@ export function VoiceInputBar({
   function startListening() {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      setErrorMsg("Browser ini belum mendukung fitur input suara.");
+      setErrorMsg(t({ en: "This browser does not support voice input.", id: "Browser ini belum mendukung fitur input suara." }));
       return;
     }
 
@@ -145,14 +147,25 @@ export function VoiceInputBar({
         setListening(false);
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           setErrorMsg(
-            "Izin mikrofon ditolak. Aktifkan izin mikrofon di browser atau ketik manual.",
+            t({
+              en: "Microphone permission was denied. Enable microphone access in your browser or type manually.",
+              id: "Izin mikrofon ditolak. Aktifkan izin mikrofon di browser atau ketik manual.",
+            }),
           );
         } else if (event.error === "network") {
           setErrorMsg(
-            "Fitur suara membutuhkan jaringan atau paket suara offline di perangkat ini.",
+            t({
+              en: "Voice input requires a network connection or offline speech pack on this device.",
+              id: "Fitur suara membutuhkan jaringan atau paket suara offline di perangkat ini.",
+            }),
           );
         } else {
-          setErrorMsg("Mikrofon berhenti. Anda tetap bisa mengedit teks atau bicara lagi.");
+          setErrorMsg(
+            t({
+              en: "Microphone stopped. You can keep editing or speak again.",
+              id: "Mikrofon berhenti. Anda tetap bisa mengedit teks atau bicara lagi.",
+            }),
+          );
         }
       };
 
@@ -180,7 +193,7 @@ export function VoiceInputBar({
     } catch {
       wantListeningRef.current = false;
       setListening(false);
-      setErrorMsg("Gagal memulai mikrofon. Silakan coba lagi atau ketik manual.");
+      setErrorMsg(t({ en: "Could not start the microphone. Try again or type manually.", id: "Gagal memulai mikrofon. Silakan coba lagi atau ketik manual." }));
     }
   }
 
@@ -225,10 +238,10 @@ export function VoiceInputBar({
 
   const hasText = value.trim().length > 0;
   const micLabel = listening
-    ? "Berhenti merekam suara"
+    ? t({ en: "Stop voice recording", id: "Berhenti merekam suara" })
     : hasText
-      ? "Sambung bicara (tanpa menghapus teks yang sudah ada)"
-      : "Jawab dengan suara (Bahasa Inggris)";
+      ? t({ en: "Continue speaking (keep existing text)", id: "Sambung bicara (tanpa menghapus teks yang sudah ada)" })
+      : t({ en: "Answer by voice (English)", id: "Jawab dengan suara (Bahasa Inggris)" });
 
   return (
     <div className="voice-input-bar">
@@ -247,10 +260,10 @@ export function VoiceInputBar({
           </span>
           {!compact && <span>
             {listening
-              ? "Mendengarkan… (Klik untuk selesai)"
+              ? t({ en: "Listening… (Click to stop)", id: "Mendengarkan… (Klik untuk selesai)" })
               : hasText
-                ? "Sambung Suara"
-                : "Jawab pakai Suara"}
+                ? t({ en: "Continue Voice", id: "Sambung Suara" })
+                : t({ en: "Answer by Voice", id: "Jawab pakai Suara" })}
           </span>}
         </button>
 
@@ -259,9 +272,9 @@ export function VoiceInputBar({
             type="button"
             className="voice-aux-btn"
             onClick={handleAppendPeriod}
-            title="Tambahkan titik di akhir kalimat"
+            title={t({ en: "Add a period at the end of the sentence", id: "Tambahkan titik di akhir kalimat" })}
           >
-            + Titik (.)
+            {t({ en: "+ Period (.)", id: "+ Titik (.)" })}
           </button>
         )}
 
@@ -270,10 +283,10 @@ export function VoiceInputBar({
             type="button"
             className="voice-aux-btn"
             onClick={handleRepeatFromScratch}
-            title="Hapus semua dan ulangi dari awal"
-            aria-label="Hapus teks dan ulangi"
+            title={t({ en: "Clear all and start over", id: "Hapus semua dan ulangi dari awal" })}
+            aria-label={t({ en: "Clear text and restart", id: "Hapus teks dan ulangi" })}
           >
-            {compact ? "↺" : "↺ Ulangi"}
+            {compact ? "↺" : t({ en: "↺ Restart", id: "↺ Ulangi" })}
           </button>
         )}
       </div>

@@ -1,7 +1,6 @@
 import { useEffect, useId, useReducer, useRef, useState } from "react";
-import { BASICS_LABELS, BASICS_SUBLABELS } from "../grammar/labels";
+import { BASICS_LABELS, getBasicsSublabel } from "../grammar/labels";
 import {
-  BASICS_TOPIC_GUIDES,
   checkBasicsAnswer,
   completedSentence,
   createDeck,
@@ -11,6 +10,8 @@ import {
   type BasicsQuestion,
   type BasicsTopic,
 } from "../grammar/basics/engine";
+import { getBasicsTopicGuide } from "../grammar/basics/topicGuidesEn";
+import { resolveBasicsQuestion } from "../grammar/basics/questionsEn";
 import { BottomSheet } from "./BottomSheet";
 import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
@@ -20,6 +21,8 @@ import { TopicGuide } from "./TopicGuide";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
 import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
+import { useLocale } from "../i18n/LocaleContext";
+import type { Locale } from "../i18n";
 
 export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
@@ -30,8 +33,22 @@ export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Struktur lanjutan & ungkapan", topics: ["participles", "inversion", "ellipsis", "collocations", "phrasalVerbs"] },
 ];
 
+export const TOPIC_GROUPS_EN: { label: string; topics: BasicsTopic[] }[] = [
+  { label: "Nouns & determiners", topics: TOPIC_GROUPS[0].topics },
+  { label: "Verbs & verb patterns", topics: TOPIC_GROUPS[1].topics },
+  { label: "Adjectives, adverbs & prepositions", topics: TOPIC_GROUPS[2].topics },
+  { label: "Sentence structure & questions", topics: TOPIC_GROUPS[3].topics },
+  { label: "Clauses & conditionals", topics: TOPIC_GROUPS[4].topics },
+  { label: "Advanced structures & expressions", topics: TOPIC_GROUPS[5].topics },
+];
+
+export function getTopicGroups(locale: Locale = "id") {
+  return locale === "en" ? TOPIC_GROUPS_EN : TOPIC_GROUPS;
+}
+
 export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   const desktop = useDesktopLayout();
+  const { locale, t } = useLocale();
   const [deck, setDeck] = useState<BasicsQuestion[]>(() => createDeck(filter));
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
@@ -45,8 +62,8 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   const [studyView, setStudyView] = useState<SentenceStudyView>("material");
   const studyOpenButton = useRef<HTMLButtonElement>(null);
   const [session, recordSession] = useReducer(sentenceSessionReducer, INITIAL_SENTENCE_SESSION);
-  const question = deck[index];
-  const topicGuide = BASICS_TOPIC_GUIDES[question.topic];
+  const question = resolveBasicsQuestion(deck[index], locale);
+  const topicGuide = getBasicsTopicGuide(question.topic, locale);
   const finished = status === "correct" || status === "revealed";
 
   function record(outcome: "correct" | "incorrect" | "revealed") {
@@ -115,9 +132,9 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
     <>
       <div className="sentence-practice-column">
       {desktop && <div className="sentence-workspace-toolbar">
-        <h2 className="sentence-question-title">Latihan topik grammar</h2>
-        <div className="sentence-session-progress" role="status" aria-label="Progres sesi topik" aria-atomic="true">
-          <span><strong>{session.completed}</strong> selesai</span>
+        <h2 className="sentence-question-title">{t({ en: "Grammar topics drill", id: "Latihan topik grammar" })}</h2>
+        <div className="sentence-session-progress" role="status" aria-label={t({ en: "Topic session progress", id: "Progres sesi topik" })} aria-atomic="true">
+          <span><strong>{session.completed}</strong> {t({ en: "completed", id: "selesai" })}</span>
           <span><strong>{session.streak}</strong> streak</span>
         </div>
       </div>}
@@ -131,7 +148,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
               type="button"
               className="tag tag-tense tag-clickable"
               onClick={openMaterial}
-              title="Klik untuk melihat penjelasan & contoh topik ini"
+              title={t({ en: "View rules & examples for this topic", id: "Klik untuk melihat penjelasan & contoh topik ini" })}
             >
               {BASICS_LABELS[question.topic]}{" "}
               <span className="tag-info-icon" aria-hidden="true">
@@ -142,7 +159,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
               type="button"
               className="tag tag-hint-btn"
               onClick={openHint}
-              title="Lihat petunjuk soal ini"
+              title={t({ en: "View hint for this question", id: "Lihat petunjuk soal ini" })}
             >
               💡 Hint
             </button>}
@@ -156,7 +173,9 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
           </p>
           {question.cue && (
             <p className="basics-cue">
-              {question.cue.includes("/") ? "Pilihan:" : "Kata dasar:"}{" "}
+              {question.cue.includes("/")
+                ? t({ en: "Choices:", id: "Pilihan:" })
+                : t({ en: "Base word:", id: "Kata dasar:" })}{" "}
               <strong>{question.cue}</strong>
             </p>
           )}
@@ -174,15 +193,15 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
             }}
           >
             <div className="sentence-answer-block">
-              <label className="sentence-answer-label" htmlFor="basics-answer">Jawaban Anda</label>
+              <label className="sentence-answer-label" htmlFor="basics-answer">{t({ en: "Your answer", id: "Jawaban Anda" })}</label>
               <div className={`qa-composer basics-composer ${status === "correct" ? "is-correct" : status === "incorrect" ? "is-incorrect" : ""}`}>
                 <input
                   id="basics-answer"
                   value={input}
                   readOnly={finished}
-                  aria-label="Jawaban"
+                  aria-label={t({ en: "Answer", id: "Jawaban" })}
                   onChange={(event) => change(event.target.value)}
-                  placeholder="Ketik kata atau frasa…"
+                  placeholder={t({ en: "Type a word or phrase…", id: "Ketik kata atau frasa…" })}
                   autoComplete="off"
                   autoCapitalize="off"
                   spellCheck={false}
@@ -191,8 +210,8 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
                 />
                 {!finished && <div className="qa-composer-tools">
                   {desktop && <button type="button" className="sentence-skip-action" disabled={Boolean(input.trim())}
-                    onClick={skip}>Lewati soal</button>}
-                  <button className="btn btn-primary qa-send" type="submit" title="Periksa jawaban">
+                    onClick={skip}>{t({ en: "Skip", id: "Lewati soal" })}</button>}
+                  <button className="btn btn-primary qa-send" type="submit" title={t({ en: "Check answer", id: "Periksa jawaban" })}>
                     <CheckIcon /><span lang="en">Check</span>
                   </button>
                 </div>}
@@ -201,13 +220,13 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
             <div aria-live="polite" aria-atomic="true">
               {status === "empty" && (
                 <p className="hint hint-plain basics-feedback">
-                  Ketik jawaban terlebih dahulu.
+                  {t({ en: "Type your answer first.", id: "Ketik jawaban terlebih dahulu." })}
                 </p>
               )}
               {status === "incorrect" && (
                 <div className="feedback feedback-bad basics-feedback">
-                  <strong>Belum tepat — coba lagi.</strong>
-                  <p className="hint">{mistakeHint(question, input)}</p>
+                  <strong>{t({ en: "Not quite — try again.", id: "Belum tepat — coba lagi." })}</strong>
+                  <p className="hint">{mistakeHint(question, input, locale)}</p>
                   <p className="basics-explanation">{question.explanation}</p>
                 </div>
               )}
@@ -220,24 +239,24 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
                   {status === "correct" ? (
                     <span className="feedback-title">
                       <SuccessBadge />
-                      <span>Benar!</span>
+                      <span>{t({ en: "Correct!", id: "Benar!" })}</span>
                     </span>
                   ) : (
-                    <strong>Jawaban dan penjelasan</strong>
+                    <strong>{t({ en: "Answer & explanation", id: "Jawaban dan penjelasan" })}</strong>
                   )}
                   <SpokenSentence text={completedSentence(question)} />
                   {question.answer === NO_WORD && (
-                    <span>Tanpa kata tambahan (ketik -).</span>
+                    <span>{t({ en: "No extra word needed (type -).", id: "Tanpa kata tambahan (ketik -)." })}</span>
                   )}
                   <p className="basics-explanation">{question.explanation}</p>
                 </div>
               )}
             </div>
             {!finished && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-              onClick={() => record("revealed")}>Lihat contoh jawaban</button>}
+              onClick={() => record("revealed")}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
             {finished && <div className="actions basics-actions">
               <button className="btn btn-primary" type="submit">
-                Soal berikutnya →
+                {t({ en: "Next exercise →", id: "Soal berikutnya →" })}
               </button>
             </div>}
           </form>
@@ -247,20 +266,21 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
       </div>
       {desktop && <SentenceStudyPanel key={question.id} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
         view={studyView} onViewChange={setStudyView} solved={finished} supportsAnalysis
-        title="Materi topik" emptyTitle="Pelajari topik ini"
-        emptyDescription="Lihat aturan, penjelasan, dan contoh untuk topik pada soal ini."
+        title={t({ en: "Topic guide", id: "Materi topik" })}
+        emptyTitle={t({ en: "Study this topic", id: "Pelajari topik ini" })}
+        emptyDescription={t({ en: "View rules, explanations, and examples for this topic.", id: "Lihat aturan, penjelasan, dan contoh untuk topik pada soal ini." })}
         onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
         <div className="sheet-content-stack">
           <div className="tags"><span className="tag tag-tense">{BASICS_LABELS[question.topic]}</span></div>
           {studyView === "analysis" && finished ? <div className="topics-answer-analysis">
             <span className="sheet-section-label">{question.rule}</span>
-            <section><h3>Kalimat lengkap</h3><SpokenSentence text={completedSentence(question)} /></section>
-            {question.answer === NO_WORD && <p className="note">Tanpa kata tambahan (ketik -).</p>}
-            <section><h3>Mengapa bentuknya begitu?</h3><p>{question.explanation}</p></section>
+            <section><h3>{t({ en: "Complete sentence", id: "Kalimat lengkap" })}</h3><SpokenSentence text={completedSentence(question)} /></section>
+            {question.answer === NO_WORD && <p className="note">{t({ en: "No extra word needed (type -).", id: "Tanpa kata tambahan (ketik -)." })}</p>}
+            <section><h3>{t({ en: "Why is it formed this way?", id: "Mengapa bentuknya begitu?" })}</h3><p>{question.explanation}</p></section>
           </div> : <>
             {hasIncorrectAttempt && !finished && <section className="topics-question-hint">
-              <h3>Petunjuk soal</h3><p>{question.hint}</p>
-              <button type="button" className="inline-popup-link" onClick={() => record("revealed")}>Lihat contoh jawaban</button>
+              <h3>{t({ en: "Question hint", id: "Petunjuk soal" })}</h3><p>{question.hint}</p>
+              <button type="button" className="inline-popup-link" onClick={() => record("revealed")}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>
             </section>}
             <TopicGuide guide={topicGuide} />
           </>}
@@ -271,7 +291,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
         open={!desktop && hintOpen}
         closeButtonOnly
         onClose={() => setHintOpen(false)}
-        title="Hint & Aturan Soal"
+        title={t({ en: "Hint & Question Rule", id: "Hint & Aturan Soal" })}
       >
         <div className="sheet-content-stack">
           <div className="tags">
@@ -282,7 +302,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
           {!finished && <button type="button" className="inline-popup-link" onClick={() => {
             record("revealed");
             setHintOpen(false);
-          }}>Lihat contoh jawaban</button>}
+          }}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
           {finished && (
             <p className="basics-explanation">{question.explanation}</p>
           )}
@@ -293,7 +313,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
         open={!desktop && topicGuideOpen}
         closeButtonOnly
         onClose={() => setTopicGuideOpen(false)}
-        title={`Panduan: ${BASICS_LABELS[question.topic]}`}
+        title={t({ en: `Guide: ${BASICS_LABELS[question.topic]}`, id: `Panduan: ${BASICS_LABELS[question.topic]}` })}
       >
         <TopicGuide guide={topicGuide} />
       </BottomSheet>
@@ -307,27 +327,28 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
   compact?: boolean;
   query?: string;
 }) {
+  const { locale, t } = useLocale();
   const groupName = useId();
   const normalizedQuery = query.trim().toLowerCase();
   const matchesTopic = (topic: BasicsTopic) => !normalizedQuery
     || BASICS_LABELS[topic].toLowerCase().includes(normalizedQuery)
-    || BASICS_SUBLABELS[topic].toLowerCase().includes(normalizedQuery)
+    || getBasicsSublabel(topic, locale).toLowerCase().includes(normalizedQuery)
     || topic.toLowerCase().includes(normalizedQuery);
-  const visibleGroups = TOPIC_GROUPS
+  const visibleGroups = getTopicGroups(locale)
     .map(group => ({ ...group, topics: group.topics.filter(matchesTopic) }))
     .filter(group => group.topics.length > 0);
 
   if (compact) return <div className="sheet-form topics-filter-list">
     <fieldset className="sentence-filter-group">
-      <legend className="topics-nav-legend">Fokus latihan</legend>
+      <legend className="topics-nav-legend">{t({ en: "Practice focus", id: "Fokus latihan" })}</legend>
       {!normalizedQuery && <label className="sentence-compact-choice topics-nav-choice topics-nav-all">
         <input type="radio" name={groupName} value="all" checked={filter === "all"} onChange={() => onChange("all")} />
         <span className="topics-nav-text">
-          <strong>Campuran · semua topik</strong>
-          <small>28 topik grammar secara acak</small>
+          <strong>{t({ en: "Mixed · all topics", id: "Campuran · semua topik" })}</strong>
+          <small>{t({ en: "All 28 grammar topics shuffled", id: "28 topik grammar secara acak" })}</small>
         </span>
       </label>}
-      {visibleGroups.length === 0 && <p className="topics-search-empty">Topik tidak ditemukan.</p>}
+      {visibleGroups.length === 0 && <p className="topics-search-empty">{t({ en: "No matching topic found.", id: "Topik tidak ditemukan." })}</p>}
       {visibleGroups.map(group => {
         const hasActive = filter !== "all" && group.topics.includes(filter);
         return <details className={`topics-filter-group${hasActive ? " has-active" : ""}`} key={group.label}
@@ -350,7 +371,7 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
               <input type="radio" name={groupName} value={topic} checked={filter === topic} onChange={() => onChange(topic)} />
               <span className="topics-nav-text">
                 <strong>{BASICS_LABELS[topic]}</strong>
-                <small>{BASICS_SUBLABELS[topic]}</small>
+                <small>{getBasicsSublabel(topic, locale)}</small>
               </span>
             </label>)}
           </fieldset>
@@ -362,17 +383,17 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
   return <>
     {!normalizedQuery && <div className="topic-grid">
       <button type="button" className={`topic-pill ${filter === "all" ? "active" : ""}`} onClick={() => onChange("all")}>
-        Campuran · semua topik
+        {t({ en: "Mixed · all topics", id: "Campuran · semua topik" })}
       </button>
     </div>}
-    {visibleGroups.length === 0 && <p className="topics-search-empty">Topik tidak ditemukan.</p>}
+    {visibleGroups.length === 0 && <p className="topics-search-empty">{t({ en: "No matching topic found.", id: "Topik tidak ditemukan." })}</p>}
     {visibleGroups.map(group => <section key={group.label} className="topic-group">
       <h3 className="topic-group-heading">{group.label}</h3>
       <div className="topic-grid">
         {group.topics.map(topic => <button type="button" key={topic}
           className={`topic-pill ${filter === topic ? "active" : ""}`} onClick={() => onChange(topic)}>
           <span className="topic-pill-title">{BASICS_LABELS[topic]}</span>
-          <small className="topic-pill-sub">{BASICS_SUBLABELS[topic]}</small>
+          <small className="topic-pill-sub">{getBasicsSublabel(topic, locale)}</small>
         </button>)}
       </div>
     </section>)}
@@ -381,6 +402,7 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
 
 export function BasicsPractice() {
   const desktop = useDesktopLayout();
+  const { t } = useLocale();
   const [filter, setFilter] = useState<BasicsFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -392,7 +414,9 @@ export function BasicsPractice() {
   }
 
   const summary =
-    filter === "all" ? "Campuran · semua topik" : BASICS_LABELS[filter];
+    filter === "all" ? t({ en: "Mixed · all topics", id: "Campuran · semua topik" }) : BASICS_LABELS[filter];
+  const searchPlaceholder = t({ en: "Search topics (e.g. modals, passive, if)…", id: "Cari topik (mis. modal, pasif, if)…" });
+  const searchAria = t({ en: "Search grammar topics", id: "Cari topik grammar" });
 
   return (
     <>
@@ -405,27 +429,27 @@ export function BasicsPractice() {
           <span className="filter-toggle-label">Grammar Topics</span>
           <span className="filter-toggle-summary">{summary}</span>
         </span>
-        <span className="filter-pill-action">⚙ Pilih Topik</span>
+        <span className="filter-pill-action">{t({ en: "⚙ Choose Topic", id: "⚙ Pilih Topik" })}</span>
       </button>}
-      <section className="sentence-workspace topics-workspace" aria-label="Latihan Grammar Topics">
+      <section className="sentence-workspace topics-workspace" aria-label={t({ en: "Grammar Topics practice", id: "Latihan Grammar Topics" })}>
         {desktop && <aside className="sentence-settings-sidebar topics-settings-sidebar" aria-labelledby="topics-settings-title">
           <div className="sentence-settings-header">
             <div className="sentence-settings-title-row">
-              <h2 id="topics-settings-title">Pengaturan topik</h2>
-              {filter !== "all" && <button type="button" className="sentence-settings-reset" title="Reset ke semua topik"
+              <h2 id="topics-settings-title">{t({ en: "Topic settings", id: "Pengaturan topik" })}</h2>
+              {filter !== "all" && <button type="button" className="sentence-settings-reset" title={t({ en: "Reset to all topics", id: "Reset ke semua topik" })}
                 onClick={() => selectTopic("all")}>Reset</button>}
             </div>
-            <p>Pilih satu topik atau latihan campuran.</p>
+            <p>{t({ en: "Choose one topic or mixed practice.", id: "Pilih satu topik atau latihan campuran." })}</p>
             <div className="topics-search-box">
               <input
                 type="search"
                 value={search}
                 onChange={event => setSearch(event.target.value)}
-                placeholder="Cari topik (mis. modal, pasif, if)…"
-                aria-label="Cari topik grammar"
+                placeholder={searchPlaceholder}
+                aria-label={searchAria}
               />
               {search && <button type="button" className="topics-search-clear" onClick={() => setSearch("")}
-                aria-label="Bersihkan pencarian">×</button>}
+                aria-label={t({ en: "Clear search", id: "Bersihkan pencarian" })}>×</button>}
             </div>
           </div>
           <div className="sentence-settings-body">
@@ -438,15 +462,15 @@ export function BasicsPractice() {
       <BottomSheet
         open={!desktop && filtersOpen}
         onClose={() => { setFiltersOpen(false); setSearch(""); }}
-        title="Pilih Topik Grammar"
+        title={t({ en: "Choose Grammar Topic", id: "Pilih Topik Grammar" })}
       >
         <div className="topics-mobile-search">
           <input
             type="search"
             value={search}
             onChange={event => setSearch(event.target.value)}
-            placeholder="Cari topik (mis. modal, pasif, if)…"
-            aria-label="Cari topik grammar"
+            placeholder={searchPlaceholder}
+            aria-label={searchAria}
           />
         </div>
         <BasicsTopicPicker filter={filter} query={search} onChange={topic => { selectTopic(topic); setSearch(""); }} />
