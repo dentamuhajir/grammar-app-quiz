@@ -1,6 +1,7 @@
 import { BASICS_TOPIC_GUIDES, type BasicsTopic, type BasicsTopicGuide } from "./engine";
 import { example, groupedExample, token, type GuideExample, type GuideToken } from "./guideVisuals";
 import { GERUND_GUIDE_VISUALS_EN } from "./guideVisualsEn";
+import { BASICS_TOPIC_GUIDES_EN_EXTRA } from "./topicGuidesEnExtra";
 import type { Locale } from "../../i18n";
 
 const t = token;
@@ -17,7 +18,8 @@ const rule = (
   visual: { formula, examples, ...options },
 });
 
-export const BASICS_TOPIC_GUIDES_EN: Partial<Record<BasicsTopic, BasicsTopicGuide>> = {
+export const BASICS_TOPIC_GUIDES_EN: Record<BasicsTopic, BasicsTopicGuide> = {
+  ...BASICS_TOPIC_GUIDES_EN_EXTRA,
   sentenceStructure: {
     summary: "Understand the role of each sentence part and how English word order works. Different verbs take different core patterns — not every sentence needs an object.",
     rules: [
@@ -758,8 +760,5 @@ export const BASICS_TOPIC_GUIDES_EN: Partial<Record<BasicsTopic, BasicsTopicGuid
 };
 
 export function getBasicsTopicGuide(topic: BasicsTopic, locale: Locale = "id"): BasicsTopicGuide {
-  if (locale === "en" && BASICS_TOPIC_GUIDES_EN[topic]) {
-    return BASICS_TOPIC_GUIDES_EN[topic]!;
-  }
-  return BASICS_TOPIC_GUIDES[topic];
+  return locale === "en" ? BASICS_TOPIC_GUIDES_EN[topic] : BASICS_TOPIC_GUIDES[topic];
 }

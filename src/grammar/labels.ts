@@ -1,4 +1,5 @@
 import type { Mode, SentenceForm, Tense } from "./types";
+import type { Locale } from "../i18n";
 
 export const PRACTICE_LABELS = {
   sentences: "Sentence Practice",
@@ -70,6 +71,41 @@ export const BASICS_SUBLABELS: Record<keyof typeof BASICS_LABELS, string> = {
   participles: "Klausa ringkas V-ing / V3",
   inversion: "Pembalikan untuk penekanan (hardly, not only)",
 };
+
+export const BASICS_SUBLABELS_EN: Record<keyof typeof BASICS_LABELS, string> = {
+  sentenceStructure: "Word order & adverb placement",
+  thereIt: "Dummy subjects (existence, weather & time)",
+  articles: "Definite, indefinite & zero article (a, an, the)",
+  prepositions: "Time, place & fixed pairs (in, on, at)",
+  questions: "Direct/indirect questions & question tags",
+  plurals: "Singular, plural & uncountable nouns",
+  pronouns: "Pronouns, possessives & reflexives (my, mine)",
+  quantifiers: "Amounts (much, many, some, a few)",
+  comparatives: "Comparing items (-er, more, the -est)",
+  adjectives: "Adjectives vs adverbs (-ed/-ing, -ly)",
+  gerunds: "V-ing vs to + V1 patterns",
+  relatives: "Defining & non-defining clauses (who, which, that)",
+  agreement: "Matching singular/plural subjects & verbs",
+  passiveVoice: "Passive forms (be + V3 & reporting passive)",
+  wishes: "Wishes, regrets & unreal past (wish, as if)",
+  ellipsis: "Shortening & substitution (so do I, one)",
+  modals: "Ability, advice, obligation & deduction",
+  conjunctions: "Connectors (because, although, unless)",
+  conditionals: "If-clauses & conditional types 0–3",
+  habits: "Past habits vs being accustomed now",
+  collocations: "Natural word pairings (make vs do)",
+  phrasalVerbs: "Verb + particle expressions (turn off, give up)",
+  causatives: "Arranging or causing actions (have, get, make)",
+  determiners: "Demonstratives & distributives (this, another)",
+  reportedSpeech: "Indirect statements, questions & requests",
+  nounClauses: "Clauses acting as nouns (what/whether + S + V)",
+  participles: "Reduced & participle clauses (V-ing / V3)",
+  inversion: "Negative inversion & cleft emphasis",
+};
+
+export function getBasicsSublabel(topic: keyof typeof BASICS_LABELS, locale: Locale = "id"): string {
+  return locale === "en" ? BASICS_SUBLABELS_EN[topic] : BASICS_SUBLABELS[topic];
+}
 
 export const TENSE_LABELS: Record<Tense, string> = {
   presentSimple: "Present Simple",

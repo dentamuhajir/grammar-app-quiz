@@ -20,7 +20,7 @@ import type { LocalizedText } from "./i18n";
 type PracticeMode = keyof typeof PRACTICE_LABELS;
 type ExtraPracticeMode = "articles" | "story" | "qa" | "explorer";
 const DEFAULT_MODE: PracticeMode = "sentences";
-const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences"]);
+const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics"]);
 
 const NAV_LABELS: Record<PracticeMode, string> = {
   sentences: "Sentences",

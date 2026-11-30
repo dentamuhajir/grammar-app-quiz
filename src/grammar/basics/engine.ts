@@ -1,4 +1,5 @@
 import { BASICS_LABELS } from "../labels";
+import type { Locale } from "../../i18n";
 import { ARTICLE_OVERRIDES, CURATED_QUESTIONS } from "./curated";
 import { EXPANSION_GUIDES, EXPANSION_QUESTIONS } from "./topicExpansion";
 import { EXTENDED_GUIDES, EXTENDED_QUESTIONS } from "./extended";
@@ -2236,146 +2237,189 @@ export function completedSentence(q: BasicsQuestion): string {
   return sentence[0].toUpperCase() + sentence.slice(1);
 }
 
-export function mistakeHint(q: BasicsQuestion, input: string): string {
+export function mistakeHint(q: BasicsQuestion, input: string, locale: Locale = "id"): string {
+  const en = locale === "en";
   if (q.id.startsWith("foundation-") || q.id.startsWith("ext-") || q.id.startsWith("structure-") || q.id.startsWith("there-it-") || q.id.startsWith("relative-") || q.id.startsWith("conjunction-")) return q.hint;
   if (q.id.startsWith("write-") || q.id.startsWith("question-formation-") || q.id.startsWith("topic-")) return q.hint;
   const word = input.trim().toLowerCase().replace(/\s+/g, " ");
   if (q.topic === "articles") {
-    if (word === "the") return "The menunjuk sesuatu yang sudah spesifik/dapat diidentifikasi. Periksa apakah konteks ini menyebut sesuatu secara umum.";
-    if (word === NO_WORD || word === "-" || word === "none") return "Bagian ini membutuhkan artikel (a / an / the). Periksa konteks dan bunyi awal kata berikutnya.";
-    if (word === "a" || word === "an") return "A/an digunakan untuk kata benda tunggal yang dapat dihitung. Pilih berdasarkan konteks dan bunyi awal (vokal vs konsonan), bukan hanya huruf.";
-    return "Ketik a, an, the, atau - jika tidak memerlukan artikel.";
+    if (word === "the") return en
+      ? "“The” points to something specific or already identified. Check whether the noun here is general."
+      : "The menunjuk sesuatu yang sudah spesifik/dapat diidentifikasi. Periksa apakah konteks ini menyebut sesuatu secara umum.";
+    if (word === NO_WORD || word === "-" || word === "none") return en
+      ? "This blank requires an article (a / an / the). Check the context and the starting sound of the next word."
+      : "Bagian ini membutuhkan artikel (a / an / the). Periksa konteks dan bunyi awal kata berikutnya.";
+    if (word === "a" || word === "an") return en
+      ? "Use a/an for singular countable nouns based on the starting sound (vowel vs consonant), not just spelling."
+      : "A/an digunakan untuk kata benda tunggal yang dapat dihitung. Pilih berdasarkan konteks dan bunyi awal (vokal vs konsonan), bukan hanya huruf.";
+    return en
+      ? "Type a, an, the, or - if no article is needed."
+      : "Ketik a, an, the, atau - jika tidak memerlukan artikel.";
   }
   if (q.topic === "prepositions") {
-    if (q.answer === "for" && word === "since") return "Setelah bagian kosong adalah rentang/durasi waktu (berapa lama), jadi gunakan “for”, bukan “since”.";
-    if (q.answer === "since" && word === "for") return "Setelah bagian kosong adalah titik awal waktu (sejak kapan), jadi gunakan “since”, bukan “for”.";
-    return `Pilihan ${word === NO_WORD || word === "-" || word === "none" ? "tanpa preposisi" : `“${word}”`} belum sesuai dengan keterangan waktu, posisi, atau pasangan kata pada konteks ini.`;
+    if (q.answer === "for" && word === "since") return en
+      ? "The phrase after the blank states a length of time (duration), so use “for”, not “since”."
+      : "Setelah bagian kosong adalah rentang/durasi waktu (berapa lama), jadi gunakan “for”, bukan “since”.";
+    if (q.answer === "since" && word === "for") return en
+      ? "The phrase after the blank is a starting point in time, so use “since”, not “for”."
+      : "Setelah bagian kosong adalah titik awal waktu (sejak kapan), jadi gunakan “since”, bukan “for”.";
+    return en
+      ? `${word === NO_WORD || word === "-" || word === "none" ? "Leaving out the preposition" : `“${word}”`} does not fit this time, place, or fixed phrase context.`
+      : `Pilihan ${word === NO_WORD || word === "-" || word === "none" ? "tanpa preposisi" : `“${word}”`} belum sesuai dengan keterangan waktu, posisi, atau pasangan kata pada konteks ini.`;
   }
   if (q.topic === "habits") {
-    if (q.answer === "used to" && word === "am used to") return "Diikuti V1 murni (kebiasaan masa lalu yang sudah berhenti): gunakan “used to”, bukan “am used to”.";
-    if (q.answer === "am used to" && word === "used to") return "Diikuti V-ing dan bermakna “sudah terbiasa sekarang”: gunakan “am used to”, bukan “used to”.";
-    return `Pilihan “${input.trim()}” belum sesuai. Perhatikan apakah kata kerja sesudahnya berbentuk V1 (used to) atau V-ing (be used to).`;
+    if (q.answer === "used to" && word === "am used to") return en
+      ? "Followed by a base verb (V1) for a discontinued past habit: use “used to”, not “am used to”."
+      : "Diikuti V1 murni (kebiasaan masa lalu yang sudah berhenti): gunakan “used to”, bukan “am used to”.";
+    if (q.answer === "am used to" && word === "used to") return en
+      ? "Followed by V-ing meaning “already accustomed now”: use “am used to”, not “used to”."
+      : "Diikuti V-ing dan bermakna “sudah terbiasa sekarang”: gunakan “am used to”, bukan “used to”.";
+    return en
+      ? `“${input.trim()}” does not fit here. Check whether the next verb is V1 (used to) or V-ing (be used to).`
+      : `Pilihan “${input.trim()}” belum sesuai. Perhatikan apakah kata kerja sesudahnya berbentuk V1 (used to) atau V-ing (be used to).`;
   }
   if (q.topic === "conditionals") {
     if (q.prompt.startsWith("If ") && q.prompt.indexOf("___") < q.prompt.indexOf(",") && (word.startsWith("will ") || word.startsWith("would "))) {
-      return "Di dalam anak kalimat “If ...”, jangan gunakan “will” atau “would”. Gunakan tense kondisinya (“" + q.answer + "”).";
+      return en
+        ? `Inside an “If …” clause, do not use “will” or “would”. Use the condition tense (“${q.answer}”).`
+        : "Di dalam anak kalimat “If ...”, jangan gunakan “will” atau “would”. Gunakan tense kondisinya (“" + q.answer + "”).";
     }
     if (q.answer.startsWith("would have ") && word.startsWith("would ") && !word.startsWith("would have ")) {
-      return `Ini Third Conditional (penyesalan masa lalu dengan “had + V3”): gunakan “${q.answer}”, bukan “${word}”.`;
+      return en
+        ? `This is a Third Conditional (past unreal with “had + V3”): use “${q.answer}”, not “${word}”.`
+        : `Ini Third Conditional (penyesalan masa lalu dengan “had + V3”): gunakan “${q.answer}”, bukan “${word}”.`;
     }
     if (q.answer === "would not be" && word.includes("have been")) {
-      return "Perhatikan kata “right now” di ujung kalimat (Mixed Conditional — akibat dirasakan sekarang): gunakan “would not be”.";
+      return en
+        ? "Notice “right now” at the end (Mixed Conditional — present result): use “would not be”."
+        : "Perhatikan kata “right now” di ujung kalimat (Mixed Conditional — akibat dirasakan sekarang): gunakan “would not be”.";
     }
-    return `Bentuk “${input.trim()}” belum sesuai dengan tipe Conditional pada kalimat ini. Periksa klausa pasangan di sebelahnya.`;
+    return en
+      ? `“${input.trim()}” does not match this conditional type. Check the tense in the other clause.`
+      : `Bentuk “${input.trim()}” belum sesuai dengan tipe Conditional pada kalimat ini. Periksa klausa pasangan di sebelahnya.`;
   }
   if (q.topic === "collocations") {
-    return `Dalam bahasa Inggris alami, kata benda pada kalimat ini tidak berpasangan dengan “${input.trim()}”, melainkan “${q.answer}” (${q.rule.replace("Collocation · ", "")}).`;
+    return en
+      ? `In natural English, this noun collocates with “${q.answer}” rather than “${input.trim()}” (${q.rule.replace("Collocation · ", "")}).`
+      : `Dalam bahasa Inggris alami, kata benda pada kalimat ini tidak berpasangan dengan “${input.trim()}”, melainkan “${q.answer}” (${q.rule.replace("Collocation · ", "")}).`;
   }
   if (q.topic === "pronouns") {
     const posAdjs = ["my", "your", "his", "her", "our", "their"];
     const posPros = ["mine", "yours", "his", "hers", "ours", "theirs"];
     if (posPros.includes(q.answer) && posAdjs.includes(word)) {
-      return `Tidak ada kata benda setelah bagian kosong, jadi gunakan possessive pronoun mandiri (“${q.answer}”), bukan “${word}”.`;
+      return en
+        ? `There is no noun after the blank, so use the standalone possessive pronoun “${q.answer}”, not “${word}”.`
+        : `Tidak ada kata benda setelah bagian kosong, jadi gunakan possessive pronoun mandiri (“${q.answer}”), bukan “${word}”.`;
     }
     if (posAdjs.includes(q.answer) && posPros.includes(word)) {
-      return `Ada kata benda tepat setelah bagian kosong, jadi gunakan possessive adjective (“${q.answer}”), bukan “${word}”.`;
+      return en
+        ? `A noun follows right after the blank, so use the possessive adjective “${q.answer}”, not “${word}”.`
+        : `Ada kata benda tepat setelah bagian kosong, jadi gunakan possessive adjective (“${q.answer}”), bukan “${word}”.`;
     }
     if (q.answer.endsWith("self") || q.answer.endsWith("selves")) {
-      return `Subjek dan objek merujuk pada orang yang sama (diri sendiri): gunakan reflexive pronoun “${q.answer}”.`;
+      return en
+        ? `Subject and object refer to the same person: use the reflexive pronoun “${q.answer}”.`
+        : `Subjek dan objek merujuk pada orang yang sama (diri sendiri): gunakan reflexive pronoun “${q.answer}”.`;
     }
     if (word === q.cue?.toLowerCase()) {
-      return `“${q.cue}” adalah bentuk subjek. Ubah menjadi bentuk yang sesuai dengan posisinya di kalimat (“${q.answer}”).`;
+      return en
+        ? `“${q.cue}” is the subject form. Change it to match its grammatical role here (“${q.answer}”).`
+        : `“${q.cue}” adalah bentuk subjek. Ubah menjadi bentuk yang sesuai dengan posisinya di kalimat (“${q.answer}”).`;
     }
-    return `Bentuk kata ganti “${input.trim()}” belum tepat untuk kata dasar “${q.cue}” pada posisi ini.`;
+    return en
+      ? `“${input.trim()}” is not the right pronoun form for “${q.cue}” in this position.`
+      : `Bentuk kata ganti “${input.trim()}” belum tepat untuk kata dasar “${q.cue}” pada posisi ini.`;
   }
   if (q.topic === "quantifiers") {
-    if (q.answer === "much" && word === "many") return "Kata benda setelah bagian kosong tidak dapat dihitung (uncountable), jadi gunakan “much”, bukan “many”.";
-    if (q.answer === "many" && word === "much") return "Kata benda setelah bagian kosong dapat dihitung dan jamak (countable), jadi gunakan “many”, bukan “much”.";
-    if (q.answer === "some" && word === "any") return "Untuk kalimat positif atau tawaran sopan (Would you like…?), gunakan “some”, bukan “any”.";
-    if (q.answer === "any" && word === "some") return "Untuk kalimat negatif atau pertanyaan umum, gunakan “any”, bukan “some”.";
-    if (q.answer === "a few" && (word === "a little" || word === "little")) return "Kata benda sesudahnya dapat dihitung (countable jamak): gunakan “a few”, bukan “a little”.";
-    if (q.answer === "a little" && (word === "a few" || word === "few")) return "Kata benda sesudahnya tidak dapat dihitung (uncountable): gunakan “a little”, bukan “a few”.";
-    return `Pilihan quantifier “${input.trim()}” belum sesuai. Perhatikan apakah bendanya countable/uncountable atau kalimatnya positif/negatif.`;
+    if (q.answer === "much" && word === "many") return en ? "The noun after the blank is uncountable, so use “much”, not “many”." : "Kata benda setelah bagian kosong tidak dapat dihitung (uncountable), jadi gunakan “much”, bukan “many”.";
+    if (q.answer === "many" && word === "much") return en ? "The noun after the blank is plural countable, so use “many”, not “much”." : "Kata benda setelah bagian kosong dapat dihitung dan jamak (countable), jadi gunakan “many”, bukan “much”.";
+    if (q.answer === "some" && word === "any") return en ? "For positive sentences or polite offers (Would you like…?), use “some”, not “any”." : "Untuk kalimat positif atau tawaran sopan (Would you like…?), gunakan “some”, bukan “any”.";
+    if (q.answer === "any" && word === "some") return en ? "For negatives or neutral questions, use “any”, not “some”." : "Untuk kalimat negatif atau pertanyaan umum, gunakan “any”, bukan “some”.";
+    if (q.answer === "a few" && (word === "a little" || word === "little")) return en ? "The noun is plural countable: use “a few”, not “a little”." : "Kata benda sesudahnya dapat dihitung (countable jamak): gunakan “a few”, bukan “a little”.";
+    if (q.answer === "a little" && (word === "a few" || word === "few")) return en ? "The noun is uncountable: use “a little”, not “a few”." : "Kata benda sesudahnya tidak dapat dihitung (uncountable): gunakan “a little”, bukan “a few”.";
+    return en
+      ? `“${input.trim()}” does not fit here. Check whether the noun is countable/uncountable and whether the clause is positive/negative.`
+      : `Pilihan quantifier “${input.trim()}” belum sesuai. Perhatikan apakah bendanya countable/uncountable atau kalimatnya positif/negatif.`;
   }
   if (q.topic === "comparatives") {
     if (word === `more ${q.cue}` && !q.answer.startsWith("more ")) {
-      return `Kata sifat “${q.cue}” tidak memakai “more”. Gunakan bentuk “${q.answer}”.`;
+      return en ? `“${q.cue}” does not take “more”. Use “${q.answer}”.` : `Kata sifat “${q.cue}” tidak memakai “more”. Gunakan bentuk “${q.answer}”.`;
     }
     if (word === `most ${q.cue}` && !q.answer.startsWith("most ")) {
-      return `Kata sifat “${q.cue}” tidak memakai “most”. Gunakan bentuk “${q.answer}”.`;
+      return en ? `“${q.cue}” does not take “most”. Use “${q.answer}”.` : `Kata sifat “${q.cue}” tidak memakai “most”. Gunakan bentuk “${q.answer}”.`;
     }
     if (word === "gooder" || word === "badder" || word === "goodest" || word === "baddest") {
-      return `“${q.cue}” adalah kata sifat tidak beraturan (irregular): gunakan “${q.answer}”.`;
+      return en ? `“${q.cue}” is an irregular adjective: use “${q.answer}”.` : `“${q.cue}” adalah kata sifat tidak beraturan (irregular): gunakan “${q.answer}”.`;
     }
     const isComp = q.prompt.includes(" than ");
     if (isComp && (word.endsWith("est") || word.startsWith("most "))) {
-      return `Ada kata “than” (membandingkan dua hal): gunakan bentuk comparative (“${q.answer}”), bukan superlative.`;
+      return en ? `“than” compares two items: use the comparative (“${q.answer}”), not superlative.` : `Ada kata “than” (membandingkan dua hal): gunakan bentuk comparative (“${q.answer}”), bukan superlative.`;
     }
     if (!isComp && (word.endsWith("er") || word.startsWith("more "))) {
-      return `Kalimat ini menyatakan “paling …” (ada “the” sebelum bagian kosong): gunakan bentuk superlative (“${q.answer}”).`;
+      return en ? `With “the” before the blank, use the superlative (“${q.answer}”).` : `Kalimat ini menyatakan “paling …” (ada “the” sebelum bagian kosong): gunakan bentuk superlative (“${q.answer}”).`;
     }
-    return `Bentuk perbandingan “${input.trim()}” belum tepat untuk kata dasar “${q.cue}”.`;
+    return en ? `“${input.trim()}” is not the right comparison form for “${q.cue}”.` : `Bentuk perbandingan “${input.trim()}” belum tepat untuk kata dasar “${q.cue}”.`;
   }
   if (q.topic === "adjectives") {
     if (q.answer.endsWith("ed") && word.endsWith("ing")) {
-      return `Akhiran -ing (“${word}”) menggambarkan sifat penyebabnya, sedangkan untuk perasaan orang gunakan akhiran -ed (“${q.answer}”).`;
+      return en ? `-ing (“${word}”) describes the cause; for a person's feeling, use -ed (“${q.answer}”).` : `Akhiran -ing (“${word}”) menggambarkan sifat penyebabnya, sedangkan untuk perasaan orang gunakan akhiran -ed (“${q.answer}”).`;
     }
     if (q.answer.endsWith("ing") && word.endsWith("ed")) {
-      return `Akhiran -ed (“${word}”) hanya untuk perasaan orang; untuk sifat benda/situasi penyebabnya gunakan -ing (“${q.answer}”).`;
+      return en ? `-ed (“${word}”) describes a person's feeling; for the cause/thing, use -ing (“${q.answer}”).` : `Akhiran -ed (“${word}”) hanya untuk perasaan orang; untuk sifat benda/situasi penyebabnya gunakan -ing (“${q.answer}”).`;
     }
     if (q.answer === "hard" && word === "hardly") {
-      return "Hati-hati: “hardly” berarti “hampir tidak”. Untuk arti “dengan giat/keras”, adverb-nya tetap “hard”.";
+      return en ? "Watch out: “hardly” means “almost not”. For “with great effort”, the adverb is “hard”." : "Hati-hati: “hardly” berarti “hampir tidak”. Untuk arti “dengan giat/keras”, adverb-nya tetap “hard”.";
     }
     if (q.answer === "fast" && word === "fastly") {
-      return "Dalam bahasa Inggris tidak ada kata “fastly”; baik adjective maupun adverb tetap “fast”.";
+      return en ? "“fastly” is not a standard word; both adjective and adverb are “fast”." : "Dalam bahasa Inggris tidak ada kata “fastly”; baik adjective maupun adverb tetap “fast”.";
     }
     if (q.answer === "well" && word === "good") {
-      return "Untuk menerangkan cara melakukan kata kerja aksi, ubah adjective “good” menjadi adverb “well”.";
+      return en ? "To describe how an action is done, change adjective “good” to adverb “well”." : "Untuk menerangkan cara melakukan kata kerja aksi, ubah adjective “good” menjadi adverb “well”.";
     }
     if (q.answer.endsWith("ly") && word === q.cue) {
-      return `Bagian ini menerangkan kata kerja, jadi ubah adjective “${q.cue}” menjadi adverb (-ly): “${q.answer}”.`;
+      return en ? `This blank modifies a verb, so change adjective “${q.cue}” to adverb (-ly): “${q.answer}”.` : `Bagian ini menerangkan kata kerja, jadi ubah adjective “${q.cue}” menjadi adverb (-ly): “${q.answer}”.`;
     }
     if (!q.answer.endsWith("ly") && word.endsWith("ly")) {
-      return `Setelah linking verb (look/smell/be) atau sebelum kata benda, gunakan adjective “${q.answer}”, bukan adverb “${word}”.`;
+      return en ? `After a linking verb (look/smell/be) or before a noun, use adjective “${q.answer}”, not adverb “${word}”.` : `Setelah linking verb (look/smell/be) atau sebelum kata benda, gunakan adjective “${q.answer}”, bukan adverb “${word}”.`;
     }
-    return `Bentuk “${input.trim()}” belum tepat. Perhatikan apakah posisi ini membutuhkan adjective atau adverb.`;
+    return en ? `“${input.trim()}” doesn't fit here. Check whether an adjective or adverb is needed.` : `Bentuk “${input.trim()}” belum tepat. Perhatikan apakah posisi ini membutuhkan adjective atau adverb.`;
   }
   if (q.topic === "gerunds") {
     const expectsInfinitive = q.answer.startsWith("to ");
-    if (expectsInfinitive && word.endsWith("ing") && !word.startsWith("to ")) return `Kata kerja sebelum bagian kosong ini membutuhkan to-infinitive (“${q.answer}”), bukan gerund (“${word}”).`;
-    if (expectsInfinitive && word === q.cue) return `Tambahkan “to” sebelum kata kerja dasar: “${q.answer}”.`;
-    if (expectsInfinitive && word.startsWith("to ") && word.endsWith("ing")) return `Setelah “to” pada infinitive, gunakan bentuk dasar V1 (“${q.answer}”), bukan -ing.`;
-    if (!expectsInfinitive && word.startsWith("to ")) return `Posisi ini membutuhkan gerund (-ing) “${q.answer}”, bukan to-infinitive.`;
-    if (!expectsInfinitive && word === q.cue) return `Ubah kata dasar “${q.cue}” menjadi bentuk gerund (-ing): “${q.answer}”.`;
-    return `Bentuk “${input.trim()}” belum tepat. Perhatikan apakah posisi ini membutuhkan gerund (-ing) atau to-infinitive (to + V1).`;
+    if (expectsInfinitive && word.endsWith("ing") && !word.startsWith("to ")) return en ? `The word before the blank requires a to-infinitive (“${q.answer}”), not a gerund (“${word}”).` : `Kata kerja sebelum bagian kosong ini membutuhkan to-infinitive (“${q.answer}”), bukan gerund (“${word}”).`;
+    if (expectsInfinitive && word === q.cue) return en ? `Add “to” before the base verb: “${q.answer}”.` : `Tambahkan “to” sebelum kata kerja dasar: “${q.answer}”.`;
+    if (expectsInfinitive && word.startsWith("to ") && word.endsWith("ing")) return en ? `After infinitive “to”, use the base verb V1 (“${q.answer}”), not -ing.` : `Setelah “to” pada infinitive, gunakan bentuk dasar V1 (“${q.answer}”), bukan -ing.`;
+    if (!expectsInfinitive && word.startsWith("to ")) return en ? `This position requires a gerund (-ing) “${q.answer}”, not a to-infinitive.` : `Posisi ini membutuhkan gerund (-ing) “${q.answer}”, bukan to-infinitive.`;
+    if (!expectsInfinitive && word === q.cue) return en ? `Change the base verb “${q.cue}” to its gerund (-ing) form: “${q.answer}”.` : `Ubah kata dasar “${q.cue}” menjadi bentuk gerund (-ing): “${q.answer}”.`;
+    return en ? `“${input.trim()}” doesn't fit. Check whether this pattern needs a gerund (-ing) or to-infinitive (to + V1).` : `Bentuk “${input.trim()}” belum tepat. Perhatikan apakah posisi ini membutuhkan gerund (-ing) atau to-infinitive (to + V1).`;
   }
   if (q.topic === "relatives") {
-    if (q.answer === "which" && word === "that") return "Ada tanda koma sebelum bagian kosong (non-defining clause): tidak boleh memakai “that”, gunakan “which”.";
-    if (q.answer === "that" && !q.acceptedAnswers && word === "which") return "Setelah superlatif (the best/first/only) atau everything/something, gunakan “that”, bukan “which”.";
+    if (q.answer === "which" && word === "that") return en ? "There is a comma before the blank (non-defining clause): never use “that”; use “which”." : "Ada tanda koma sebelum bagian kosong (non-defining clause): tidak boleh memakai “that”, gunakan “which”.";
+    if (q.answer === "that" && !q.acceptedAnswers && word === "which") return en ? "After superlatives (the best/first/only) or everything/something, use “that”, not “which”." : "Setelah superlatif (the best/first/only) atau everything/something, gunakan “that”, bukan “which”.";
     if (q.answer === "who" && (word === "which" || word === "that")) return q.prompt.includes(",")
-      ? "Klausa dengan koma yang merujuk pada orang wajib memakai “who”, bukan “that” atau “which”."
-      : "Yang dijelaskan adalah orang, bukan benda: gunakan “who”.";
-    if (q.answer === "whose") return "Kata setelah bagian kosong adalah benda yang dimiliki: gunakan “whose” untuk menyatakan kepemilikan.";
-    if (q.answer === "where" && (word === "which" || word === "that")) return "Klausa ini menjelaskan tempat terjadinya suatu aktivitas (di mana): gunakan “where”.";
-    if (word === "who" && (q.answer === "that" || q.answer === "which")) return "“Who” hanya untuk orang; untuk benda gunakan “that” atau “which”.";
-    return `Kata penghubung “${input.trim()}” belum sesuai. Pilih antara that, which, who, whose, atau where sesuai konteks kalimat.`;
+      ? (en ? "A non-defining clause between commas referring to a person requires “who”, not “that” or “which”." : "Klausa dengan koma yang merujuk pada orang wajib memakai “who”, bukan “that” atau “which”.")
+      : (en ? "This refers to a person, not a thing: use “who”." : "Yang dijelaskan adalah orang, bukan benda: gunakan “who”.");
+    if (q.answer === "whose") return en ? "The word after the blank is a possessed noun: use “whose” to show possession." : "Kata setelah bagian kosong adalah benda yang dimiliki: gunakan “whose” untuk menyatakan kepemilikan.";
+    if (q.answer === "where" && (word === "which" || word === "that")) return en ? "This clause describes the place where an action happens: use “where”." : "Klausa ini menjelaskan tempat terjadinya suatu aktivitas (di mana): gunakan “where”.";
+    if (word === "who" && (q.answer === "that" || q.answer === "which")) return en ? "“Who” is only for people; for things use “that” or “which”." : "“Who” hanya untuk orang; untuk benda gunakan “that” atau “which”.";
+    return en ? `“${input.trim()}” doesn't fit here. Choose between that, which, who, whose, or where based on the noun.` : `Kata penghubung “${input.trim()}” belum sesuai. Pilih antara that, which, who, whose, atau where sesuai konteks kalimat.`;
   }
   if (q.topic === "modals") {
-    if (word.includes(" to")) return "Modal auxiliary (can, could, should, must, might) langsung diikuti V1 murni tanpa “to”.";
-    if (q.answer === "could" && word === "can" && q.rule.includes("masa lalu")) return "Konteks kalimat ini berada di masa lalu: gunakan bentuk lampau “could”, bukan “can”.";
-    if (q.answer === "can" && word === "could") return "Konteks ini menyatakan kemampuan saat ini (fakta sekarang): gunakan “can”.";
-    return `Modal “${input.trim()}” belum sesuai dengan makna pada konteks ini (${q.rule.toLowerCase()}).`;
+    if (word.includes(" to")) return en ? "Core modals (can, could, should, must, might) take a bare V1 without “to”." : "Modal auxiliary (can, could, should, must, might) langsung diikuti V1 murni tanpa “to”.";
+    if (q.answer === "could" && word === "can" && (q.rule.includes("masa lalu") || q.rule.toLowerCase().includes("past"))) return en ? "The context is in the past: use “could”, not “can”." : "Konteks kalimat ini berada di masa lalu: gunakan bentuk lampau “could”, bukan “can”.";
+    if (q.answer === "can" && word === "could") return en ? "This describes present ability: use “can”." : "Konteks ini menyatakan kemampuan saat ini (fakta sekarang): gunakan “can”.";
+    return en ? `“${input.trim()}” doesn't match the intended modal meaning (${q.rule.toLowerCase()}).` : `Modal “${input.trim()}” belum sesuai dengan makna pada konteks ini (${q.rule.toLowerCase()}).`;
   }
   if (q.topic === "conjunctions") {
-    if (q.answer === "although" && word === "but") return "“But” tidak diletakkan di awal kalimat seperti ini atau tanpa koma di tengah klausa bertingkat; gunakan “although”.";
-    if (q.answer === "but" && (word === "although" || word === "because")) return "Dua klausa utama ini berlawanan dan dipisahkan koma: gunakan “but”.";
-    if (q.answer === "because" && word === "so") return "Klausa setelah bagian kosong adalah penyebab (alasan), bukan akibat: gunakan “because”.";
-    if (q.answer === "so" && word === "because") return "Klausa setelah bagian kosong adalah hasil/akibat dari klausa pertama: gunakan “so”.";
-    if (q.answer === "unless" && word === "if") return "Menggunakan “if” di sini membuat maknanya terbalik dari konteks kalimat. Gunakan “unless” (kecuali jika).";
-    return `Kata sambung “${input.trim()}” belum sesuai dengan hubungan logika antar kedua klausa.`;
+    if (q.answer === "although" && word === "but") return en ? "“But” cannot open a subordinate clause like this; use “although”." : "“But” tidak diletakkan di awal kalimat seperti ini atau tanpa koma di tengah klausa bertingkat; gunakan “although”.";
+    if (q.answer === "but" && (word === "although" || word === "because")) return en ? "These two contrasting main clauses are joined after a comma: use “but”." : "Dua klausa utama ini berlawanan dan dipisahkan koma: gunakan “but”.";
+    if (q.answer === "because" && word === "so") return en ? "The clause after the blank gives the reason, not the result: use “because”." : "Klausa setelah bagian kosong adalah penyebab (alasan), bukan akibat: gunakan “because”.";
+    if (q.answer === "so" && word === "because") return en ? "The clause after the blank gives the result of the first clause: use “so”." : "Klausa setelah bagian kosong adalah hasil/akibat dari klausa pertama: gunakan “so”.";
+    if (q.answer === "unless" && word === "if") return en ? "Using “if” reverses the meaning here. Use “unless” (= if … not)." : "Menggunakan “if” di sini membuat maknanya terbalik dari konteks kalimat. Gunakan “unless” (kecuali jika).";
+    return en ? `“${input.trim()}” does not fit the logical relationship between the two clauses.` : `Kata sambung “${input.trim()}” belum sesuai dengan hubungan logika antar kedua klausa.`;
   }
   if (q.topic === "plurals") {
-    return `Bentuk “${input.trim()}” belum sesuai. Perhatikan jumlah atau ciri kata bendanya (tunggal, jamak, atau selalu jamak).`;
+    return en ? `“${input.trim()}” doesn't fit here. Check whether the noun is singular, plural, or always plural.` : `Bentuk “${input.trim()}” belum sesuai. Perhatikan jumlah atau ciri kata bendanya (tunggal, jamak, atau selalu jamak).`;
   }
   return q.hint;
 }

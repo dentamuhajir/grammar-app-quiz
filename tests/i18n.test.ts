@@ -32,7 +32,10 @@ import { buildGerundQuestion, GERUND_PATTERNS, gerundGuide } from "../src/gramma
 import { buildStructureQuestion, STRUCTURE_LABELS, structureItems, type StructureFocus } from "../src/grammar/structureSentences";
 import { getBasicsTopicGuide } from "../src/grammar/basics/topicGuidesEn";
 import { TopicGuide } from "../src/ui/TopicGuide";
-import type { BasicsTopic } from "../src/grammar/basics/engine";
+import { checkBasicsAnswer, createDeck, mistakeHint, type BasicsTopic } from "../src/grammar/basics/engine";
+import { BASICS_QUESTIONS_EN, resolveBasicsQuestion } from "../src/grammar/basics/questionsEn";
+import { BASICS_LABELS, getBasicsSublabel } from "../src/grammar/labels";
+import { BasicsPractice, BasicsTopicPicker } from "../src/ui/BasicsPractice";
 
 test("locale defaults to English and persists cleanly", () => {
   const store = new Map<string, string>();
@@ -274,4 +277,71 @@ test("Sentence Guide (TopicGuide + all 15 focus guides + gerundGuide) has zero I
       }
     }
   }
+});
+
+test("Grammar Topics (all 28 guides, sublabels, 721 questions, mistakeHint & UI) have zero Indonesian leakage in EN mode", () => {
+  const INDONESIAN_LEAK = /\b(Aturan|Contoh Kalimat|Rumus|Kurang tepat|Bandingkan makna|Padanan Indonesia|Bahan kalimat|Subjek|Pelengkap|Keterangan|Penghubung|Gunakan|dipakai|kalimat|benda|kegiatan|sebelum|sesudah|adalah|tidak|untuk|dengan|pada|yang|atau|ketik|pilih|pelajari|jawaban|belum tepat)\b/i;
+
+  const allTopics = Object.keys(BASICS_LABELS) as BasicsTopic[];
+  assert.equal(allTopics.length, 28);
+
+  for (const topic of allTopics) {
+    const sublabelEn = getBasicsSublabel(topic, "en");
+    assert.ok(sublabelEn.length > 5, `Missing EN sublabel for ${topic}`);
+    assert.doesNotMatch(sublabelEn, INDONESIAN_LEAK, `Indonesian leak in sublabel for ${topic}: ${sublabelEn}`);
+
+    const html = renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        initialLocale: "en",
+        children: createElement(TopicGuide, { guide: getBasicsTopicGuide(topic, "en") }),
+      }),
+    );
+    assert.match(html, /Rules &amp; Usage Patterns/, `Missing EN heading for ${topic}`);
+    assert.match(html, /Example Sentences/, `Missing EN examples heading for ${topic}`);
+    assert.doesNotMatch(html, INDONESIAN_LEAK, `Indonesian leak in EN TopicGuide for ${topic}`);
+  }
+
+  const allQuestions = createDeck("all");
+  assert.ok(allQuestions.length >= 700, `Expected full Basics deck, got ${allQuestions.length}`);
+  for (const raw of allQuestions) {
+    assert.ok(BASICS_QUESTIONS_EN[raw.id], `Missing EN translation for Basics question: ${raw.topic}/${raw.id}`);
+    const enQ = resolveBasicsQuestion(raw, "en");
+    assert.equal(checkBasicsAnswer(enQ, enQ.answer), "correct", `EN answer failed check for ${enQ.id}`);
+    for (const [field, value] of [
+      ["rule", enQ.rule],
+      ["prompt", enQ.prompt],
+      ["context", enQ.context ?? ""],
+      ["cue", enQ.cue ?? ""],
+      ["hint", enQ.hint],
+      ["explanation", enQ.explanation],
+    ] as const) {
+      assert.doesNotMatch(value, INDONESIAN_LEAK, `Indonesian leak in ${enQ.topic}/${enQ.id}.${field}: ${value}`);
+    }
+    const hintEn = mistakeHint(enQ, "wrong", "en");
+    assert.doesNotMatch(hintEn, INDONESIAN_LEAK, `Indonesian leak in mistakeHint for ${enQ.topic}/${enQ.id}: ${hintEn}`);
+  }
+
+  const enBasicsHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: [
+        createElement(BasicsPractice, { key: "practice" }),
+        createElement(BasicsTopicPicker, { key: "picker", filter: "all", onChange() {} }),
+      ],
+    }),
+  );
+  assert.match(enBasicsHtml, /Mixed · all topics/);
+  assert.match(enBasicsHtml, /Nouns &amp; determiners/);
+  assert.match(enBasicsHtml, /Your answer/);
+  assert.doesNotMatch(enBasicsHtml, /Campuran · semua topik/);
+  assert.doesNotMatch(enBasicsHtml, /Kata benda &amp; penentu/);
+
+  const idBasicsHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "id",
+      children: createElement(BasicsTopicPicker, { filter: "all", onChange() {} }),
+    }),
+  );
+  assert.match(idBasicsHtml, /Campuran · semua topik/);
+  assert.match(idBasicsHtml, /Kata benda &amp; penentu/);
 });
