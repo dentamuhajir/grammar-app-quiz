@@ -1,5 +1,6 @@
 import { sentenceGuide } from "../grammar/explanations";
 import type { Question } from "../grammar/types";
+import { useLocale } from "../i18n/LocaleContext";
 
 export function SentenceExplanation({
   question,
@@ -10,15 +11,20 @@ export function SentenceExplanation({
   solved: boolean;
   onExplore: () => void;
 }) {
-  const guide = sentenceGuide(question);
+  const { locale, t } = useLocale();
+  const guide = sentenceGuide(question, locale);
   return (
     <div className="sentence-sheet-content">
       <div className="sentence-help-block">
-        <span className="sheet-section-label">Rumus / Pola Kalimat</span>
+        <span className="sheet-section-label">
+          {t({ en: "Formula / Sentence Pattern", id: "Rumus / Pola Kalimat" })}
+        </span>
         <p className="sentence-formula">{guide.formula}</p>
         <p className="sentence-glossary">
-          V1 = bentuk dasar · V2 = bentuk lampau · V3 = past participle · V-ing
-          = bentuk -ing
+          {t({
+            en: "V1 = base form · V2 = past simple · V3 = past participle · V-ing = -ing form",
+            id: "V1 = bentuk dasar · V2 = bentuk lampau · V3 = past participle · V-ing = bentuk -ing",
+          })}
         </p>
         {!solved &&
           guide.notes.map((note) => (
@@ -32,9 +38,9 @@ export function SentenceExplanation({
         <>
           <section
             className="sentence-explanation"
-            aria-label="Penjelasan jawaban"
+            aria-label={t({ en: "Answer explanation", id: "Penjelasan jawaban" })}
           >
-            <h3>Mengapa bentuknya begitu?</h3>
+            <h3>{t({ en: "Why is it formed this way?", id: "Mengapa bentuknya begitu?" })}</h3>
             <ul>
               {guide.reasons.map((reason) => (
                 <li key={reason}>{reason}</li>
@@ -44,8 +50,8 @@ export function SentenceExplanation({
               <table className="sentence-table">
                 <thead>
                   <tr>
-                    <th scope="col">Bagian kalimat</th>
-                    <th scope="col">Fungsi</th>
+                    <th scope="col">{t({ en: "Sentence part", id: "Bagian kalimat" })}</th>
+                    <th scope="col">{t({ en: "Role", id: "Fungsi" })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -66,7 +72,7 @@ export function SentenceExplanation({
           </section>
 
           {!question.focused && <button type="button" className="btn btn-ghost" onClick={onExplore}>
-            Buka di Tenses Explorer
+            {t({ en: "Open in Tenses Explorer", id: "Buka di Tenses Explorer" })}
           </button>}
         </>
       )}

@@ -265,7 +265,7 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
               {copied ? t({ en: "✓ Copied", id: "✓ Tersalin" }) : t({ en: "Copy sentence", id: "Salin kalimat" })}
             </button>
           </div>
-          <SentencePlayback text={question.answer} question={question} />
+          <SentencePlayback text={question.answer} question={question} showReading={false} />
           {translation && <p className="tenses-translation" lang="id">🇮🇩 {translation.text}</p>}
           {activePair && <div className="tenses-passive-pair">
             <span>{t({ en: "Active voice equivalent:", id: "Kalimat aktif sepadan:" })}</span> <strong lang="en">{activePair}</strong>
