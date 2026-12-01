@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   PLAYBOOKS,
   PLAYBOOK_CATEGORIES,
@@ -6,6 +6,7 @@ import {
   getPlaybookById,
   playbookExampleText,
   type Playbook,
+  type PlaybookId,
   type PlaybookSituation,
   type PlaybookGrammarLink,
 } from "../grammar/playbooks";
@@ -20,6 +21,10 @@ type PlaybookTab = "mapping" | "cheatsheet" | "quiz";
 type CompanionTab = "cheatsheet" | "quiz";
 type GrammarMode = "explorer" | "basics" | "sentences";
 type NavigateGrammar = (mode: GrammarMode, detail: RouteDetail) => void;
+
+function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>) {
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
 
 function GrammarLinks({ links, onNavigateRoute }: {
   links: PlaybookGrammarLink[];
@@ -37,7 +42,7 @@ function GrammarLinks({ links, onNavigateRoute }: {
         return (
           <a key={`${link.kind}-${link.id}`} href={buildAppHref(locale, mode, getAppBase(), link.id)}
             onClick={(event) => {
-              if (!onNavigateRoute || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              if (!onNavigateRoute || !isPlainLeftClick(event)) return;
               event.preventDefault();
               onNavigateRoute(mode, link.id);
             }}>
@@ -403,10 +408,10 @@ export function PlaybookPractice({
   initialPlaybookId?: string;
   onStartRoleplay?: (starterId: string) => void;
   onNavigateRoute?: NavigateGrammar;
-  onSelectPlaybook?: (id: string) => void;
+  onSelectPlaybook?: (id: PlaybookId) => void;
 }) {
   const desktop = useDesktopLayout();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [selectedId, setSelectedId] = useState(
     () => (initialPlaybookId && getPlaybookById(initialPlaybookId)?.id) || PLAYBOOKS[0].id,
   );
@@ -417,11 +422,9 @@ export function PlaybookPractice({
   const mainScrollRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (initialPlaybookId && getPlaybookById(initialPlaybookId)) {
-      setSelectedId(initialPlaybookId);
-      setTab("mapping");
-      setActiveSituationId(null);
-    }
+    setSelectedId(getPlaybookById(initialPlaybookId ?? "")?.id ?? PLAYBOOKS[0].id);
+    setTab("mapping");
+    setActiveSituationId(null);
   }, [initialPlaybookId]);
 
   const playbook = getPlaybookById(selectedId) ?? PLAYBOOKS[0];
@@ -434,7 +437,7 @@ export function PlaybookPractice({
         .join(" ").toLocaleLowerCase().includes(query))),
   })).filter((category) => category.items.length > 0);
 
-  function selectPlaybook(id: string) {
+  function selectPlaybook(id: PlaybookId) {
     setSelectedId(id);
     onSelectPlaybook?.(id);
     setTab("mapping");
@@ -513,12 +516,16 @@ export function PlaybookPractice({
                   {category.items.map((item) => {
                     const active = item.id === playbook.id;
                     return (
-                      <button
+                      <a
                         key={item.id}
-                        type="button"
-                        aria-pressed={active}
+                        href={buildAppHref(locale, "playbooks", getAppBase(), item.id)}
+                        aria-current={active ? "page" : undefined}
                         className={`playbooks-nav-item ${active ? "active" : ""}`}
-                        onClick={() => selectPlaybook(item.id)}
+                        onClick={(event) => {
+                          if (!isPlainLeftClick(event)) return;
+                          event.preventDefault();
+                          selectPlaybook(item.id);
+                        }}
                       >
                         <span className="playbooks-nav-icon" aria-hidden="true">
                           {item.icon}
@@ -530,7 +537,7 @@ export function PlaybookPractice({
                             {t({ en: "situations", id: "situasi" })}
                           </small>
                         </span>
-                      </button>
+                      </a>
                     );
                   })}
                 </div>
@@ -632,16 +639,20 @@ export function PlaybookPractice({
               {category.items.map((item) => {
                 const active = item.id === playbook.id;
                 return (
-                  <button
+                  <a
                     key={item.id}
-                    type="button"
-                    aria-pressed={active}
+                    href={buildAppHref(locale, "playbooks", getAppBase(), item.id)}
+                    aria-current={active ? "page" : undefined}
                     className={`playbook-pill ${active ? "active" : ""}`}
-                    onClick={() => selectPlaybook(item.id)}
+                    onClick={(event) => {
+                      if (!isPlainLeftClick(event)) return;
+                      event.preventDefault();
+                      selectPlaybook(item.id);
+                    }}
                   >
                     <span aria-hidden="true">{item.icon}</span>
                     <span>{t(item.title)}</span>
-                  </button>
+                  </a>
                 );
               })}
             </div>

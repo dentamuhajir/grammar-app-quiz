@@ -13,11 +13,19 @@
 - Materi perjalanan membedakan Present Continuous untuk rencana pribadi yang sudah diatur dari Present Simple untuk jadwal resmi.
 - Tes cepat: `npm run test:playbooks` (suite `qa` dan `i18n`), atau `npm test -- qa i18n`. `npm test` tetap menjalankan seluruh suite. Runner memakai direktori sementara di proyek pada Windows agar tidak terhambat path TEMP pendek.
 - Verifikasi tahap 2: TypeScript dan seluruh 145 tes lulus. Tes terarah mencakup 24 tes (~1 detik waktu pengujian, ~4 detik termasuk persiapan); seluruh suite berjalan ~12 detik. Tampilan baru memakai komponen tahap 1; pemeriksaan interaktif browser tetap belum terverifikasi.
-- **Tahap 3–4 belum dikerjakan.**
+- **Tahap 3 sudah diimplementasikan:** tambah `formal-emails`, `meetings-deadlines`, `presentations-discussions`, `invitations-responses`, dan `directions-transport`. Total kini 15 playbook, 60 situasi, dan 75 soal; setiap playbook baru memiliki 4 situasi dan 5 soal campuran pola/respons dengan konten EN–ID.
+- Chat tahap 3 memakai starter `deadline`, `study`, `birthday`, dan `directions`. Email Formal belum memiliki starter khusus, sehingga tombol Chat disembunyikan. Jumlah starter tetap 35.
+- Materi tahap 3 mencakup permintaan formal tidak langsung, Present Perfect, passive, conditionals Type 1–2, modal negosiasi, perbandingan, although/however, respons undangan, Future Continuous, imperatives, serta preposisi tempat dan gerakan. Semua situasi memakai komponen Language Map yang sudah ada.
+- Verifikasi tahap 3: TypeScript, 25 tes terarah, dan seluruh 146 tes lulus. Tes render EN–ID otomatis mencakup kelima playbook baru, validitas tautan materi, dan visibilitas tombol Chat opsional.
+- **Tahap 4 sudah diimplementasikan:** tambah `problems-handover`, `wishes-regrets`, `introductions-childhood`, `reported-messages`, dan `shared-living`. Total akhir 20 playbook, 80 situasi, dan 100 soal dengan konten EN–ID.
+- Chat tahap 4 memakai `handover`, `exchange`, dan `flatmate`. Penyesalan/Harapan dan Reported Speech memakai opsi tanpa tombol Chat sampai tersedia starter yang sesuai; jumlah starter tetap 35.
+- Setiap playbook memiliki URL `/playbooks/:id` dan `/id/playbooks/:id`, judul dan deskripsi metadata sesuai bahasa, serta tautan navigasi yang mendukung Ctrl/Cmd+Click. Pilihan playbook mengikuti rute saat membuka URL langsung, berpindah bahasa, dan memakai riwayat browser. Tautan dari Chat menuju URL playbook yang sesuai.
+- Verifikasi tahap 4: TypeScript, seluruh 149 tes, dan build produksi lulus. Tes mencakup seluruh 20 rute EN–ID dengan base path, metadata unik, URL tidak valid, render playbook terpilih, pergantian bahasa, serta simulasi navigasi history. Build masih memberi peringatan ukuran bundle JavaScript.
+- **Keempat tahap sudah diimplementasikan.** Pemeriksaan interaktif browser tetap belum terverifikasi; tes rute menggunakan simulasi history dan tes render EN–ID.
 
 ---
 
-## Kondisi Saat Ini (Baseline)
+## Baseline Sebelum Upgrade
 - **Layout desktop 3 panel sudah selesai** di `src/ui/PlaybookPractice.tsx`, `src/App.tsx`, dan `src/index.css` (Panel Kiri: daftar playbook + jump situasi; Panel Tengah: hero + kartu situasi; Panel Kanan: companion 2 tab `Cheat Sheet` & `Latihan Refleks`).
 - **Routing deep-link sudah selesai** di `src/routing.ts` (`buildAppHref`, `TENSE_SLUGS`, `TOPIC_SLUGS`, `FOCUS_SLUGS`) untuk `/tenses/:tense`, `/topics/:topic`, `/sentences/:focus` beserta versi `/id/...`.
 - **Konten saat ini:** 5 playbook (`job-interview`, `holiday-stories`, `daily-catchup`, `work-study-update`, `plans-advice`), 19 situasi, 13 soal kuis di `src/grammar/playbooks.ts`.

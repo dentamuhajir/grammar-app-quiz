@@ -5899,6 +5899,11 @@ button:focus-visible {
   gap: 0.55rem;
 }
 
+.playbook-pill,
+.playbooks-nav-item {
+  text-decoration: none;
+}
+
 .playbook-picker-grouped {
   display: grid;
   gap: 0.85rem;

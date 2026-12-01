@@ -3,6 +3,14 @@ import type { BasicsTopic } from "./basics/engine";
 import type { MultiQuizFilter } from "./generator";
 import type { Tense } from "./types";
 import { PRIORITY_PLAYBOOKS } from "./playbooksPriority";
+import { WORK_SOCIAL_PLAYBOOKS } from "./playbooksWorkSocial";
+import { FINAL_PLAYBOOKS } from "./playbooksFinal";
+
+export type PlaybookId =
+  | "job-interview" | "holiday-stories" | "daily-catchup" | "work-study-update" | "plans-advice"
+  | "ordering-food" | "complaints-refunds" | "airport-hotel" | "doctor-pharmacy" | "apologies-mistakes"
+  | "formal-emails" | "meetings-deadlines" | "presentations-discussions" | "invitations-responses" | "directions-transport"
+  | "problems-handover" | "wishes-regrets" | "introductions-childhood" | "reported-messages" | "shared-living";
 
 export type PlaybookPatternLayer = "tense" | "modal" | "question" | "structure";
 export type PlaybookQuizKind = "pattern" | "response";
@@ -82,7 +90,7 @@ export interface PlaybookQuizItem {
 }
 
 export interface Playbook {
-  id: string;
+  id: PlaybookId;
   category: PlaybookCategory;
   icon: string;
   badge: LocalizedText;
@@ -1729,6 +1737,8 @@ export const PLAYBOOKS: readonly Playbook[] = [
     ],
   },
   ...PRIORITY_PLAYBOOKS,
+  ...WORK_SOCIAL_PLAYBOOKS,
+  ...FINAL_PLAYBOOKS,
 ];
 
 export function getPlaybookById(id: string): Playbook | undefined {

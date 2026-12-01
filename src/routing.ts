@@ -10,11 +10,12 @@ import {
 import { getSentenceFocusGroups, SENTENCE_FOCUS_GROUPS } from "./grammar/sentenceSettings";
 import { getTenseGuide } from "./grammar/tenseGuides";
 import type { Tense } from "./grammar/types";
+import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
 
 export type PracticeMode = keyof typeof PRACTICE_LABELS;
 export type SentenceFocus = NonNullable<MultiQuizFilter["focus"]>;
-export type RouteDetail = Tense | BasicsTopic | SentenceFocus;
+export type RouteDetail = Tense | BasicsTopic | SentenceFocus | PlaybookId;
 
 export const DEFAULT_PRACTICE_MODE: PracticeMode = "sentences";
 
@@ -66,6 +67,10 @@ export const FOCUS_SLUGS: Record<SentenceFocus, string> = Object.fromEntries(
   SENTENCE_FOCUSES.map((focus) => [focus, camelToKebab(focus)]),
 ) as Record<SentenceFocus, string>;
 
+export const PLAYBOOK_SLUGS: Record<PlaybookId, string> = Object.fromEntries(
+  PLAYBOOKS.map((playbook) => [playbook.id, playbook.id]),
+) as Record<PlaybookId, string>;
+
 function buildSlugLookup<T extends string>(map: Record<T, string>): {
   canonical: Map<string, T>;
   aliases: Map<string, T>;
@@ -85,6 +90,11 @@ function buildSlugLookup<T extends string>(map: Record<T, string>): {
 const TENSE_LOOKUP = buildSlugLookup(TENSE_SLUGS);
 const TOPIC_LOOKUP = buildSlugLookup(TOPIC_SLUGS);
 const FOCUS_LOOKUP = buildSlugLookup(FOCUS_SLUGS);
+const PLAYBOOK_LOOKUP = buildSlugLookup(PLAYBOOK_SLUGS);
+
+export function isPlaybookId(value: unknown): value is PlaybookId {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(PLAYBOOK_SLUGS, value);
+}
 
 export function isTenseId(value: unknown): value is Tense {
   return typeof value === "string" && value in TENSE_SLUGS;
@@ -135,8 +145,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
       id: "Grammar Playbooks — Peta Pola Kalimat Situasi Nyata | Grammar Drill",
     },
     description: {
-      en: "Explore English language patterns, common mistakes, and reflex quizzes for job interviews, travel, food orders, refunds, health visits, apologies, and everyday conversations.",
-      id: "Pelajari pola kalimat bahasa Inggris, kesalahan umum, dan kuis refleks untuk interview kerja, perjalanan, pesan makanan, refund, kunjungan dokter, permintaan maaf, dan obrolan harian.",
+      en: "Explore 20 real-life English playbooks with language patterns, common mistakes, and reflex quizzes for work, travel, study, services, health, and everyday conversations.",
+      id: "Jelajahi 20 playbook bahasa Inggris situasi nyata dengan pola kalimat, kesalahan umum, dan kuis refleks untuk kerja, perjalanan, studi, layanan, kesehatan, dan obrolan harian.",
     },
   },
   articles: {
@@ -209,7 +219,9 @@ function matchDetail(
         ? TOPIC_LOOKUP
         : mode === "sentences"
           ? FOCUS_LOOKUP
-          : undefined;
+          : mode === "playbooks"
+            ? PLAYBOOK_LOOKUP
+            : undefined;
   if (!lookup) return { detail: undefined, invalidOrAlias: true };
 
   const exact = lookup.canonical.get(rawSegment);
@@ -223,8 +235,8 @@ function matchDetail(
 
 /**
  * Parse a pathname into `{ locale, mode, detail, needsNormalize }`.
- * - Default English lives at root: `/`, `/topics`, `/topics/passive-voice`, `/tenses/present-perfect`, `/sentences/modals`
- * - Indonesian lives under `/id`: `/id`, `/id/topics/passive-voice`, `/id/tenses/present-perfect`, `/id/sentences/modals`
+ * - Default English lives at root: `/`, `/topics/passive-voice`, `/tenses/present-perfect`, `/sentences/modals`, `/playbooks/shared-living`
+ * - Indonesian lives under `/id`, including `/id/playbooks/shared-living`.
  * - Explicit `/en/...`, camelCase detail aliases, trailing slashes, or unknown segments mark `needsNormalize: true`.
  */
 export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
@@ -290,6 +302,9 @@ export function buildAppPath(locale: Locale, mode: PracticeMode, detail?: RouteD
   if (mode === "explorer" && isTenseId(detail)) {
     return `${localePrefix}/tenses/${TENSE_SLUGS[detail]}`;
   }
+  if (mode === "playbooks" && isPlaybookId(detail)) {
+    return `${localePrefix}/playbooks/${PLAYBOOK_SLUGS[detail]}`;
+  }
   return `${localePrefix}/${MODE_SLUGS[mode]}`;
 }
 
@@ -344,6 +359,13 @@ export function getRouteMeta(
   mode: PracticeMode,
   detail?: RouteDetail,
 ): { title: string; description: string } {
+  if (mode === "playbooks" && isPlaybookId(detail)) {
+    const playbook = getPlaybookById(detail)!;
+    return {
+      title: `${playbook.title[locale]} | Grammar Playbooks | Grammar Drill`,
+      description: playbook.subtitle[locale],
+    };
+  }
   if (mode === "explorer" && isTenseId(detail)) {
     const label = TENSE_LABELS[detail];
     const guide = getTenseGuide(detail, locale);

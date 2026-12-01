@@ -22,6 +22,7 @@ import {
   buildAppHref,
   getAppBase,
   isBasicsTopicId,
+  isPlaybookId,
   isSentenceFocusId,
   isTenseId,
   navigateAppRoute,
@@ -58,8 +59,8 @@ const EXTRA_MODES: Array<{
   {
     mode: "playbooks",
     description: {
-      en: "Real-life tense mapping & cheat sheets for job interviews, holiday stories, daily chats, and more.",
-      id: "Panduan cepat pemetaan tense untuk interview kerja, cerita liburan, obrolan harian, dan lainnya.",
+      en: "Explore language patterns, common mistakes, and quizzes across 20 real-life scenarios.",
+      id: "Pelajari pola kalimat, kesalahan umum, dan kuis dalam 20 skenario kehidupan nyata.",
     },
   },
   {
@@ -104,7 +105,6 @@ export default function App() {
   });
   const [extraOpen, setExtraOpen] = useState(false);
   const [qaStarterId, setQaStarterId] = useState<string | undefined>(undefined);
-  const [playbookId, setPlaybookId] = useState<string | undefined>(undefined);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; scrollY: number} | null>(null);
 
   const isExtraActive = isExtraPracticeMode(practice);
@@ -210,12 +210,12 @@ export default function App() {
   }
 
   function openPlaybookFromChat(id: string) {
-    setPlaybookId(id);
+    if (!isPlaybookId(id)) return;
     setExtraMode("playbooks");
     setPractice("playbooks");
-    setRouteDetail(undefined);
+    setRouteDetail(id);
     setExplorer(null);
-    navigateAppRoute(locale, "playbooks", { base: appBase });
+    navigateAppRoute(locale, "playbooks", { detail: id, base: appBase });
     window.scrollTo(0, 0);
   }
 
@@ -334,10 +334,13 @@ export default function App() {
           onBack={exitExplorer}
         />
       ) : practice === "sentences" || practice === "basics" ? null : practice === "playbooks" ? (
-        <PlaybookPractice initialPlaybookId={playbookId} onStartRoleplay={openRoleplayFromPlaybook}
-          onSelectPlaybook={setPlaybookId}
+        <PlaybookPractice initialPlaybookId={isPlaybookId(routeDetail) ? routeDetail : undefined} onStartRoleplay={openRoleplayFromPlaybook}
+          onSelectPlaybook={(id) => {
+            setRouteDetail(id);
+            navigateAppRoute(locale, "playbooks", { detail: id, base: appBase });
+          }}
           onNavigateRoute={(mode, detail) => {
-            setExplorer(mode === "explorer" ? { from: "playbooks", scrollY: window.scrollY } : null);
+            setExplorer(mode === "explorer" ? { from: "playbooks", fromDetail: routeDetail, scrollY: window.scrollY } : null);
             setPractice(mode);
             setRouteDetail(detail);
             if (isExtraPracticeMode(mode)) setExtraMode(mode);

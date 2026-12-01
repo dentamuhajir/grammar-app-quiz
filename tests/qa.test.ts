@@ -19,7 +19,7 @@ test("all roleplay starters have distinct openings and complete tutor context", 
 });
 
 test("all playbooks have complete content, valid optional roleplay links, and valid quiz items", () => {
-  assert.equal(PLAYBOOKS.length, 10);
+  assert.equal(PLAYBOOKS.length, 20);
   const starterIds = new Set(ROLEPLAY_STARTERS.map(s => s.id));
   const categoryIds = new Set(PLAYBOOK_CATEGORIES.map(category => category.id));
   assert.equal(new Set(PLAYBOOKS.map(pb => pb.id)).size, PLAYBOOKS.length);
@@ -100,6 +100,47 @@ test("priority playbooks cover all four layers and link only to matching chat sc
   const quizzes = PLAYBOOKS.flatMap(pb => pb.quiz.map(q => q.id));
   assert.equal(new Set(quizzes).size, quizzes.length);
 });
+test("work, academic, and social playbooks have complete practice and matching chat links", () => {
+  const scenarios = [
+    { id: "formal-emails", category: "academic", starter: undefined },
+    { id: "meetings-deadlines", category: "work", starter: "deadline" },
+    { id: "presentations-discussions", category: "academic", starter: "study" },
+    { id: "invitations-responses", category: "social", starter: "birthday" },
+    { id: "directions-transport", category: "travel", starter: "directions" },
+  ];
+  const layers = new Set<string>();
+  for (const scenario of scenarios) {
+    const playbook = getPlaybookById(scenario.id);
+    assert.ok(playbook, scenario.id);
+    assert.equal(playbook.category, scenario.category, scenario.id);
+    assert.equal(playbook.roleplayStarterId, scenario.starter, scenario.id);
+    assert.ok(playbook.situations.length >= 4 && playbook.quiz.length >= 5, scenario.id);
+    if (scenario.starter) assert.equal(getPlaybookByStarterId(scenario.starter)?.id, scenario.id);
+    for (const situation of playbook.situations) layers.add(situation.mainLayer);
+  }
+  assert.deepEqual([...layers].sort(), Object.keys(PLAYBOOK_LAYER_META).sort());
+  const chatLinks = PLAYBOOKS.flatMap(pb => pb.roleplayStarterId ? [pb.roleplayStarterId] : []);
+  assert.equal(new Set(chatLinks).size, chatLinks.length, "Chat must resolve to one matching playbook");
+});
+
+test("final playbooks complete all 20 scenarios with matching optional chat starters", () => {
+  const scenarios = [
+    { id: "problems-handover", category: "work", starter: "handover" },
+    { id: "wishes-regrets", category: "social", starter: undefined },
+    { id: "introductions-childhood", category: "daily", starter: "exchange" },
+    { id: "reported-messages", category: "social", starter: undefined },
+    { id: "shared-living", category: "daily", starter: "flatmate" },
+  ];
+  for (const scenario of scenarios) {
+    const playbook = getPlaybookById(scenario.id);
+    assert.ok(playbook, scenario.id);
+    assert.equal(playbook.category, scenario.category, scenario.id);
+    assert.equal(playbook.roleplayStarterId, scenario.starter, scenario.id);
+    assert.ok(playbook.situations.length >= 4 && playbook.quiz.length >= 5, scenario.id);
+    if (scenario.starter) assert.equal(getPlaybookByStarterId(scenario.starter)?.id, scenario.id);
+  }
+});
+
 const meeting = DIALOGUE_SCENARIOS[0];
 const interview = DIALOGUE_SCENARIOS[1];
 
