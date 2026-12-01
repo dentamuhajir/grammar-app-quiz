@@ -135,8 +135,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
       id: "Grammar Playbooks — Peta Pola Kalimat Situasi Nyata | Grammar Drill",
     },
     description: {
-      en: "Explore English language patterns, common mistakes, and reflex quizzes for job interviews, holiday stories, daily conversations, and workplace updates.",
-      id: "Pelajari pola kalimat bahasa Inggris, kesalahan umum, dan kuis refleks untuk interview kerja, cerita liburan, obrolan harian, dan update pekerjaan.",
+      en: "Explore English language patterns, common mistakes, and reflex quizzes for job interviews, travel, food orders, refunds, health visits, apologies, and everyday conversations.",
+      id: "Pelajari pola kalimat bahasa Inggris, kesalahan umum, dan kuis refleks untuk interview kerja, perjalanan, pesan makanan, refund, kunjungan dokter, permintaan maaf, dan obrolan harian.",
     },
   },
   articles: {

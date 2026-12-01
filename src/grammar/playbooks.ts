@@ -2,6 +2,7 @@ import type { LocalizedText } from "../i18n";
 import type { BasicsTopic } from "./basics/engine";
 import type { MultiQuizFilter } from "./generator";
 import type { Tense } from "./types";
+import { PRIORITY_PLAYBOOKS } from "./playbooksPriority";
 
 export type PlaybookPatternLayer = "tense" | "modal" | "question" | "structure";
 export type PlaybookQuizKind = "pattern" | "response";
@@ -87,7 +88,7 @@ export interface Playbook {
   badge: LocalizedText;
   title: LocalizedText;
   subtitle: LocalizedText;
-  roleplayStarterId: string;
+  roleplayStarterId?: string;
   situations: PlaybookSituation[];
   mentalModel: Array<{
     cue: LocalizedText;
@@ -1702,7 +1703,7 @@ export const PLAYBOOKS: readonly Playbook[] = [
         answer: "I'll bring a spare one for you.",
         explanation: {
           en: "I'll + base verb makes a natural offer at the moment of speaking.",
-          id: "I?ll + kata kerja dasar memberi tawaran yang natural saat berbicara."
+          id: "I'll + kata kerja dasar memberi tawaran yang natural saat berbicara."
         }
       },
       {
@@ -1716,10 +1717,10 @@ export const PLAYBOOKS: readonly Playbook[] = [
         },
         options: [
           "If it will rain, we stay inside.",
-          "If it rains, we'll meet at the indoor caf?.",
+          "If it rains, we'll meet at the indoor cafe.",
           "If it rained yesterday, we met outside."
         ],
-        answer: "If it rains, we'll meet at the indoor caf?.",
+        answer: "If it rains, we'll meet at the indoor cafe.",
         explanation: {
           en: "Present Simple in the if-clause and will in the result describe a realistic future plan.",
           id: "Present Simple pada klausa if dan will pada hasil menggambarkan rencana masa depan yang realistis."
@@ -1727,6 +1728,7 @@ export const PLAYBOOKS: readonly Playbook[] = [
       },
     ],
   },
+  ...PRIORITY_PLAYBOOKS,
 ];
 
 export function getPlaybookById(id: string): Playbook | undefined {

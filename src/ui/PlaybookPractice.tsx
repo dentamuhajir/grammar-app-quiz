@@ -252,8 +252,8 @@ export function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
           en: "Which response best fits this situation? Consider meaning, grammar, and politeness.",
           id: "Respons mana yang paling sesuai dengan situasi ini? Perhatikan makna, grammar, dan kesopanan.",
         }) : t({
-          en: "Which main tense or structure fits best to answer this question?",
-          id: "Tense atau pola utama mana yang paling pas untuk menjawab pertanyaan ini?",
+          en: "Choose the grammar pattern or form that best fits the prompt.",
+          id: "Pilih pola grammar atau bentuk yang paling sesuai dengan soal.",
         })}
       </p>
 
@@ -448,6 +448,7 @@ export function PlaybookPractice({
     target?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  const roleplayStarterId = playbook.roleplayStarterId;
   const hero = (
     <header className="playbook-hero">
       <div className="playbook-hero-text">
@@ -463,11 +464,11 @@ export function PlaybookPractice({
         <h2>{t(playbook.title)}</h2>
         <p>{t(playbook.subtitle)}</p>
       </div>
-      {onStartRoleplay && (
+      {onStartRoleplay && roleplayStarterId && (
         <button
           type="button"
           className="btn btn-primary playbook-chat-cta"
-          onClick={() => onStartRoleplay(playbook.roleplayStarterId)}
+          onClick={() => onStartRoleplay(roleplayStarterId)}
         >
           💬 {t({ en: "Practice in AI Chat →", id: "Latih Simulasi di Chat →" })}
         </button>

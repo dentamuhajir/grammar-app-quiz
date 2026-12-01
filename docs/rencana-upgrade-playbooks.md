@@ -8,7 +8,12 @@
 - `mainTense` dipertahankan untuk kompatibilitas dengan Chat. Label tautan opsional memakai `LocalizedText`; istilah UI dan metadata diperluas menjadi pola kalimat. Soal latar pantai diperjelas menjadi kegiatan orang yang sedang berlangsung.
 - Verifikasi otomatis: TypeScript, seluruh 144 tes, dan build produksi lulus. Tes render mencakup kelima playbook, kedua bahasa, dan kedua jenis kuis.
 - Pemeriksaan interaktif desktop/mobile belum terverifikasi karena alat computer-use menolak akses Google Chrome.
-- **Tahap 2–4 belum dikerjakan.**
+- **Tahap 2 sudah diimplementasikan:** tambah playbook `ordering-food`, `complaints-refunds`, `airport-hotel`, `doctor-pharmacy`, dan `apologies-mistakes`. Total sekarang 10 playbook, 40 situasi, dan 50 soal; semua konten baru mendukung EN–ID.
+- Tiga playbook baru terhubung ke Chat melalui `coffee`, `return-shoes`, dan `hotel`. `roleplayStarterId` kini opsional; tombol Chat disembunyikan pada Dokter/Apotek dan Permintaan Maaf sampai ada starter yang sesuai. Jumlah starter Chat tetap 35.
+- Materi perjalanan membedakan Present Continuous untuk rencana pribadi yang sudah diatur dari Present Simple untuk jadwal resmi.
+- Tes cepat: `npm run test:playbooks` (suite `qa` dan `i18n`), atau `npm test -- qa i18n`. `npm test` tetap menjalankan seluruh suite. Runner memakai direktori sementara di proyek pada Windows agar tidak terhambat path TEMP pendek.
+- Verifikasi tahap 2: TypeScript dan seluruh 145 tes lulus. Tes terarah mencakup 24 tes (~1 detik waktu pengujian, ~4 detik termasuk persiapan); seluruh suite berjalan ~12 detik. Tampilan baru memakai komponen tahap 1; pemeriksaan interaktif browser tetap belum terverifikasi.
+- **Tahap 3–4 belum dikerjakan.**
 
 ---
 

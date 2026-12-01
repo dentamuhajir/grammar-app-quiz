@@ -541,10 +541,12 @@ test("all playbook language maps and quiz kinds render in EN and ID without tran
     for (const playbook of PLAYBOOKS) {
       const html = renderToStaticMarkup(createElement(LocaleProvider, {
         initialLocale: locale,
-        children: createElement(PlaybookPractice, { initialPlaybookId: playbook.id }),
+        children: createElement(PlaybookPractice, { initialPlaybookId: playbook.id, onStartRoleplay() {} }),
       }));
       assert.ok(html.includes(escaped(playbook.title[locale])), playbook.id);
       assert.ok(html.includes(locale === "en" ? "Language Map" : "Peta Pola Kalimat"));
+      const chatLabel = locale === "en" ? "Practice in AI Chat" : "Latih Simulasi di Chat";
+      assert.equal(html.includes(chatLabel), Boolean(playbook.roleplayStarterId), `${playbook.id}: optional chat button`);
       for (const category of PLAYBOOK_CATEGORIES) {
         if (PLAYBOOKS.some(pb => pb.category === category.id)) {
           assert.ok(html.includes(escaped(category.label[locale])), category.id);
@@ -580,8 +582,8 @@ test("all playbook language maps and quiz kinds render in EN and ID without tran
           : (locale === "en" ? "Language pattern" : "Pola kalimat");
         assert.ok(quizHtml.includes(badge), item.id);
         assert.ok(quizHtml.includes(locale === "en"
-          ? (item.kind === "response" ? "Which response best fits" : "Which main tense or structure")
-          : (item.kind === "response" ? "Respons mana yang paling sesuai" : "Tense atau pola utama mana")), item.id);
+          ? (item.kind === "response" ? "Which response best fits" : "Choose the grammar pattern or form")
+          : (item.kind === "response" ? "Respons mana yang paling sesuai" : "Pilih pola grammar atau bentuk")), item.id);
         if (locale === "en") {
           assert.ok(!quizHtml.includes(escaped(item.promptTranslation)), item.id);
           assert.ok(!quizHtml.includes(escaped(item.situationCue.id)), item.id);

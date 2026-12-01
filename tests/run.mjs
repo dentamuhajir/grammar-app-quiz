@@ -4,11 +4,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-// esbuild is provided by Vite; no additional test framework is needed.
-const temporary = await mkdtemp(join(tmpdir(), "grammar-basics-tests-"));
+// Pass suite names to bundle and run only the relevant tests: npm test -- qa i18n.
+const bundledSuites = ["articles", "basics", "feedback", "i18n", "qa", "sentence", "story", "theme"];
+const directSuites = ["roleplay", "story-tutor"];
+const requested = [...new Set(process.argv.slice(2))];
+for (const suite of requested) {
+  if (![...bundledSuites, ...directSuites].includes(suite)) throw new Error(`Unknown test suite: ${suite}`);
+}
+const selected = requested.length ? requested : [...bundledSuites, ...directSuites];
+const bundled = bundledSuites.filter(suite => selected.includes(suite));
+// Windows short-name TEMP paths can fail Node's realpath check in the sandbox.
+const temporary = await mkdtemp(join(process.platform === "win32" ? process.cwd() : tmpdir(), ".grammar-tests-"));
 try {
-  await build({ entryPoints: ["tests/articles.test.ts", "tests/basics.test.ts", "tests/feedback.test.ts", "tests/i18n.test.ts", "tests/qa.test.ts", "tests/sentence.test.ts", "tests/story.test.ts", "tests/theme.test.ts"], outdir: temporary, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", jsx: "automatic" });
-  const result = spawnSync(process.execPath, ["--test", "tests/roleplay.test.mjs", "tests/story-tutor.test.mjs", join(temporary, "articles.test.mjs"), join(temporary, "basics.test.mjs"), join(temporary, "feedback.test.mjs"), join(temporary, "i18n.test.mjs"), join(temporary, "qa.test.mjs"), join(temporary, "sentence.test.mjs"), join(temporary, "story.test.mjs"), join(temporary, "theme.test.mjs")], { stdio: "inherit" });
+  if (bundled.length) await build({ entryPoints: bundled.map(suite => `tests/${suite}.test.ts`), outdir: temporary, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", jsx: "automatic" });
+  const files = [
+    ...directSuites.filter(suite => selected.includes(suite)).map(suite => `tests/${suite}.test.mjs`),
+    ...bundled.map(suite => join(temporary, `${suite}.test.mjs`)),
+  ];
+  const result = spawnSync(process.execPath, ["--test", ...files], { stdio: "inherit" });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 } finally {
