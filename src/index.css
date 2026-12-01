@@ -275,6 +275,7 @@ textarea::placeholder {
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ink-navy);
+  text-decoration: none;
 }
 
 .header-controls {
@@ -1480,6 +1481,7 @@ button:focus-visible {
   font-weight: 800;
   line-height: 1.25;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1510,7 +1512,8 @@ button:focus-visible {
   transform: scale(0.97);
 }
 
-.bottom-nav-item[aria-pressed="true"] {
+.bottom-nav-item[aria-pressed="true"],
+.bottom-nav-item[aria-current="page"] {
   color: var(--brand-accent);
   background: var(--nav-active);
   border-color: var(--nav-active-edge);
@@ -1528,7 +1531,8 @@ button:focus-visible {
     -1px 1px #000, 0 1px #000, 1px 1px #000;
 }
 
-:root[data-theme="dark"] .bottom-nav-item[aria-pressed="true"] {
+:root[data-theme="dark"] .bottom-nav-item[aria-pressed="true"],
+:root[data-theme="dark"] .bottom-nav-item[aria-current="page"] {
   color: #f5f2ff;
   box-shadow: none;
 }
@@ -1575,12 +1579,14 @@ button:focus-visible {
     font: inherit;
     font-size: .875rem;
     font-weight: 700;
+    text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
   }
   .desktop-nav-item > svg { flex: none; width: 20px; height: 20px; }
   .desktop-nav-item:hover { background: var(--surface-hover); }
-  .desktop-nav-item[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--line); color: var(--brand-accent); }
+  .desktop-nav-item[aria-pressed="true"],
+  .desktop-nav-item[aria-current="page"] { background: var(--brand-soft); border-color: var(--line); color: var(--brand-accent); }
   .desktop-nav-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   .page > .pwa-bar {
@@ -3217,6 +3223,7 @@ button:focus-visible {
   color: var(--ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   box-shadow: 0 4px 0 -2px var(--beige-pill-lip), 0 4px 0 0 var(--shadow);
   transition: transform 0.08s ease, background 0.15s ease;

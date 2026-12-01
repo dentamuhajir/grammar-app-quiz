@@ -10,6 +10,13 @@ import {
   saveLocale,
 } from "../src/i18n";
 import { LocaleProvider } from "../src/i18n/LocaleContext";
+import {
+  buildAppHref,
+  buildAppPath,
+  parseAppRoute,
+  ROUTE_SEO,
+  type PracticeMode,
+} from "../src/routing";
 import { TENSE_ORDER } from "../src/grammar/labels";
 import { getTenseGuide, signalGloss, signalReason } from "../src/grammar/tenseGuides";
 import { changeExplorerQuestion, explorerRestriction, initialExplorerQuestion } from "../src/grammar/explorer";
@@ -344,4 +351,52 @@ test("Grammar Topics (all 28 guides, sublabels, 721 questions, mistakeHint & UI)
   );
   assert.match(idBasicsHtml, /Campuran · semua topik/);
   assert.match(idBasicsHtml, /Kata benda &amp; penentu/);
+});
+
+test("URL routing maps default EN at root and ID under /id across all modes and bases", () => {
+  assert.deepEqual(parseAppRoute("/"), { locale: "en", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/sentences"), { locale: "en", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/topics"), { locale: "en", mode: "basics", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/tenses"), { locale: "en", mode: "explorer", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/playbooks"), { locale: "en", mode: "playbooks", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/articles"), { locale: "en", mode: "articles", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/stories"), { locale: "en", mode: "story", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/chat"), { locale: "en", mode: "qa", needsNormalize: false });
+
+  assert.deepEqual(parseAppRoute("/id"), { locale: "id", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/sentences"), { locale: "id", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/topics"), { locale: "id", mode: "basics", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/tenses"), { locale: "id", mode: "explorer", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/playbooks"), { locale: "id", mode: "playbooks", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/articles"), { locale: "id", mode: "articles", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/stories"), { locale: "id", mode: "story", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/chat"), { locale: "id", mode: "qa", needsNormalize: false });
+
+  // Explicit /en prefix and unknown/trailing paths normalize cleanly
+  assert.deepEqual(parseAppRoute("/en/topics"), { locale: "en", mode: "basics", needsNormalize: true });
+  assert.deepEqual(parseAppRoute("/id/"), { locale: "id", mode: "sentences", needsNormalize: true });
+  assert.deepEqual(parseAppRoute("/id/unknown"), { locale: "id", mode: "sentences", needsNormalize: true });
+
+  // Sub-path base (GitHub Pages) support
+  assert.deepEqual(parseAppRoute("/grammar-app-quiz/id/tenses", "/grammar-app-quiz/"), {
+    locale: "id",
+    mode: "explorer",
+    needsNormalize: false,
+  });
+  assert.equal(buildAppHref("en", "sentences", "/"), "/");
+  assert.equal(buildAppHref("id", "sentences", "/"), "/id");
+  assert.equal(buildAppHref("en", "basics", "/"), "/topics");
+  assert.equal(buildAppHref("id", "explorer", "/"), "/id/tenses");
+  assert.equal(buildAppHref("en", "sentences", "/grammar-app-quiz/"), "/grammar-app-quiz/");
+  assert.equal(buildAppHref("id", "basics", "/grammar-app-quiz/"), "/grammar-app-quiz/id/topics");
+
+  // Every mode has distinct EN & ID titles/descriptions and round-trips through buildAppPath
+  for (const mode of Object.keys(ROUTE_SEO) as PracticeMode[]) {
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, mode);
+      assert.deepEqual(parseAppRoute(path), { locale, mode, needsNormalize: false });
+    }
+    assert.notEqual(ROUTE_SEO[mode].title.en, ROUTE_SEO[mode].title.id);
+    assert.notEqual(ROUTE_SEO[mode].description.en, ROUTE_SEO[mode].description.id);
+  }
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { PRACTICE_LABELS } from "./grammar/labels";
 import { ArticlePractice } from "./ui/ArticlePractice";
 import { BottomSheet } from "./ui/BottomSheet";
@@ -17,11 +17,25 @@ import { ModeIcon } from "./ui/ModeIcon";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useLocale } from "./i18n/LocaleContext";
 import type { LocalizedText } from "./i18n";
+import {
+  applyRouteMeta,
+  buildAppHref,
+  getAppBase,
+  navigateAppRoute,
+  readCurrentRoute,
+  type PracticeMode,
+} from "./routing";
 
-type PracticeMode = keyof typeof PRACTICE_LABELS;
 type ExtraPracticeMode = "playbooks" | "articles" | "story" | "qa" | "explorer";
-const DEFAULT_MODE: PracticeMode = "sentences";
 const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks"]);
+
+function isExtraPracticeMode(mode: PracticeMode): mode is ExtraPracticeMode {
+  return mode === "playbooks" || mode === "articles" || mode === "story" || mode === "qa" || mode === "explorer";
+}
+
+function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
 
 const NAV_LABELS: Record<PracticeMode, string> = {
   sentences: "Sentences",
@@ -77,32 +91,68 @@ const EXTRA_MODES: Array<{
 export default function App() {
   const desktop = useDesktopLayout();
   const { locale, setLocale, t } = useLocale();
-  const [practice, setPractice] = useState<PracticeMode>(DEFAULT_MODE);
-  const [extraMode, setExtraMode] = useState<ExtraPracticeMode>("playbooks");
+  const appBase = getAppBase();
+  const [practice, setPractice] = useState<PracticeMode>(() => readCurrentRoute(appBase).mode);
+  const [extraMode, setExtraMode] = useState<ExtraPracticeMode>(() => {
+    const initialMode = readCurrentRoute(appBase).mode;
+    return isExtraPracticeMode(initialMode) ? initialMode : "playbooks";
+  });
   const [extraOpen, setExtraOpen] = useState(false);
   const [qaStarterId, setQaStarterId] = useState<string | undefined>(undefined);
   const [playbookId, setPlaybookId] = useState<string | undefined>(undefined);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; scrollY: number} | null>(null);
 
-  const isExtraActive =
-    practice === "playbooks" || practice === "articles" || practice === "story" || practice === "qa" || practice === "explorer";
+  const isExtraActive = isExtraPracticeMode(practice);
   const navModes: PracticeMode[] = desktop
     ? ["sentences", "basics", ...EXTRA_MODES.map(item => item.mode)]
     : ["sentences", "basics"];
 
   useEffect(() => { if (desktop) setExtraOpen(false); }, [desktop]);
 
+  useEffect(() => {
+    const initial = readCurrentRoute(appBase);
+    if (initial.needsNormalize) {
+      navigateAppRoute(initial.locale, initial.mode, { replace: true, base: appBase });
+    }
+  }, [appBase]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readCurrentRoute(appBase);
+      setPractice(next.mode);
+      if (isExtraPracticeMode(next.mode)) {
+        setExtraMode(next.mode);
+      }
+      if (next.mode !== "explorer") {
+        setExplorer(null);
+      }
+      setExtraOpen(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [appBase]);
+
+  useEffect(() => {
+    applyRouteMeta(locale, practice);
+  }, [locale, practice]);
+
   function openExplorer(source?: Question) {
     setExtraMode("explorer");
     setExplorer({source, from: practice === "explorer" ? "qa" : practice, scrollY: window.scrollY});
     setPractice("explorer");
+    navigateAppRoute(locale, "explorer", { base: appBase });
     window.scrollTo(0, 0);
   }
 
   function exitExplorer() {
     const previous = explorer;
-    setPractice(previous?.from ?? "qa");
+    const targetMode = previous?.from ?? "qa";
+    setPractice(targetMode);
+    if (isExtraPracticeMode(targetMode)) {
+      setExtraMode(targetMode);
+    }
     setExplorer(null);
+    navigateAppRoute(locale, targetMode, { base: appBase });
     requestAnimationFrame(() => window.scrollTo(0, previous?.scrollY ?? 0));
   }
 
@@ -116,8 +166,20 @@ export default function App() {
     else {
       setPractice(mode);
       setExplorer(null);
+      navigateAppRoute(locale, mode, { base: appBase });
     }
     setExtraOpen(false);
+  }
+
+  function selectMode(mode: PracticeMode) {
+    if (practice === mode) return;
+    if (mode === "sentences" || mode === "basics") {
+      setExplorer(null);
+      setPractice(mode);
+      navigateAppRoute(locale, mode, { base: appBase });
+    } else {
+      selectExtraMode(mode);
+    }
   }
 
   function openRoleplayFromPlaybook(starterId: string) {
@@ -125,6 +187,7 @@ export default function App() {
     setExtraMode("qa");
     setPractice("qa");
     setExplorer(null);
+    navigateAppRoute(locale, "qa", { base: appBase });
     window.scrollTo(0, 0);
   }
 
@@ -133,29 +196,28 @@ export default function App() {
     setExtraMode("playbooks");
     setPractice("playbooks");
     setExplorer(null);
+    navigateAppRoute(locale, "playbooks", { base: appBase });
     window.scrollTo(0, 0);
   }
 
   const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Practice modes", id: "Mode latihan" })}>
     <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
       {navModes.map((mode) => (
-        <button
+        <a
           key={mode}
-          type="button"
+          href={buildAppHref(locale, mode, appBase)}
           className={desktop ? "desktop-nav-item" : "bottom-nav-item"}
           title={PRACTICE_LABELS[mode]}
-          aria-pressed={practice === mode}
-          onClick={() => {
-            if (practice === mode) return;
-            if (mode === "sentences" || mode === "basics") {
-              setExplorer(null);
-              setPractice(mode);
-            } else selectExtraMode(mode);
+          aria-current={practice === mode ? "page" : undefined}
+          onClick={(event) => {
+            if (!isPlainLeftClick(event)) return;
+            event.preventDefault();
+            selectMode(mode);
           }}
         >
           <ModeIcon mode={mode} />
           <span>{NAV_LABELS[mode]}</span>
-        </button>
+        </a>
       ))}
       {!desktop && <button
         type="button"
@@ -181,12 +243,20 @@ export default function App() {
   return (
     <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : ""}`}>
       <header className="header">
-        <h1 className="brand">
+        <a
+          className="brand"
+          href={buildAppHref(locale, "sentences", appBase)}
+          onClick={(event) => {
+            if (!isPlainLeftClick(event)) return;
+            event.preventDefault();
+            selectMode("sentences");
+          }}
+        >
           Grammar{" "}
           <span className="brand-accent">
             Dr<span className="brand-i">i</span>ll
           </span>
-        </h1>
+        </a>
         {desktop && navigation}
         <div className="header-controls">
           <BackgroundMusic />
@@ -240,11 +310,16 @@ export default function App() {
           {EXTRA_MODES.map((item) => {
             const active = practice === item.mode;
             return (
-              <button
+              <a
                 key={item.mode}
-                type="button"
+                href={buildAppHref(locale, item.mode, appBase)}
                 className={`extra-mode-card ${active ? "active" : ""}`}
-                onClick={() => selectExtraMode(item.mode)}
+                aria-current={active ? "page" : undefined}
+                onClick={(event) => {
+                  if (!isPlainLeftClick(event)) return;
+                  event.preventDefault();
+                  selectExtraMode(item.mode);
+                }}
               >
                 <span className="extra-mode-icon">
                   <ModeIcon mode={item.mode} />
@@ -253,7 +328,7 @@ export default function App() {
                   <strong>{PRACTICE_LABELS[item.mode]}</strong>
                   <span>{t(item.description)}</span>
                 </span>
-              </button>
+              </a>
             );
           })}
         </div>
