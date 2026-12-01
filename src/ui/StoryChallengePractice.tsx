@@ -20,12 +20,13 @@ import {
 } from "../grammar/story/minilm-client";
 import { BottomSheet } from "./BottomSheet";
 import { Confetti } from "./Confetti";
-import { SuccessBadge } from "./FeedbackIcons";
+import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { useSwipeCard } from "./useSwipeCard";
 import { useStoryTutor } from "./useStoryTutor";
 import { PersonalStoryPractice } from "./PersonalStoryPractice";
+import { useDesktopLayout } from "./useDesktopLayout";
 
 const STORY_LEVELS = Object.keys(STORY_LEVEL_LABELS) as StoryLevel[];
 
@@ -46,10 +47,11 @@ function filterSummary(filter: StoryFilter): string {
   return STORY_LEVEL_LABELS[filter.level];
 }
 
-function StorySession({ filter, useTutor, setUseTutor }: {
+function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
   filter: StoryFilter;
   useTutor: boolean;
   setUseTutor: (enabled: boolean) => void;
+  desktop?: boolean;
 }) {
   const scenarios = filterStoryScenarios(filter);
   const [index, setIndex] = useState(0);
@@ -60,6 +62,7 @@ function StorySession({ filter, useTutor, setUseTutor }: {
   const [selectedMission, setSelectedMission] = useState<StoryMission | null>(
     null,
   );
+  const [asideTab, setAsideTab] = useState<"missions" | "evaluation">("missions");
   const [sampleOpen, setSampleOpen] = useState(false);
   const [celebrateKey, setCelebrateKey] = useState(0);
   const [miniLmState, setMiniLmState] = useState<MiniLmProgressEvent>(() =>
@@ -117,6 +120,7 @@ function StorySession({ filter, useTutor, setUseTutor }: {
     setIndex((prev) => (prev + 1) % scenarios.length);
     editText("");
     setSelectedMission(null);
+    setAsideTab("missions");
     setSampleOpen(false);
   }
 
@@ -125,6 +129,7 @@ function StorySession({ filter, useTutor, setUseTutor }: {
     if (tutor.busy) return;
     const res = evaluateStorySubmission(scenario, text);
     setEvaluation(res);
+    setAsideTab("evaluation");
     if (useTutor && text.trim()) void tutor.check(scenario, text.trim());
     if (res.status === "complete") {
       setCelebrateKey((k) => k + 1);
@@ -139,6 +144,7 @@ function StorySession({ filter, useTutor, setUseTutor }: {
     editText(scenario.sampleStory);
     const res = evaluateStorySubmission(scenario, scenario.sampleStory);
     setEvaluation(res);
+    setAsideTab("evaluation");
     setSampleOpen(true);
     if (miniLmState.status === "ready") {
       void runMiniLmForText(scenario, scenario.sampleStory);
@@ -168,11 +174,65 @@ function StorySession({ filter, useTutor, setUseTutor }: {
     onSwipeRight: () => setSelectedMission(scenario.missions[0]),
   });
 
+  const missionsBlock = (
+    <section className="story-missions-box" aria-label="Misi Grammar">
+      <div className="story-missions-header">
+        <p className="story-box-eyebrow">
+          Misi Grammar <span className="story-tap-hint">(klik untuk rumus)</span>
+        </p>
+        <span className="story-missions-counter">
+          {activeEval.passedCount}/{activeEval.totalCount}
+        </span>
+      </div>
+
+      <div className="story-mission-chips">
+        {activeEval.missions.map((item) => {
+          const { mission, passed } = item;
+          return (
+            <button
+              key={mission.id}
+              type="button"
+              className={`story-mission-chip chip-${mission.color} ${
+                passed ? "passed" : ""
+              }`}
+              onClick={() => setSelectedMission(mission)}
+            >
+              <span
+                className={`story-mission-check-mini ${
+                  passed ? "checked" : ""
+                }`}
+                aria-hidden="true"
+              >
+                {passed ? "✓" : ""}
+              </span>
+              <span className="story-mission-chip-text">
+                {RULE_SHORT_NAMES[mission.ruleId]}
+              </span>
+              <span className="story-mission-info-icon" aria-hidden="true">
+                ?
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const activeDesktopMission =
+    selectedMission && scenario.missions.some((m) => m.id === selectedMission.id)
+      ? selectedMission
+      : (scenario.missions[0] ?? null);
+  const missionPct =
+    activeEval.totalCount > 0
+      ? Math.round((activeEval.passedCount / activeEval.totalCount) * 100)
+      : 0;
+
   return (
     <>
+      <div className={desktop ? "qa-desktop-main story-desktop-main" : undefined}>
       <main
         key={scenario.id}
-        className={`card story-challenge-card ${cardClass}`}
+        className={`card story-challenge-card ${desktop ? "story-desktop-card " : ""}${cardClass}`}
         style={cardStyle}
         {...swipeHandlers}
       >
@@ -216,47 +276,7 @@ function StorySession({ filter, useTutor, setUseTutor }: {
         </section>
 
         {/* 2. MISI GRAMMAR (RAMPING & INLINE - KLIK UNTUK MODAL RUMUS) */}
-        <section className="story-missions-box" aria-label="Misi Grammar">
-          <div className="story-missions-header">
-            <p className="story-box-eyebrow">
-              Misi Grammar <span className="story-tap-hint">(klik untuk rumus)</span>
-            </p>
-            <span className="story-missions-counter">
-              {activeEval.passedCount}/{activeEval.totalCount}
-            </span>
-          </div>
-
-          <div className="story-mission-chips">
-            {activeEval.missions.map((item) => {
-              const { mission, passed } = item;
-              return (
-                <button
-                  key={mission.id}
-                  type="button"
-                  className={`story-mission-chip chip-${mission.color} ${
-                    passed ? "passed" : ""
-                  }`}
-                  onClick={() => setSelectedMission(mission)}
-                >
-                  <span
-                    className={`story-mission-check-mini ${
-                      passed ? "checked" : ""
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {passed ? "✓" : ""}
-                  </span>
-                  <span className="story-mission-chip-text">
-                    {RULE_SHORT_NAMES[mission.ruleId]}
-                  </span>
-                  <span className="story-mission-info-icon" aria-hidden="true">
-                    ?
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        {!desktop && missionsBlock}
 
         {/* 3. AREA INPUT TEKS (TEXT BOX) */}
         <form className="story-input-section" onSubmit={handleCheck}>
@@ -273,49 +293,53 @@ function StorySession({ filter, useTutor, setUseTutor }: {
                 setUseTutor(e.target.checked);
               }} />
           </div>}
-          <div className="story-input-header">
-            <label className="label" htmlFor="story-textarea">
-              Ketik Cerita Anda:
-            </label>
-            <div className="story-meta-bar">
-              <span>
-                <strong>{activeEval.sentenceCount}</strong>/3 kalimat ·{" "}
-                <strong>{activeEval.wordCount}</strong>/15 kata
-              </span>
-              {text.trim().length > 0 && (
-                <button
-                  type="button"
-                  className="story-clear-btn"
-                  onClick={handleResetText}
-                >
-                  Hapus
+          <div className="sentence-answer-block">
+            <div className="story-input-header">
+              <label className="sentence-answer-label" htmlFor="story-textarea">
+                Ketik Cerita Anda
+              </label>
+              <div className="story-meta-bar">
+                <span>
+                  <strong>{activeEval.sentenceCount}</strong>/3 kalimat ·{" "}
+                  <strong>{activeEval.wordCount}</strong>/15 kata
+                </span>
+                {text.trim().length > 0 && (
+                  <button
+                    type="button"
+                    className="story-clear-btn"
+                    onClick={handleResetText}
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="qa-composer sentence-composer">
+              <textarea
+                id="story-textarea"
+                rows={4}
+                value={text}
+                onChange={(e) => editText(e.target.value)}
+                placeholder="Contoh: I ran fast to the station, but the train had left before I arrived..."
+                autoCapitalize="sentences"
+                spellCheck={true}
+              />
+              <div className="qa-composer-tools">
+                <VoiceInputBar
+                  compact
+                  value={text}
+                  multiline={true}
+                  onChange={editText}
+                />
+                <button type="submit" className="btn btn-primary qa-send" disabled={tutor.busy} title="Periksa Jawaban">
+                  <CheckIcon /><span>{tutor.busy ? "Memeriksa…" : "Periksa"}</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
 
-          <div className="answer-input">
-            <textarea
-              id="story-textarea"
-              className="story-textarea"
-              rows={4}
-              value={text}
-              onChange={(e) => editText(e.target.value)}
-              placeholder="Contoh: I ran fast to the station, but the train had left before I arrived..."
-              autoCapitalize="sentences"
-              spellCheck={true}
-            />
-            <VoiceInputBar
-              value={text}
-              multiline={true}
-              onChange={editText}
-            />
-          </div>
-
           <div className="actions">
-            <button type="submit" className="btn btn-primary" disabled={tutor.busy}>
-              {tutor.busy ? "Tutor memeriksa…" : "Periksa Jawaban"}
-            </button>
             <button
               type="button"
               className="btn btn-ghost"
@@ -639,10 +663,134 @@ function StorySession({ filter, useTutor, setUseTutor }: {
           </section>
         )}
       </main>
+      </div>
 
-      {/* MODAL BANTUAN RUMUS SAAT CHIP MISI DIKLIK */}
+      {desktop && (
+        <aside className="qa-desktop-aside" aria-label="Misi dan rumus cerita">
+          <div className="qa-aside-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={asideTab === "missions"}
+              className={asideTab === "missions" ? "active" : ""}
+              onClick={() => setAsideTab("missions")}
+            >
+              Misi &amp; Rumus
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={asideTab === "evaluation"}
+              className={asideTab === "evaluation" ? "active" : ""}
+              onClick={() => setAsideTab("evaluation")}
+            >
+              Ringkasan{evaluation || tutor.review ? " •" : ""}
+            </button>
+          </div>
+          <div className="qa-aside-body">
+            {asideTab === "missions" ? (
+              <div className="qa-analysis-stack">
+                <section className="qa-progress-card" aria-label="Progres misi grammar">
+                  <div className="qa-progress-head">
+                    <strong>Progres Misi</strong>
+                    <span>{activeEval.passedCount}/{activeEval.totalCount} terpenuhi</span>
+                  </div>
+                  <div className="qa-progress-track">
+                    <div className="qa-progress-fill" style={{ width: `${missionPct}%` }} />
+                  </div>
+                </section>
+
+                <section className="qa-analysis-card" aria-label="Daftar misi grammar">
+                  <span className="story-box-eyebrow">Pilih misi untuk melihat rumus</span>
+                  <div className="story-mission-chips">
+                    {activeEval.missions.map((item) => {
+                      const { mission, passed } = item;
+                      const isSelected = activeDesktopMission?.id === mission.id;
+                      return (
+                        <button
+                          key={mission.id}
+                          type="button"
+                          className={`story-mission-chip chip-${mission.color} ${passed ? "passed" : ""}`}
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedMission(mission)}
+                        >
+                          <span className={`story-mission-check-mini ${passed ? "checked" : ""}`} aria-hidden="true">
+                            {passed ? "✓" : ""}
+                          </span>
+                          <span className="story-mission-chip-text">
+                            {RULE_SHORT_NAMES[mission.ruleId]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {activeDesktopMission && (
+                  <section className="qa-analysis-card" aria-label="Detail rumus misi">
+                    <span className="story-box-eyebrow">
+                      {RULE_SHORT_NAMES[activeDesktopMission.ruleId]}
+                    </span>
+                    <div className="sentence-help-block">
+                      <span className="sheet-section-label">Target Misi</span>
+                      <p className="story-modal-target">{activeDesktopMission.label}</p>
+                    </div>
+                    <div className="sentence-help-block">
+                      <span className="sheet-section-label">Rumus (Formula)</span>
+                      <p className="sentence-formula">{activeDesktopMission.formula}</p>
+                    </div>
+                    <div className="sentence-help-block">
+                      <span className="sheet-section-label">Tips Penggunaan</span>
+                      <p className="sentence-glossary">{activeDesktopMission.tip}</p>
+                    </div>
+                    <div className="sentence-help-block">
+                      <span className="sheet-section-label">Contoh Kalimat</span>
+                      <div className="story-sample-card">
+                        <div className="feedback-answer">
+                          <SpokenSentence text={activeDesktopMission.example} />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                )}
+              </div>
+            ) : (
+              <div className="qa-analysis-stack">
+                {tutor.review ? (
+                  <section className="qa-analysis-card" aria-label="Ringkasan Tutor AI">
+                    <span className="story-box-eyebrow">Umpan Balik Tutor AI</span>
+                    <p>{tutor.review.strength}</p>
+                    {tutor.review.focus !== "complete" && (
+                      <>
+                        <strong>{tutor.review.focus === "mission" ? "Coba lengkapi misi" : "Koreksi kalimat"}</strong>
+                        {tutor.review.revision && <SpokenSentence text={tutor.review.revision} />}
+                        <p>{tutor.review.feedback}</p>
+                      </>
+                    )}
+                  </section>
+                ) : evaluation && evaluation.status !== "empty" ? (
+                  <section className="qa-analysis-card" aria-label="Ringkasan evaluasi">
+                    <span className="story-box-eyebrow">Status Evaluasi</span>
+                    <p>
+                      <strong>{evaluation.passedCount}/{evaluation.totalCount}</strong> misi grammar terdeteksi.
+                      Lihat rincian lengkap di bawah kotak jawaban.
+                    </p>
+                  </section>
+                ) : (
+                  <div className="qa-analysis-empty">
+                    <strong>Belum ada evaluasi</strong>
+                    <p>Tulis ceritamu lalu klik <strong>Check</strong> atau <strong>Isi Contoh</strong> untuk melihat ringkasan evaluasi dan umpan balik Tutor AI.</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
+
+      {/* MODAL BANTUAN RUMUS SAAT CHIP MISI DIKLIK (MOBILE) */}
       <BottomSheet
-        open={selectedMission !== null}
+        open={!desktop && selectedMission !== null}
         onClose={() => setSelectedMission(null)}
         title="Bantuan Rumus Misi"
       >
@@ -694,6 +842,7 @@ function StorySession({ filter, useTutor, setUseTutor }: {
 }
 
 export function StoryChallengePractice() {
+  const desktop = useDesktopLayout();
   const [mode, setMode] = useState<"personal" | "missions">("personal");
   const [useTutor, setUseTutor] = useState(() => !window.location.hostname.endsWith(".github.io"));
   const [filter, setFilter] = useState<StoryFilter>({
@@ -704,12 +853,108 @@ export function StoryChallengePractice() {
 
   const filterKey = `${filter.level}-${filter.scenarioId}`;
 
+  const modeSwitch = (
+    <div className="qa-mode-switch" role="group" aria-label="Mode latihan cerita">
+      <button type="button" className={`btn ${mode === "personal" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "personal"} onClick={() => setMode("personal")}>Menulis Bebas</button>
+      <button type="button" className={`btn ${mode === "missions" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "missions"} onClick={() => setMode("missions")}>Misi Grammar</button>
+    </div>
+  );
+
+  if (desktop) {
+    const visibleScenarios = ALL_STORY_SCENARIOS.filter(
+      (s) => filter.level === "all" || s.level === filter.level,
+    );
+
+    return (
+      <section className="qa-desktop-workspace" aria-label="Latihan Cerita">
+        {mode === "personal" ? (
+          <PersonalStoryPractice desktop modeSwitch={modeSwitch} />
+        ) : (
+          <>
+            <aside className="qa-desktop-sidebar" aria-label="Daftar skenario cerita">
+              <div className="qa-sidebar-mode-switch">{modeSwitch}</div>
+
+              <div className="qa-sidebar-controls">
+                <label className="qa-scenario-picker">
+                  <span>Level</span>
+                  <select
+                    value={filter.level}
+                    onChange={(e) =>
+                      setFilter({
+                        level: e.target.value as StoryFilter["level"],
+                        scenarioId: "all",
+                      })
+                    }
+                  >
+                    <option value="all">Semua Level</option>
+                    {(Object.keys(STORY_LEVEL_LABELS) as StoryLevel[]).map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {STORY_LEVEL_LABELS[lvl]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {filter.scenarioId !== "all" && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost qa-random-btn"
+                    onClick={() => setFilter((f) => ({ ...f, scenarioId: "all" }))}
+                  >
+                    Tampilkan Semua ({visibleScenarios.length})
+                  </button>
+                )}
+              </div>
+
+              <div className="qa-sidebar-list-head">
+                Skenario Misi ({visibleScenarios.length})
+              </div>
+
+              <div className="qa-scenario-list" role="list">
+                {visibleScenarios.map((s) => {
+                  const active = filter.scenarioId === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`qa-scenario-item ${active ? "active" : ""}`}
+                      aria-current={active ? "true" : undefined}
+                      onClick={() =>
+                        setFilter((f) => ({
+                          ...f,
+                          scenarioId: f.scenarioId === s.id ? "all" : s.id,
+                        }))
+                      }
+                    >
+                      <span className="qa-scenario-item-title">{s.title}</span>
+                      <span className="qa-scenario-item-meta">
+                        <span>{LEVEL_BADGE_EMOJI[s.level]}</span>
+                        <span className="qa-playbook-mini-badge">
+                          {s.missions.length} misi
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            <StorySession
+              key={filterKey}
+              filter={filter}
+              useTutor={useTutor}
+              setUseTutor={setUseTutor}
+              desktop
+            />
+          </>
+        )}
+      </section>
+    );
+  }
+
   return (
-    <>
-      <div className="qa-mode-switch" role="group" aria-label="Mode latihan cerita">
-        <button type="button" className={`btn ${mode === "personal" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "personal"} onClick={() => setMode("personal")}>Menulis Bebas</button>
-        <button type="button" className={`btn ${mode === "missions" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "missions"} onClick={() => setMode("missions")}>Misi Grammar</button>
-      </div>
+    <div>
+      {modeSwitch}
       <div hidden={mode !== "personal"}><PersonalStoryPractice /></div>
       <div hidden={mode !== "missions"}>
       <button
@@ -794,6 +1039,6 @@ export function StoryChallengePractice() {
         </div>
       </BottomSheet>
       </div>
-    </>
+    </div>
   );
 }
