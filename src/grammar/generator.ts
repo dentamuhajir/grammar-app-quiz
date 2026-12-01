@@ -10,7 +10,7 @@ import { buildFrequencyQuestion, FREQUENCY_FORMS, FREQUENCY_MODES, FREQUENCY_TEN
 import { buildFocusedQuestion, supportsConditional, supportsQuantifier, QUANTIFIER_TENSES, type FocusPattern } from "./focusedSentences";
 import { INDEFINITE_PERSONS, PERSON_SUBJECTS, SUBJECTS } from "./data/subjects";
 import { TIME_SIGNALS, type TimeSignal } from "./data/timeSignals";
-import { DYNAMIC_VERBS, PASSIVE_VERBS, STATIVE_VERBS, VERBS } from "./data/verbs";
+import { DURATIVE_VERBS, DYNAMIC_VERBS, PASSIVE_VERBS, STATIVE_VERBS, VERBS } from "./data/verbs";
 import {
   conjugateNominal,
   conjugatePassive,
@@ -282,17 +282,38 @@ interface PickedTime {
  * - "How long" asks for the duration -> only anchors (by 2028, before ...).
  * - Perfect-continuous tenses are about duration -> always get a duration.
  */
+/** Non-stative verbs for Simple & Perfect tenses (includes punctual verbs like "find"). */
+const ACTION_VERBS = VERBS.filter((verb) => !verb.stative);
+
+/** Passive objects where "Where was ...?" sounds unnatural compared to Why/When. */
+const PASSIVE_NO_WHERE_OBJECTS = new Set([
+  "the question",
+  "a question",
+  "the problem",
+  "the bill",
+  "the game",
+  "the rules",
+  "the results",
+  "money",
+  "the money",
+  "the environment",
+  "a color",
+]);
+
 function pickTime(
   list: TimeSignal[],
   form: SentenceForm,
   wh: WhWord | undefined,
-  opts: { requireDuration?: boolean; chance?: number; noMid?: boolean } = {},
+  opts: { requireDuration?: boolean; chance?: number; noMid?: boolean; allowLongTerm?: boolean } = {},
 ): PickedTime {
   const none: PickedTime = { opts: {} };
   if (wh === "When") return none;
 
   let pool = list.filter(
-    (s) => (!s.forms || s.forms.includes(form)) && !(opts.noMid && s.pos === "mid"),
+    (s) =>
+      (!s.forms || s.forms.includes(form)) &&
+      !(opts.noMid && s.pos === "mid") &&
+      !(s.longTerm && opts.allowLongTerm === false),
   );
   if (wh === "How long") {
     pool = pool.filter((s) => s.anchor);
@@ -333,20 +354,21 @@ function whForVerbal(tense: Tense, verb: Verb): WhChoice {
   return pick(options);
 }
 
-function whForNominal(tense: Tense, comp: Complement, being: boolean): WhWord {
+function whForNominal(tense: Tense, comp: Complement, being: boolean, subject: Subject): WhWord {
   // PDF pattern for temporary behavior: "Why is he being so rude?"
   if (being) return "Why";
   const options: WhWord[] = ["Why"];
-  if (!NO_WHEN_TENSES.includes(tense) && comp.kind !== "noun") options.push("When");
-  if (comp.kind === "noun" && SIMPLE_TENSES.includes(tense)) options.push("What"); // What is she?
+  if (!NO_WHEN_TENSES.includes(tense) && (comp.kind === "adverb" || comp.text === "ready")) options.push("When");
+  if (comp.kind === "noun" && SIMPLE_TENSES.includes(tense) && subject.role !== "child") options.push("What"); // What is she?
   if (comp.kind === "adverb") options.push("Where"); // Where is he?
-  if (comp.kind === "adjective") options.push("How"); // How is she?
+  if (comp.kind === "adjective" && (SIMPLE_TENSES.includes(tense) || tense === "presentPerfect")) options.push("How"); // How is she?
   if (PERFECT_TENSES.includes(tense)) options.push("How long"); // How long has she been sick?
   return pick(options);
 }
 
-function whForPassive(tense: Tense): WhWord {
-  const options: WhWord[] = ["Why", "Where"];
+function whForPassive(tense: Tense, verb: Verb): WhWord {
+  const options: WhWord[] = ["Why"];
+  if (!PASSIVE_NO_WHERE_OBJECTS.has(verb.object)) options.push("Where");
   if (!NO_WHEN_TENSES.includes(tense)) options.push("When");
   return pick(options);
 }
@@ -364,6 +386,8 @@ function pickSubjectFor(verb: Verb, form: SentenceForm): Subject {
   const pool = SUBJECTS.filter((s) => {
     if (!subjectFitsForm(s, form)) return false;
     if (s.text === verb.object) return false;
+    if (s.role === "indefinite" && form === "whQuestion") return false;
+    if (s.role === "child" && verb.adultOnly) return false;
     if (s.entity === "person") return true;
     if (s.entity === "animal") return ANIMAL_VERBS.has(verb.base);
     return false; // things don't perform actions in this drill
@@ -376,6 +400,11 @@ function pickSubjectForComplement(comp: Complement, being: boolean, form: Senten
   const pool = SUBJECTS.filter((s) => {
     if (!subjectFitsForm(s, form)) return false;
     if (s.text.includes(root)) return false; // the engineer is an engineer
+    if (s.role === "indefinite" && (comp.kind === "noun" || being || form === "whQuestion")) return false;
+    if (comp.kind === "noun") {
+      if (s.role === "profession" || s.role === "student") return false;
+      if (s.role === "child" && comp.text !== "a student") return false;
+    }
     if (s.entity === "person") return true;
     if (being) return s.entity === "animal" && comp.text === "noisy"; // the dog is being noisy
     if (s.entity === "animal") return ANIMAL_COMPLEMENTS.has(comp.text);
@@ -387,7 +416,13 @@ function pickSubjectForComplement(comp: Complement, being: boolean, form: Senten
 // ---------- builders per mode ----------
 
 function buildVerbal(tense: Tense, form: SentenceForm, allowStative: boolean): Question {
-  const pool = isContinuous(tense) || !allowStative ? DYNAMIC_VERBS : VERBS;
+  const pool = isPerfectContinuous(tense)
+    ? DURATIVE_VERBS
+    : isContinuous(tense)
+      ? DYNAMIC_VERBS
+      : allowStative
+        ? VERBS
+        : ACTION_VERBS;
   const useThing = Math.random() < 0.2;
   const verb = pick(useThing ? THING_ACTIONS : pool);
   let subject: Subject;
@@ -405,6 +440,7 @@ function buildVerbal(tense: Tense, form: SentenceForm, allowStative: boolean): Q
     ? { opts: {} }
     : pickTime(TIME_SIGNALS[tense].action, form, wh, {
         requireDuration: isPerfectContinuous(tense),
+        allowLongTerm: !useThing && Boolean(verb.longTerm),
       });
 
   const answer = conjugateVerbal(tense, subject, verb, form, {
@@ -437,7 +473,7 @@ function buildNominal(tense: Tense, form: SentenceForm): Question {
   }
 
   const subject = pickSubjectForComplement(comp, being, form);
-  const wh = form === "whQuestion" ? whForNominal(tense, comp, being) : undefined;
+  const wh = form === "whQuestion" ? whForNominal(tense, comp, being, subject) : undefined;
   const signals = TIME_SIGNALS[tense];
   // When What/Where/How replaces the complement, a mid adverb would end the
   // sentence ("How are you often?"), so only end-position signals are used.
@@ -465,20 +501,29 @@ function buildNominal(tense: Tense, form: SentenceForm): Question {
 }
 
 function buildPassive(tense: Tense, form: SentenceForm): Question {
-  const verb = pick(PASSIVE_VERBS);
+  const passivePool = isPerfectContinuous(tense)
+    ? PASSIVE_VERBS.filter((item) => !item.punctual && !item.noContinuous)
+    : isContinuous(tense)
+      ? PASSIVE_VERBS.filter((item) => !item.noContinuous)
+      : PASSIVE_VERBS;
+  const verb = pick(passivePool);
   // Active doer (agent) is a person; passive subject is the verb's object.
-  // Avoid the agent coinciding with the object (children helped by children).
+  // Avoid the agent coinciding with the object (children helped by children)
+  // or child agents doing adult-only workplace verbs.
   const objRoot = verb.object.replace(/^(a|an|the) /, "");
-  const agentPool = PERSON_SUBJECTS.filter((s) => !INDEFINITE_PERSONS.includes(s.text) && !s.text.includes(objRoot));
+  const agentPool = PERSON_SUBJECTS.filter(
+    (s) => !INDEFINITE_PERSONS.includes(s.text) && !s.text.includes(objRoot) && !(s.role === "child" && verb.adultOnly),
+  );
   const agent = pick(agentPool.length ? agentPool : PERSON_SUBJECTS);
   const passiveSubject = {
     text: verb.object, // e.g. "the lesson"
     person: 3 as const,
     number: verb.objectNumber,
   };
-  const wh = form === "whQuestion" ? whForPassive(tense) : undefined;
+  const wh = form === "whQuestion" ? whForPassive(tense, verb) : undefined;
   const time = pickTime(TIME_SIGNALS[tense].action, form, wh, {
     requireDuration: isPerfectContinuous(tense),
+    allowLongTerm: Boolean(verb.longTerm),
   });
 
   // The prompt is the active sentence WITHOUT the time signal; the time signal

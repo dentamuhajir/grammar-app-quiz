@@ -28,6 +28,9 @@ export type Mode = "verbal" | "nominal" | "passive";
 /** What kind of real-world thing a subject is, used to avoid nonsense pairings. */
 export type Entity = "person" | "animal" | "thing";
 
+/** Semantic role/age tag for natural pairings (persons only). */
+export type SubjectRole = "child" | "student" | "profession" | "indefinite";
+
 /** Grammatical person + number drives subject-verb agreement. */
 export interface Subject {
   /** Display text. Preserves capitalization for proper names and "I". */
@@ -36,6 +39,8 @@ export interface Subject {
   person: 1 | 2 | 3;
   number: "singular" | "plural";
   entity: Entity;
+  /** Semantic role/age tag to prevent awkward pairings (e.g. "a pilot is a doctor"). */
+  role?: SubjectRole;
   /** Head noun in a subject with a modifying phrase, used in explanations. */
   head?: string;
   /**
@@ -72,6 +77,14 @@ export interface Verb {
    * (e.g. "take the bus" -> "the bus is taken"). Excluded from passive.
    */
   oddPassive: boolean;
+  /** Punctual/achievement verbs (find, win, open, sign) sound odd with Perfect Continuous durations. */
+  punctual?: boolean;
+  /** Achievement verbs (like "find the keys") that also sound awkward in Simple Continuous. */
+  noContinuous?: boolean;
+  /** Long-term activities/careers compatible with multi-year durations ("for ten years by 2028"). */
+  longTerm?: boolean;
+  /** Adult/workplace activities that sound odd with child subjects (e.g. "sign the contract"). */
+  adultOnly?: boolean;
 }
 
 export type ComplementKind = "noun" | "adjective" | "adverb";

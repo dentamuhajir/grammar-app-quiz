@@ -25,6 +25,8 @@ export interface TimeSignal {
   pos: "mid" | "end";
   duration?: boolean;
   anchor?: boolean;
+  /** Multi-year duration/anchor -> only pair with longTerm verbs. */
+  longTerm?: boolean;
   forms?: SentenceForm[];
 }
 
@@ -36,8 +38,19 @@ export interface TenseSignals {
 
 const end = (text: string, forms?: SentenceForm[]): TimeSignal => ({ text, pos: "end", forms });
 const mid = (text: string, forms?: SentenceForm[]): TimeSignal => ({ text, pos: "mid", forms });
-const dur = (text: string, forms?: SentenceForm[]): TimeSignal => ({ text, pos: "end", duration: true, forms });
-const anchor = (text: string): TimeSignal => ({ text, pos: "end", anchor: true });
+const dur = (text: string, forms?: SentenceForm[], longTerm?: boolean): TimeSignal => ({
+  text,
+  pos: "end",
+  duration: true,
+  forms,
+  ...(longTerm ? { longTerm: true } : {}),
+});
+const anchor = (text: string, longTerm?: boolean): TimeSignal => ({
+  text,
+  pos: "end",
+  anchor: true,
+  ...(longTerm ? { longTerm: true } : {}),
+});
 
 // Perfect simple + a duration only reads naturally in the negative
 // ("She hasn't cooked dinner for two weeks"), not in "She has cooked dinner for two weeks".
@@ -63,8 +76,8 @@ export const TIME_SIGNALS: Record<Tense, TenseSignals> = {
   },
   presentPerfect: {
     action: [
-      mid("already", ["positive", "whQuestion"]),
-      mid("just", ["positive", "yesNoQuestion", "whQuestion"]),
+      mid("already", ["positive"]),
+      mid("just", ["positive", "yesNoQuestion"]),
       end("yet", ["negative", "yesNoQuestion"]),
       end("recently"),
       end("this week"),
@@ -122,9 +135,9 @@ export const TIME_SIGNALS: Record<Tense, TenseSignals> = {
   },
   futurePerfectContinuous: {
     action: [
-      dur("for ten years by 2028"),
+      dur("for ten years by 2028", undefined, true),
       dur("for three hours by 5 p.m."),
-      anchor("by 2028"),
+      anchor("by 2028", true),
       anchor("by 5 p.m."),
     ],
     // nominal falls back to the future perfect

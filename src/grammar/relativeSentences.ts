@@ -28,7 +28,7 @@ const anchors: Partial<Record<Tense, string>> = {
   pastSimple: "last week", pastContinuous: "at that moment", pastPerfect: "by then",
   futureContinuous: "this time next week", futurePerfect: "by tomorrow",
   presentPerfectContinuous: "for two hours", pastPerfectContinuous: "all morning",
-  futurePerfectContinuous: "for a week by Friday",
+  futurePerfectContinuous: "for three hours by 5 p.m.",
 };
 
 function pick<T>(values: readonly T[]): T {

@@ -1913,3 +1913,87 @@ test("TensesExplorer and SentenceMaterial expose Passive mode, translations, tim
   assert.match(materialHtml, /Padanan Indonesia/);
   assert.match(materialHtml, /Bedanya dengan/);
 });
+
+test("Sentence Practice guardrails prevent unnatural aspect, duration, role, passive, and WH pairings", () => {
+  const originalRandom = Math.random;
+  let seed = 424242;
+  Math.random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const stiffPassiveBases = new Set(["eat", "drink", "play", "watch", "keep", "learn", "speak", "hold", "lose"]);
+  const multiYearSignals = new Set(["for ten years by 2028", "by 2028"]);
+  let sawFindInSimple = false;
+  let sawLongTermSignal = false;
+  try {
+    for (const tense of TENSE_ORDER) {
+      const continuous = tense.includes("Continuous");
+      const perfectContinuous = tense.includes("PerfectContinuous");
+      for (const mode of ["verbal", "nominal", "passive"] as Mode[]) {
+        if (mode === "nominal" && (perfectContinuous || tense === "futureContinuous")) continue;
+        for (const form of ["positive", "negative", "yesNoQuestion", "whQuestion"] as SentenceForm[]) {
+          for (let i = 0; i < 40; i++) {
+            const q = generateQuestion({ tense, mode, form, includeRare: true });
+            assert.equal(checkAnswer(q, q.answer).correct, true, q.answer);
+            assert.ok(sentenceTranslation(q), q.answer);
+
+            if (q.verb?.base === "find" && (tense === "presentSimple" || tense === "pastSimple")) {
+              sawFindInSimple = true;
+            }
+            if (q.timeSignal && multiYearSignals.has(q.timeSignal)) {
+              sawLongTermSignal = true;
+              assert.equal(q.verb?.longTerm, true, `Multi-year signal on non-longTerm verb: ${q.answer}`);
+              assert.notEqual(q.subject.entity, "thing", `Multi-year signal on thing subject: ${q.answer}`);
+            }
+            if (q.form === "whQuestion") {
+              assert.notEqual(q.timeSignal, "already", q.answer);
+              assert.notEqual(q.timeSignal, "just", q.answer);
+              assert.notEqual(q.subject.role, "indefinite", q.answer);
+            }
+            if (mode === "verbal" && q.verb && !q.verb.stative) {
+              if (perfectContinuous) assert.notEqual(q.verb.punctual, true, `Punctual in perfect continuous: ${q.answer}`);
+              if (continuous) assert.notEqual(q.verb.noContinuous, true, `noContinuous in continuous: ${q.answer}`);
+              if (q.verb.adultOnly) assert.notEqual(q.subject.role, "child", `Child doing adult verb: ${q.answer}`);
+            }
+            if (mode === "passive" && q.verb) {
+              assert.equal(stiffPassiveBases.has(q.verb.base), false, `Stiff passive verb: ${q.answer}`);
+              if (perfectContinuous) assert.notEqual(q.verb.punctual, true, `Punctual passive perfect continuous: ${q.answer}`);
+              if (continuous) assert.notEqual(q.verb.noContinuous, true, `noContinuous passive continuous: ${q.answer}`);
+              if (q.verb.adultOnly) assert.notEqual(q.subject.role, "child", `Child agent for adult passive verb: ${q.answer}`);
+            }
+            if (mode === "nominal" && q.complement) {
+              if (q.complement.kind === "noun") {
+                assert.notEqual(q.subject.role, "profession", `Conflicting profession subject: ${q.answer}`);
+                assert.notEqual(q.subject.role, "student", `Student subject with profession complement: ${q.answer}`);
+                assert.notEqual(q.subject.role, "indefinite", `Indefinite subject with profession: ${q.answer}`);
+                if (q.complement.text !== "a student") {
+                  assert.notEqual(q.subject.role, "child", `Child with adult profession: ${q.answer}`);
+                }
+              }
+              if (continuous) {
+                assert.notEqual(q.subject.role, "indefinite", `Indefinite subject with being: ${q.answer}`);
+              }
+              if (q.whWord === "When") {
+                assert.ok(q.complement.kind === "adverb" || q.complement.text === "ready", `Odd nominal When: ${q.answer}`);
+              }
+              if (q.whWord === "How") {
+                assert.ok(tense.endsWith("Simple") || tense === "presentPerfect", `Odd nominal How tense: ${q.answer}`);
+              }
+              if (q.whWord === "What") {
+                assert.notEqual(q.subject.role, "child", `Odd "What are the children?": ${q.answer}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    assert.equal(sawFindInSimple, true, "find should remain active in simple tenses");
+    assert.equal(sawLongTermSignal, true, "long-term signals should still appear for longTerm verbs");
+
+    const relFuturePerfCont = buildRelativeQuestion("futurePerfectContinuous", "verbal", "positive", undefined, "who");
+    assert.equal(relFuturePerfCont.timeSignal, "for three hours by 5 p.m.");
+    assert.equal(checkAnswer(relFuturePerfCont, relFuturePerfCont.answer).correct, true);
+  } finally {
+    Math.random = originalRandom;
+  }
+});
