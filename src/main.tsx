@@ -9,7 +9,7 @@ import { LocaleProvider } from "./i18n/LocaleContext";
 
 applyAppearance(loadAppearance());
 const initialRoute = readCurrentRoute();
-applyRouteMeta(initialRoute.locale, initialRoute.mode);
+applyRouteMeta(initialRoute.locale, initialRoute.mode, initialRoute.detail);
 
 if (
   "serviceWorker" in navigator &&

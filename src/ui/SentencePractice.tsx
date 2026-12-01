@@ -27,7 +27,7 @@ import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
 import { sentenceTranslation, checkTranslationAnswer } from "../grammar/translation";
-import { copySentenceFilter, matchingSentencePreset } from "../grammar/sentenceSettings";
+import { copySentenceFilter, matchingSentencePreset, selectSentenceFocus } from "../grammar/sentenceSettings";
 import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentencePreferences";
 import { useAutoResizeTextarea } from "./useAutoResizeTextarea";
 import { SwipeGuide } from "./SwipeGuide";
@@ -177,12 +177,50 @@ function filterSummary(f: MultiQuizFilter, locale: Locale = "id"): string {
   return parts.join(" · ");
 }
 
-export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplore: (question: Question) => void; initialFilter?: MultiQuizFilter; onBack?: () => void }) {
+export function SentencePractice({
+  onExplore,
+  initialFilter,
+  onBack,
+  routeFocus,
+  routeActive,
+  onFocusChange,
+}: {
+  onExplore: (question: Question) => void;
+  initialFilter?: MultiQuizFilter;
+  onBack?: () => void;
+  routeFocus?: MultiQuizFilter["focus"];
+  routeActive?: boolean;
+  onFocusChange?: (focus: MultiQuizFilter["focus"]) => void;
+}) {
   const { locale, t } = useLocale();
   const [initialSettings] = useState(() => {
     const saved = loadSentenceSettings();
-    return initialFilter ? { filter: copySentenceFilter(initialFilter), practiceMode: "arrange" as const,
-      generalFilter: initialFilter.focus ? saved.generalFilter : copySentenceFilter(initialFilter) } : saved;
+    if (initialFilter) {
+      return {
+        filter: copySentenceFilter(initialFilter),
+        practiceMode: "arrange" as const,
+        generalFilter: initialFilter.focus ? saved.generalFilter : copySentenceFilter(initialFilter),
+      };
+    }
+    if (routeActive !== undefined) {
+      if (routeFocus) {
+        const focusedFilter =
+          saved.filter.focus === routeFocus
+            ? copySentenceFilter(saved.filter)
+            : selectSentenceFocus(saved.filter, saved.generalFilter, routeFocus);
+        return {
+          filter: focusedFilter,
+          practiceMode: "arrange" as const,
+          generalFilter: copySentenceFilter(saved.generalFilter),
+        };
+      }
+      return {
+        filter: copySentenceFilter(saved.generalFilter),
+        practiceMode: saved.practiceMode,
+        generalFilter: copySentenceFilter(saved.generalFilter),
+      };
+    }
+    return saved;
   });
   const [filter, setFilter] = useState<MultiQuizFilter>(initialSettings.filter);
   const generalFilter = useRef(initialSettings.generalFilter);
@@ -343,6 +381,31 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     setShowWordHint(false);
   }
 
+  useEffect(() => {
+    if (!routeActive) return;
+    if (filter.focus === routeFocus) return;
+    const nextFilter = routeFocus
+      ? selectSentenceFocus(filter, generalFilter.current, routeFocus)
+      : copySentenceFilter(generalFilter.current);
+    const nextMode: SentencePracticeMode = routeFocus ? "arrange" : practiceMode;
+    cycle.current = createQuestionCycle(nextFilter);
+    setFilter(nextFilter);
+    if (nextMode !== practiceMode) {
+      setPracticeMode(nextMode);
+    }
+    setQuestion(cycle.current());
+    setInput("");
+    setResult(null);
+    setRevealed(false);
+    setShowWordHint(false);
+    setHasIncorrectAttempt(false);
+    setMaterialOpen(false);
+    setStudyOpen(false);
+    setStudyView("material");
+    setMaterialRequested(false);
+    setFiltersOpen(false);
+  }, [routeActive, routeFocus]);
+
   function applyFilter(selected: MultiQuizFilter, mode: SentencePracticeMode, general?: MultiQuizFilter) {
     const activeFilter = mode === "arrange" ? selected : { ...selected, focus: undefined };
     cycle.current = createQuestionCycle(activeFilter);
@@ -351,6 +414,7 @@ export function SentencePractice({ onExplore, initialFilter, onBack }: { onExplo
     saveSentenceSettings({ filter: activeFilter, generalFilter: generalFilter.current, practiceMode: mode });
     setFilter(activeFilter);
     selectPracticeMode(mode);
+    onFocusChange?.(activeFilter.focus);
     next();
     setFiltersOpen(false);
   }

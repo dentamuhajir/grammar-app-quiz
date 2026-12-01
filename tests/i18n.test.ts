@@ -13,8 +13,13 @@ import { LocaleProvider } from "../src/i18n/LocaleContext";
 import {
   buildAppHref,
   buildAppPath,
+  FOCUS_SLUGS,
+  getRouteMeta,
   parseAppRoute,
   ROUTE_SEO,
+  SENTENCE_FOCUSES,
+  TENSE_SLUGS,
+  TOPIC_SLUGS,
   type PracticeMode,
 } from "../src/routing";
 import { TENSE_ORDER } from "../src/grammar/labels";
@@ -399,4 +404,111 @@ test("URL routing maps default EN at root and ID under /id across all modes and 
     assert.notEqual(ROUTE_SEO[mode].title.en, ROUTE_SEO[mode].title.id);
     assert.notEqual(ROUTE_SEO[mode].description.en, ROUTE_SEO[mode].description.id);
   }
+});
+
+test("deep-link routing covers all 12 tenses, 28 topics, and 15 sentence focuses in EN and ID", () => {
+  assert.equal(TENSE_ORDER.length, 12);
+  for (const tense of TENSE_ORDER) {
+    const slug = TENSE_SLUGS[tense];
+    assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, "explorer", tense);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/tenses/${slug}`);
+      assert.deepEqual(parseAppRoute(path), { locale, mode: "explorer", detail: tense, needsNormalize: false });
+      const meta = getRouteMeta(locale, "explorer", tense);
+      assert.ok(meta.title.includes("Grammar Drill"), `Missing brand in title for ${tense}`);
+      assert.ok(meta.description.length > 15, `Short description for ${tense}`);
+    }
+    assert.notEqual(
+      getRouteMeta("en", "explorer", tense).title,
+      getRouteMeta("id", "explorer", tense).title,
+    );
+  }
+
+  const allTopics = Object.keys(BASICS_LABELS) as BasicsTopic[];
+  assert.equal(allTopics.length, 28);
+  for (const topic of allTopics) {
+    const slug = TOPIC_SLUGS[topic];
+    assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, "basics", topic);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/topics/${slug}`);
+      assert.deepEqual(parseAppRoute(path), { locale, mode: "basics", detail: topic, needsNormalize: false });
+      const meta = getRouteMeta(locale, "basics", topic);
+      assert.ok(meta.title.includes(BASICS_LABELS[topic]));
+    }
+    assert.notEqual(
+      getRouteMeta("en", "basics", topic).title,
+      getRouteMeta("id", "basics", topic).title,
+    );
+  }
+
+  assert.equal(SENTENCE_FOCUSES.length, 15);
+  for (const focus of SENTENCE_FOCUSES) {
+    const slug = FOCUS_SLUGS[focus];
+    assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, "sentences", focus);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/sentences/${slug}`);
+      assert.deepEqual(parseAppRoute(path), { locale, mode: "sentences", detail: focus, needsNormalize: false });
+      const meta = getRouteMeta(locale, "sentences", focus);
+      assert.ok(meta.title.includes("Grammar Drill"));
+    }
+    assert.notEqual(
+      getRouteMeta("en", "sentences", focus).title,
+      getRouteMeta("id", "sentences", focus).title,
+    );
+  }
+
+  // camelCase aliases normalize to canonical kebab-case; unknown details normalize to hub
+  assert.deepEqual(parseAppRoute("/topics/passiveVoice"), {
+    locale: "en",
+    mode: "basics",
+    detail: "passiveVoice",
+    needsNormalize: true,
+  });
+  assert.deepEqual(parseAppRoute("/id/tenses/presentPerfect"), {
+    locale: "id",
+    mode: "explorer",
+    detail: "presentPerfect",
+    needsNormalize: true,
+  });
+  assert.deepEqual(parseAppRoute("/sentences/nonexistent-focus"), {
+    locale: "en",
+    mode: "sentences",
+    needsNormalize: true,
+  });
+  assert.equal(
+    buildAppHref("id", "explorer", "/grammar-app-quiz/", "pastPerfect"),
+    "/grammar-app-quiz/id/tenses/past-perfect",
+  );
+
+  // Components honor deep-link props cleanly on initial render
+  const tenseHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(TensesExplorer, { routeTense: "pastPerfect", onBack() {} }),
+    }),
+  );
+  assert.match(tenseHtml, /Past Perfect/);
+
+  const topicHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(BasicsPractice, { routeTopic: "passiveVoice" }),
+    }),
+  );
+  assert.match(topicHtml, /Passive Voice/);
+
+  const sentenceHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(SentencePractice, {
+        onExplore() {},
+        routeActive: true,
+        routeFocus: "conditionals",
+      }),
+    }),
+  );
+  assert.match(sentenceHtml, /If \/ Conditionals/);
 });

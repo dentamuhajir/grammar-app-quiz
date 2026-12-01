@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SUBJECTS } from "../grammar/data/subjects";
 import { sentenceGuide } from "../grammar/explanations";
 import {
@@ -28,12 +28,34 @@ const ASPECTS = [
   { suffix: "PerfectContinuous", label: "Perfect Continuous" },
 ];
 
-export function TensesExplorer({ source, onBack }: { source?: Question; onBack: () => void }) {
+export function TensesExplorer({
+  source,
+  routeTense,
+  onTenseChange,
+  onBack,
+}: {
+  source?: Question;
+  routeTense?: Tense;
+  onTenseChange?: (tense: Tense) => void;
+  onBack: () => void;
+}) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
-  const [question, setQuestion] = useState(() => initialExplorerQuestion(source));
+  const [question, setQuestion] = useState(() => {
+    const base = initialExplorerQuestion(source);
+    return !source && routeTense && base.tense !== routeTense
+      ? changeExplorerQuestion(base, { tense: routeTense })
+      : base;
+  });
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+
+  useEffect(() => {
+    if (!routeTense) return;
+    setQuestion((current) =>
+      current.tense === routeTense ? current : changeExplorerQuestion(current, { tense: routeTense }),
+    );
+  }, [routeTense]);
   const guide = sentenceGuide(question, locale);
   const tenseInfo = getTenseGuide(question.tense, locale);
   const translation = locale === "id" ? sentenceTranslation(question) : undefined;
@@ -59,7 +81,11 @@ export function TensesExplorer({ source, onBack }: { source?: Question; onBack: 
     : undefined;
 
   function update(patch: Partial<Question>) {
-    setQuestion(current => changeExplorerQuestion(current, patch));
+    const next = changeExplorerQuestion(question, patch);
+    setQuestion(next);
+    if (next.tense !== question.tense || patch.tense) {
+      onTenseChange?.(next.tense);
+    }
     setCopied(false);
     setCopyFailed(false);
   }

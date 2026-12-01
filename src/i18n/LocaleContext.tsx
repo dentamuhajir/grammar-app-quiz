@@ -75,7 +75,8 @@ export function LocaleProvider({
     applyLocale(next);
     saveLocale(next);
     if (typeof window !== "undefined") {
-      navigateAppRoute(next, readCurrentRoute().mode);
+      const current = readCurrentRoute();
+      navigateAppRoute(next, current.mode, { detail: current.detail });
     }
     setLocaleState(next);
   }, []);
@@ -86,7 +87,8 @@ export function LocaleProvider({
       applyLocale(next);
       saveLocale(next);
       if (typeof window !== "undefined") {
-        navigateAppRoute(next, readCurrentRoute().mode);
+        const route = readCurrentRoute();
+        navigateAppRoute(next, route.mode, { detail: route.detail });
       }
       return next;
     });

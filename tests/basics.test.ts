@@ -143,7 +143,7 @@ test("Topics navigation contains all topics once and has no writing route or rev
   }
   const app = readFileSync("src/App.tsx", "utf8");
   assert.doesNotMatch(app, /SkillWriting|WritingReview|openBasicsWriting|DYNAMIC_LESSONS|writingPacks/);
-  assert.match(app, /<BasicsPractice\s*\/>/);
+  assert.match(app, /<BasicsPractice\b/);
 });
 
 test("desktop topic choices include every supported filter and keep exactly one selected", () => {

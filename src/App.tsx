@@ -21,9 +21,13 @@ import {
   applyRouteMeta,
   buildAppHref,
   getAppBase,
+  isBasicsTopicId,
+  isSentenceFocusId,
+  isTenseId,
   navigateAppRoute,
   readCurrentRoute,
   type PracticeMode,
+  type RouteDetail,
 } from "./routing";
 
 type ExtraPracticeMode = "playbooks" | "articles" | "story" | "qa" | "explorer";
@@ -93,6 +97,7 @@ export default function App() {
   const { locale, setLocale, t } = useLocale();
   const appBase = getAppBase();
   const [practice, setPractice] = useState<PracticeMode>(() => readCurrentRoute(appBase).mode);
+  const [routeDetail, setRouteDetail] = useState<RouteDetail | undefined>(() => readCurrentRoute(appBase).detail);
   const [extraMode, setExtraMode] = useState<ExtraPracticeMode>(() => {
     const initialMode = readCurrentRoute(appBase).mode;
     return isExtraPracticeMode(initialMode) ? initialMode : "playbooks";
@@ -100,7 +105,7 @@ export default function App() {
   const [extraOpen, setExtraOpen] = useState(false);
   const [qaStarterId, setQaStarterId] = useState<string | undefined>(undefined);
   const [playbookId, setPlaybookId] = useState<string | undefined>(undefined);
-  const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; scrollY: number} | null>(null);
+  const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; scrollY: number} | null>(null);
 
   const isExtraActive = isExtraPracticeMode(practice);
   const navModes: PracticeMode[] = desktop
@@ -112,7 +117,7 @@ export default function App() {
   useEffect(() => {
     const initial = readCurrentRoute(appBase);
     if (initial.needsNormalize) {
-      navigateAppRoute(initial.locale, initial.mode, { replace: true, base: appBase });
+      navigateAppRoute(initial.locale, initial.mode, { detail: initial.detail, replace: true, base: appBase });
     }
   }, [appBase]);
 
@@ -120,6 +125,7 @@ export default function App() {
     const onPopState = () => {
       const next = readCurrentRoute(appBase);
       setPractice(next.mode);
+      setRouteDetail(next.detail);
       if (isExtraPracticeMode(next.mode)) {
         setExtraMode(next.mode);
       }
@@ -133,26 +139,35 @@ export default function App() {
   }, [appBase]);
 
   useEffect(() => {
-    applyRouteMeta(locale, practice);
-  }, [locale, practice]);
+    applyRouteMeta(locale, practice, routeDetail);
+  }, [locale, practice, routeDetail]);
 
   function openExplorer(source?: Question) {
+    const nextDetail = source?.tense;
     setExtraMode("explorer");
-    setExplorer({source, from: practice === "explorer" ? "qa" : practice, scrollY: window.scrollY});
+    setExplorer({
+      source,
+      from: practice === "explorer" ? "qa" : practice,
+      fromDetail: practice === "explorer" ? undefined : routeDetail,
+      scrollY: window.scrollY,
+    });
     setPractice("explorer");
-    navigateAppRoute(locale, "explorer", { base: appBase });
+    setRouteDetail(nextDetail);
+    navigateAppRoute(locale, "explorer", { detail: nextDetail, base: appBase });
     window.scrollTo(0, 0);
   }
 
   function exitExplorer() {
     const previous = explorer;
     const targetMode = previous?.from ?? "qa";
+    const targetDetail = previous?.fromDetail;
     setPractice(targetMode);
+    setRouteDetail(targetDetail);
     if (isExtraPracticeMode(targetMode)) {
       setExtraMode(targetMode);
     }
     setExplorer(null);
-    navigateAppRoute(locale, targetMode, { base: appBase });
+    navigateAppRoute(locale, targetMode, { detail: targetDetail, base: appBase });
     requestAnimationFrame(() => window.scrollTo(0, previous?.scrollY ?? 0));
   }
 
@@ -165,6 +180,7 @@ export default function App() {
     if (mode === "explorer") openExplorer();
     else {
       setPractice(mode);
+      setRouteDetail(undefined);
       setExplorer(null);
       navigateAppRoute(locale, mode, { base: appBase });
     }
@@ -172,10 +188,11 @@ export default function App() {
   }
 
   function selectMode(mode: PracticeMode) {
-    if (practice === mode) return;
+    if (practice === mode && !routeDetail) return;
     if (mode === "sentences" || mode === "basics") {
       setExplorer(null);
       setPractice(mode);
+      setRouteDetail(undefined);
       navigateAppRoute(locale, mode, { base: appBase });
     } else {
       selectExtraMode(mode);
@@ -186,6 +203,7 @@ export default function App() {
     setQaStarterId(starterId);
     setExtraMode("qa");
     setPractice("qa");
+    setRouteDetail(undefined);
     setExplorer(null);
     navigateAppRoute(locale, "qa", { base: appBase });
     window.scrollTo(0, 0);
@@ -195,6 +213,7 @@ export default function App() {
     setPlaybookId(id);
     setExtraMode("playbooks");
     setPractice("playbooks");
+    setRouteDetail(undefined);
     setExplorer(null);
     navigateAppRoute(locale, "playbooks", { base: appBase });
     window.scrollTo(0, 0);
@@ -280,14 +299,40 @@ export default function App() {
         </div>
       )}
 
-      {practice === "basics" && <BasicsPractice />}
+      {practice === "basics" && (
+        <BasicsPractice
+          routeTopic={isBasicsTopicId(routeDetail) ? routeDetail : "all"}
+          onTopicChange={(topic) => {
+            const nextDetail = topic === "all" ? undefined : topic;
+            setRouteDetail(nextDetail);
+            navigateAppRoute(locale, "basics", { detail: nextDetail, base: appBase });
+          }}
+        />
+      )}
       {(practice === "sentences" || explorer?.from === "sentences") && (
         <div style={{display: practice === "sentences" ? "contents" : "none"}}>
-          <SentencePractice onExplore={openExplorer} />
+          <SentencePractice
+            onExplore={openExplorer}
+            routeActive={practice === "sentences"}
+            routeFocus={practice === "sentences" && isSentenceFocusId(routeDetail) ? routeDetail : undefined}
+            onFocusChange={(focus) => {
+              setRouteDetail(focus);
+              navigateAppRoute(locale, "sentences", { detail: focus, base: appBase });
+            }}
+          />
         </div>
       )}
       {practice === "explorer" ? (
-        <TensesExplorer key={explorer?.source?.answer ?? "free"} source={explorer?.source} onBack={exitExplorer} />
+        <TensesExplorer
+          key={explorer?.source?.answer ?? "free"}
+          source={explorer?.source}
+          routeTense={isTenseId(routeDetail) ? routeDetail : undefined}
+          onTenseChange={(tense) => {
+            setRouteDetail(tense);
+            navigateAppRoute(locale, "explorer", { detail: tense, base: appBase });
+          }}
+          onBack={exitExplorer}
+        />
       ) : practice === "sentences" || practice === "basics" ? null : practice === "playbooks" ? (
         <PlaybookPractice initialPlaybookId={playbookId} onStartRoleplay={openRoleplayFromPlaybook} />
       ) : practice === "articles" ? (
