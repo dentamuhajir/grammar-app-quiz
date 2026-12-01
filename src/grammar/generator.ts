@@ -253,7 +253,7 @@ const PERSON_OBJECTS = new Set([
 const ANIMAL_VERBS = new Set(["sleep", "run", "swim", "eat", "catch", "find", "pull"]);
 
 /** Complements that fit animal / thing subjects. */
-const ANIMAL_COMPLEMENTS = new Set(["happy", "tired", "sick", "noisy", "here", "at home"]);
+const ANIMAL_COMPLEMENTS = new Set(["happy", "tired", "sick", "noisy", "calm", "hungry", "here", "at home"]);
 const THING_COMPLEMENTS = new Set(["noisy", "ready", "here", "at home", "in the office"]);
 
 // These objects suit devices as well as the unspecified thing referred to by it.
@@ -298,6 +298,7 @@ const PASSIVE_NO_WHERE_OBJECTS = new Set([
   "the money",
   "the environment",
   "a color",
+  "the store",
 ]);
 
 function pickTime(
@@ -570,7 +571,11 @@ export function generateStativeTrap(tense: Tense = "presentPerfectContinuous"): 
   const fallback = STATIVE_FALLBACK[tense] ?? STATIVE_FALLBACK.presentPerfectContinuous;
   const labelTense = STATIVE_FALLBACK[tense] ? tense : "presentPerfectContinuous";
   const verb = pick(STATIVE_VERBS);
-  const subject = pick(PERSON_SUBJECTS.filter((s) => s.text !== verb.object && !INDEFINITE_PERSONS.includes(s.text)));
+  const subject = pick(
+    PERSON_SUBJECTS.filter(
+      (s) => s.text !== verb.object && !INDEFINITE_PERSONS.includes(s.text) && !(s.role === "child" && verb.adultOnly),
+    ),
+  );
   const answer = conjugateVerbal(fallback.tense, subject, verb, "positive", {
     tail: fallback.tail,
   });

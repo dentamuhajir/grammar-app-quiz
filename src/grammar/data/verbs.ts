@@ -91,9 +91,23 @@ export const VERBS: Verb[] = [
   v("sleep", "slept", "slept", "sleeping", "sleeps", {}),
   v("run", "ran", "run", "running", "runs", { object: "fast", longTerm: true }),
   v("swim", "swam", "swum", "swimming", "swims", { object: "well", longTerm: true }),
+  // curated durative & long-term action verbs
+  v("practice", "practiced", "practiced", "practicing", "practices", { t: 1, object: "the piano", odd: true, longTerm: true }),
+  v("manage", "managed", "managed", "managing", "manages", { t: 1, object: "the store", longTerm: true, adultOnly: true }),
+  v("design", "designed", "designed", "designing", "designs", { t: 1, object: "websites", on: "plural", longTerm: true, adultOnly: true }),
+  v("collect", "collected", "collected", "collecting", "collects", { t: 1, object: "stamps", on: "plural", odd: true, longTerm: true }),
+  v("deliver", "delivered", "delivered", "delivering", "delivers", { t: 1, object: "the packages", on: "plural", adultOnly: true }),
+  v("search", "searched", "searched", "searching", "searches", { object: "for the keys" }),
+  v("train", "trained", "trained", "training", "trains", { object: "for the race" }),
+  v("organize", "organized", "organized", "organizing", "organizes", { t: 1, object: "the files", on: "plural", adultOnly: true }),
   // stative verbs (reject -ing) - used for the stative-verb trap drill
   v("know", "knew", "known", "knowing", "knows", { t: 1, stative: true, object: "him", odd: true }),
   v("like", "liked", "liked", "liking", "likes", { t: 1, stative: true, object: "coffee", odd: true }),
+  v("understand", "understood", "understood", "understanding", "understands", { t: 1, stative: true, object: "the rule", odd: true }),
+  v("remember", "remembered", "remembered", "remembering", "remembers", { t: 1, stative: true, object: "the name", odd: true }),
+  v("believe", "believed", "believed", "believing", "believes", { t: 1, stative: true, object: "the story", odd: true }),
+  v("own", "owned", "owned", "owning", "owns", { t: 1, stative: true, object: "a shop", odd: true, adultOnly: true }),
+  v("prefer", "preferred", "preferred", "preferring", "prefers", { t: 1, stative: true, object: "tea", odd: true }),
 ];
 
 interface Opt {

@@ -1993,6 +1993,19 @@ test("Sentence Practice guardrails prevent unnatural aspect, duration, role, pas
     const relFuturePerfCont = buildRelativeQuestion("futurePerfectContinuous", "verbal", "positive", undefined, "who");
     assert.equal(relFuturePerfCont.timeSignal, "for three hours by 5 p.m.");
     assert.equal(checkAnswer(relFuturePerfCont, relFuturePerfCont.answer).correct, true);
+
+    // Phase B pool enrichment: expanded stative, behavioral, profession, and durative pools
+    assert.ok(VERBS.filter(v => v.stative).length >= 7);
+    assert.ok(VERBS.filter(v => v.longTerm).length >= 20);
+    assert.ok(COMPLEMENTS.filter(c => c.behavioral).length >= 10);
+    assert.ok(COMPLEMENTS.filter(c => c.kind === "noun").length >= 9);
+    for (let i = 0; i < 60; i++) {
+      const trap = generateStativeTrap("presentPerfectContinuous");
+      assert.equal(checkAnswer(trap, trap.answer).correct, true, trap.answer);
+      assert.ok(sentenceTranslation(trap), trap.answer);
+      assert.ok(sentenceReading(trap.answer, trap), trap.answer);
+      if (trap.verb?.adultOnly) assert.notEqual(trap.subject.role, "child", trap.answer);
+    }
   } finally {
     Math.random = originalRandom;
   }
