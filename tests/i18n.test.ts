@@ -48,6 +48,8 @@ import { checkBasicsAnswer, createDeck, mistakeHint, type BasicsTopic } from "..
 import { BASICS_QUESTIONS_EN, resolveBasicsQuestion } from "../src/grammar/basics/questionsEn";
 import { BASICS_LABELS, getBasicsSublabel } from "../src/grammar/labels";
 import { BasicsPractice, BasicsTopicPicker } from "../src/ui/BasicsPractice";
+import { PlaybookPractice, PlaybookQuiz } from "../src/ui/PlaybookPractice";
+import { PLAYBOOKS, PLAYBOOK_CATEGORIES, PLAYBOOK_LAYER_META } from "../src/grammar/playbooks";
 
 test("locale defaults to English and persists cleanly", () => {
   const store = new Map<string, string>();
@@ -511,4 +513,82 @@ test("deep-link routing covers all 12 tenses, 28 topics, and 15 sentence focuses
     }),
   );
   assert.match(sentenceHtml, /If \/ Conditionals/);
+
+  // PlaybookPractice supports EN and ID cleanly without Indonesian leakage in EN mode
+  const playbookEnHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(PlaybookPractice, { onStartRoleplay() {} }),
+    }),
+  );
+  assert.match(playbookEnHtml, /Job Interview \(General\)/);
+  assert.match(playbookEnHtml, /Practice in AI Chat/);
+  assert.doesNotMatch(playbookEnHtml, /Interview Kerja|Pemetaan Tense|Latih Simulasi di Chat/);
+
+  const playbookIdHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "id",
+      children: createElement(PlaybookPractice, { onStartRoleplay() {} }),
+    }),
+  );
+  assert.match(playbookIdHtml, /Interview Kerja \(General\)/);
+  assert.match(playbookIdHtml, /Latih Simulasi di Chat/);
+});
+
+test("all playbook language maps and quiz kinds render in EN and ID without translation leakage", () => {
+  const escaped = (text: string) => renderToStaticMarkup(createElement("span", null, text)).slice(6, -7);
+  for (const locale of ["en", "id"] as const) {
+    for (const playbook of PLAYBOOKS) {
+      const html = renderToStaticMarkup(createElement(LocaleProvider, {
+        initialLocale: locale,
+        children: createElement(PlaybookPractice, { initialPlaybookId: playbook.id }),
+      }));
+      assert.ok(html.includes(escaped(playbook.title[locale])), playbook.id);
+      assert.ok(html.includes(locale === "en" ? "Language Map" : "Peta Pola Kalimat"));
+      for (const category of PLAYBOOK_CATEGORIES) {
+        if (PLAYBOOKS.some(pb => pb.category === category.id)) {
+          assert.ok(html.includes(escaped(category.label[locale])), category.id);
+        } else {
+          assert.ok(!html.includes(escaped(category.label[locale])), category.id);
+        }
+      }
+      for (const situation of playbook.situations) {
+        assert.ok(html.includes(escaped(PLAYBOOK_LAYER_META[situation.mainLayer].label[locale])));
+        assert.ok(html.includes(escaped(situation.commonMistake!.wrong)), situation.id);
+        assert.ok(html.includes(escaped(situation.commonMistake!.right)), situation.id);
+        assert.ok(html.includes(escaped(situation.commonMistake!.note[locale])), situation.id);
+        if (locale === "en") {
+          assert.ok(!html.includes(escaped(situation.exampleTranslation)), situation.id);
+          assert.ok(!html.includes(escaped(situation.commonMistake!.note.id)), situation.id);
+        }
+        for (const link of situation.links!) {
+          const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
+          assert.ok(html.includes(`href="${buildAppHref(locale, mode, "/", link.id)}"`));
+        }
+      }
+      if (locale === "en") assert.doesNotMatch(html, /Kesalahan umum|Pelajari grammar ini|should \(saran\)|could \(opsi\)/);
+      for (const item of playbook.quiz) {
+        // Put each real item first to exercise both instruction paths without browser state.
+        const quizHtml = renderToStaticMarkup(createElement(LocaleProvider, {
+          initialLocale: locale,
+          children: createElement(PlaybookQuiz, { playbook: { ...playbook, quiz: [item] } }),
+        }));
+        assert.ok(quizHtml.replace(/<[^>]*>/g, "").includes(escaped(item.prompt)), item.id);
+        assert.ok(quizHtml.includes(escaped(item.situationCue[locale])), item.id);
+        const badge = item.kind === "response"
+          ? (locale === "en" ? "Natural response" : "Respons natural")
+          : (locale === "en" ? "Language pattern" : "Pola kalimat");
+        assert.ok(quizHtml.includes(badge), item.id);
+        assert.ok(quizHtml.includes(locale === "en"
+          ? (item.kind === "response" ? "Which response best fits" : "Which main tense or structure")
+          : (item.kind === "response" ? "Respons mana yang paling sesuai" : "Tense atau pola utama mana")), item.id);
+        if (locale === "en") {
+          assert.ok(!quizHtml.includes(escaped(item.promptTranslation)), item.id);
+          assert.ok(!quizHtml.includes(escaped(item.situationCue.id)), item.id);
+        } else {
+          assert.ok(quizHtml.includes(escaped(item.promptTranslation)), item.id);
+        }
+      }
+    }
+  }
 });

@@ -131,12 +131,12 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   playbooks: {
     title: {
-      en: "Grammar Playbooks — Real-Life Tense Cheat Sheets | Grammar Drill",
-      id: "Grammar Playbooks — Panduan Tense Situasi Nyata | Grammar Drill",
+      en: "Grammar Playbooks — Real-Life Language Maps | Grammar Drill",
+      id: "Grammar Playbooks — Peta Pola Kalimat Situasi Nyata | Grammar Drill",
     },
     description: {
-      en: "Real-life English tense cheat sheets for job interviews, holiday stories, daily conversations, and workplace updates.",
-      id: "Panduan cepat pemetaan tense untuk interview kerja, cerita liburan, obrolan harian, dan situasi percakapan nyata.",
+      en: "Explore English language patterns, common mistakes, and reflex quizzes for job interviews, holiday stories, daily conversations, and workplace updates.",
+      id: "Pelajari pola kalimat bahasa Inggris, kesalahan umum, dan kuis refleks untuk interview kerja, cerita liburan, obrolan harian, dan update pekerjaan.",
     },
   },
   articles: {

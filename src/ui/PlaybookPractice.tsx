@@ -1,22 +1,64 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   PLAYBOOKS,
+  PLAYBOOK_CATEGORIES,
+  PLAYBOOK_LAYER_META,
   getPlaybookById,
   playbookExampleText,
   type Playbook,
   type PlaybookSituation,
+  type PlaybookGrammarLink,
 } from "../grammar/playbooks";
+import { BASICS_LABELS, TENSE_LABELS } from "../grammar/labels";
+import { getSentenceFocusGroups } from "../grammar/sentenceSettings";
+import { buildAppHref, getAppBase, type RouteDetail } from "../routing";
 import { useLocale } from "../i18n/LocaleContext";
 import { SpokenSentence } from "./SpokenSentence";
+import { useDesktopLayout } from "./useDesktopLayout";
 
 type PlaybookTab = "mapping" | "cheatsheet" | "quiz";
+type CompanionTab = "cheatsheet" | "quiz";
+type GrammarMode = "explorer" | "basics" | "sentences";
+type NavigateGrammar = (mode: GrammarMode, detail: RouteDetail) => void;
+
+function GrammarLinks({ links, onNavigateRoute }: {
+  links: PlaybookGrammarLink[];
+  onNavigateRoute?: NavigateGrammar;
+}) {
+  const { locale, t } = useLocale();
+  return (
+    <nav className="playbook-grammar-links" aria-label={t({ en: "Explore this grammar", id: "Pelajari grammar ini" })}>
+      {links.map((link) => {
+        const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
+        const name = link.label ? t(link.label) : link.kind === "tense" ? TENSE_LABELS[link.id]
+          : link.kind === "topic" ? BASICS_LABELS[link.id]
+          : getSentenceFocusGroups(locale).flatMap((group) => group.items).find((item) => item.value === link.id)?.label;
+        const action = link.kind === "sentence" ? t({ en: "Practice", id: "Latihan" }) : t({ en: "Study", id: "Pelajari" });
+        return (
+          <a key={`${link.kind}-${link.id}`} href={buildAppHref(locale, mode, getAppBase(), link.id)}
+            onClick={(event) => {
+              if (!onNavigateRoute || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onNavigateRoute(mode, link.id);
+            }}>
+            {action}: {name}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
 
 function SituationCard({
   situation,
   index,
+  highlighted = false,
+  onNavigateRoute,
 }: {
   situation: PlaybookSituation;
   index: number;
+  highlighted?: boolean;
+  onNavigateRoute?: NavigateGrammar;
 }) {
   const { locale, t } = useLocale();
   const fullExample = playbookExampleText(situation.exampleSegments);
@@ -31,7 +73,10 @@ function SituationCard({
   }, []);
 
   return (
-    <article className="playbook-situation-card">
+    <article
+      id={`playbook-situation-${situation.id}`}
+      className={`playbook-situation-card${highlighted ? " is-highlighted" : ""}`}
+    >
       <div className="playbook-situation-header">
         <span className="playbook-step-num" aria-hidden="true">
           {index + 1}
@@ -39,6 +84,10 @@ function SituationCard({
         <div>
           <h3 className="playbook-situation-title">{t(situation.title)}</h3>
           <div className="playbook-main-tense-row">
+            <span className={`tag playbook-layer layer-${situation.mainLayer}`}>
+              <span aria-hidden="true">{PLAYBOOK_LAYER_META[situation.mainLayer].icon}</span>{" "}
+              {t(PLAYBOOK_LAYER_META[situation.mainLayer].label)}
+            </span>
             <span className="tag tag-tense">{situation.mainTense}</span>
             <code className="playbook-formula-inline">{situation.mainFormula}</code>
           </div>
@@ -110,11 +159,26 @@ function SituationCard({
           <SpokenSentence text={fullExample} />
         </div>
       </div>
+      {situation.commonMistake && (
+        <div className="playbook-mistake-box">
+          <strong className="playbook-sub-label">{t({ en: "Watch out", id: "Kesalahan umum" })}</strong>
+          <p className="playbook-mistake-wrong" lang="en">
+            <span className="sr-only">{t({ en: "Incorrect:", id: "Salah:" })} </span>
+            <span aria-hidden="true">✕ </span><s>{situation.commonMistake.wrong}</s>
+          </p>
+          <p className="playbook-mistake-right" lang="en">
+            <span className="sr-only">{t({ en: "Correct:", id: "Benar:" })} </span>
+            <span aria-hidden="true">✓ </span>{situation.commonMistake.right}
+          </p>
+          <p>{t(situation.commonMistake.note)}</p>
+        </div>
+      )}
+      {situation.links && <GrammarLinks links={situation.links} onNavigateRoute={onNavigateRoute} />}
     </article>
   );
 }
 
-function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
+export function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
   const { locale, t } = useLocale();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -157,8 +221,8 @@ function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
           </strong>
           <p>
             {t({
-              en: `You picked the right tense on ${score} out of ${playbook.quiz.length} questions.`,
-              id: `Kamu memilih tense yang tepat pada ${score} dari ${playbook.quiz.length} pertanyaan.`,
+              en: `You answered ${score} out of ${playbook.quiz.length} questions correctly.`,
+              id: `Kamu menjawab ${score} dari ${playbook.quiz.length} pertanyaan dengan benar.`,
             })}
           </p>
         </div>
@@ -178,10 +242,16 @@ function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
           {t({ en: "Question", id: "Pertanyaan" })} {index + 1} / {playbook.quiz.length}
         </span>
         <span className="tag tag-form">{t(item.situationCue)}</span>
+        <span className="tag tag-form">{item.kind === "response"
+          ? t({ en: "Natural response", id: "Respons natural" })
+          : t({ en: "Language pattern", id: "Pola kalimat" })}</span>
       </div>
 
       <p className="playbook-quiz-instruction">
-        {t({
+        {item.kind === "response" ? t({
+          en: "Which response best fits this situation? Consider meaning, grammar, and politeness.",
+          id: "Respons mana yang paling sesuai dengan situasi ini? Perhatikan makna, grammar, dan kesopanan.",
+        }) : t({
           en: "Which main tense or structure fits best to answer this question?",
           id: "Tense atau pola utama mana yang paling pas untuk menjawab pertanyaan ini?",
         })}
@@ -242,78 +312,343 @@ function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
   );
 }
 
+function PlaybookCheatSheet({
+  playbook,
+  compact = false,
+}: {
+  playbook: Playbook;
+  compact?: boolean;
+}) {
+  const { t } = useLocale();
+  return (
+    <div className="playbook-cheatsheet-view">
+      <section className="playbook-section-box">
+        <h3>{t({ en: "Quick Cheat Sheet", id: "Ringkasan Cepat (Cheat Sheet)" })}</h3>
+        {compact ? (
+          <div className="playbook-cheat-list">
+            {playbook.situations.map((item) => (
+              <div key={item.id} className="playbook-cheat-row-card">
+                <div className="playbook-cheat-row-top">
+                  <strong>{t(item.cheatLabel)}</strong>
+                  <span className="tag tag-tense">{item.mainTense}</span>
+                </div>
+                <div>
+                  <code className="playbook-formula-inline">{item.mainFormula}</code>
+                </div>
+                <p className="playbook-cheat-support">
+                  {t({ en: "Supporting:", id: "Pendukung:" })} {t(item.cheatSupport)}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="playbook-table-wrap">
+            <table className="playbook-cheat-table">
+              <thead>
+                <tr>
+                  <th>{t({ en: "Situation", id: "Situasi / Pertanyaan" })}</th>
+                  <th>{t({ en: "Main Pattern", id: "Pola Utama" })}</th>
+                  <th>{t({ en: "Formula", id: "Pola Rumus" })}</th>
+                  <th>{t({ en: "Supporting", id: "Pendukung" })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {playbook.situations.map((item) => (
+                  <tr key={item.id}>
+                    <td><strong>{t(item.cheatLabel)}</strong></td>
+                    <td><span className="tag tag-tense">{item.mainTense}</span></td>
+                    <td><code className="playbook-formula-inline">{item.mainFormula}</code></td>
+                    <td>{t(item.cheatSupport)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="playbook-section-box">
+        <h3>{t({ en: "Match the Pattern to Your Meaning", id: "Sesuaikan Pola dengan Maksudmu" })}</h3>
+        <div className="playbook-mental-grid">
+          {playbook.mentalModel.map((row, idx) => (
+            <div key={idx} className="playbook-mental-card">
+              <span>{t(row.cue)}</span>
+              <code className="playbook-formula-inline">{row.pattern}</code>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="playbook-section-box">
+        <h3>{t({ en: "Practical Tips", id: "Tips Praktis" })}</h3>
+        <div className="playbook-tips-list">
+          {playbook.tips.map((tip, idx) => (
+            <div key={idx} className="playbook-tip-card">
+              <strong>{t(tip.title)}</strong>
+              <p>{t(tip.detail)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function PlaybookPractice({
   initialPlaybookId,
   onStartRoleplay,
+  onNavigateRoute,
+  onSelectPlaybook,
 }: {
   initialPlaybookId?: string;
   onStartRoleplay?: (starterId: string) => void;
+  onNavigateRoute?: NavigateGrammar;
+  onSelectPlaybook?: (id: string) => void;
 }) {
+  const desktop = useDesktopLayout();
   const { t } = useLocale();
   const [selectedId, setSelectedId] = useState(
     () => (initialPlaybookId && getPlaybookById(initialPlaybookId)?.id) || PLAYBOOKS[0].id,
   );
   const [tab, setTab] = useState<PlaybookTab>("mapping");
+  const [companionTab, setCompanionTab] = useState<CompanionTab>("cheatsheet");
+  const [activeSituationId, setActiveSituationId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const mainScrollRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (initialPlaybookId && getPlaybookById(initialPlaybookId)) {
       setSelectedId(initialPlaybookId);
       setTab("mapping");
+      setActiveSituationId(null);
     }
   }, [initialPlaybookId]);
 
   const playbook = getPlaybookById(selectedId) ?? PLAYBOOKS[0];
+  const query = search.trim().toLocaleLowerCase();
+  const categories = PLAYBOOK_CATEGORIES.map((category) => ({
+    ...category,
+    items: PLAYBOOKS.filter((item) => item.category === category.id &&
+      (!desktop || !query || [t(item.title), t(item.subtitle), t(item.badge), t(category.label),
+        ...item.situations.flatMap((situation) => [t(situation.title), situation.mainTense])]
+        .join(" ").toLocaleLowerCase().includes(query))),
+  })).filter((category) => category.items.length > 0);
 
   function selectPlaybook(id: string) {
     setSelectedId(id);
+    onSelectPlaybook?.(id);
     setTab("mapping");
+    setActiveSituationId(null);
+    mainScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function jumpToSituation(situationId: string) {
+    setActiveSituationId(situationId);
+    const target = document.getElementById(`playbook-situation-${situationId}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const hero = (
+    <header className="playbook-hero">
+      <div className="playbook-hero-text">
+        <div className="playbook-hero-badges">
+          <span className="tag tag-tense">
+            {playbook.icon} {t(playbook.badge)}
+          </span>
+          <span className="tag tag-form">
+            {playbook.situations.length}{" "}
+            {t({ en: "situations", id: "situasi" })}
+          </span>
+        </div>
+        <h2>{t(playbook.title)}</h2>
+        <p>{t(playbook.subtitle)}</p>
+      </div>
+      {onStartRoleplay && (
+        <button
+          type="button"
+          className="btn btn-primary playbook-chat-cta"
+          onClick={() => onStartRoleplay(playbook.roleplayStarterId)}
+        >
+          💬 {t({ en: "Practice in AI Chat →", id: "Latih Simulasi di Chat →" })}
+        </button>
+      )}
+    </header>
+  );
+
+  if (desktop) {
+    return (
+      <section
+        className="sentence-workspace playbooks-workspace"
+        aria-label={t({ en: "Real-Life Playbooks", id: "Playbook Situasi Nyata" })}
+      >
+        <aside
+          className="sentence-settings-sidebar playbooks-sidebar"
+          aria-labelledby="playbooks-sidebar-title"
+        >
+          <div className="sentence-settings-header">
+            <h2 id="playbooks-sidebar-title">Playbooks</h2>
+            <p>
+              {t({
+                en: "Choose a real-life scenario to explore useful language patterns.",
+                id: "Pilih skenario percakapan nyata untuk mempelajari pola kalimat.",
+              })}
+            </p>
+          </div>
+          <div className="sentence-settings-body">
+            <label className="playbooks-search">
+              <span>{t({ en: "Search playbooks", id: "Cari playbook" })}</span>
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+                placeholder={t({ en: "Scenario or grammar…", id: "Skenario atau grammar…" })} />
+            </label>
+            {categories.length === 0 && <p role="status">{t({ en: "No playbooks found. Try another search.", id: "Playbook tidak ditemukan. Coba pencarian lain." })}</p>}
+            <div
+              className="playbooks-sidebar-list"
+              role="group"
+              aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}
+            >
+              {categories.map((category) => (
+                <div key={category.id} className="playbooks-category" role="group" aria-label={t(category.label)}>
+                  <h3 className="playbooks-category-title"><span aria-hidden="true">{category.icon}</span> {t(category.label)}</h3>
+                  {category.items.map((item) => {
+                    const active = item.id === playbook.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={active}
+                        className={`playbooks-nav-item ${active ? "active" : ""}`}
+                        onClick={() => selectPlaybook(item.id)}
+                      >
+                        <span className="playbooks-nav-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span className="playbooks-nav-text">
+                          <strong>{t(item.title)}</strong>
+                          <small>
+                            {t(item.badge)} · {item.situations.length}{" "}
+                            {t({ en: "situations", id: "situasi" })}
+                          </small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            <nav
+              className="playbooks-jump-section"
+              aria-label={t({ en: "Jump to situation", id: "Loncat ke situasi" })}
+            >
+              <h3 className="playbooks-jump-heading">
+                {t({ en: "Situations in this playbook", id: "Situasi di playbook ini" })}
+              </h3>
+              {playbook.situations.map((situation, index) => {
+                const active = activeSituationId === situation.id;
+                return (
+                  <button
+                    key={situation.id}
+                    type="button"
+                    className={`playbooks-jump-item ${active ? "active" : ""}`}
+                    onClick={() => jumpToSituation(situation.id)}
+                  >
+                    <span className="playbooks-jump-num" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span className="playbooks-jump-label">{t(situation.cheatLabel)}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        <main ref={mainScrollRef} className="playbooks-main-column">
+          <div className="playbooks-main-inner">
+            {hero}
+            <div className="playbook-situation-list">
+              {playbook.situations.map((situation, index) => (
+                <SituationCard
+                  key={situation.id}
+                  situation={situation}
+                  index={index}
+                  highlighted={activeSituationId === situation.id}
+                  onNavigateRoute={onNavigateRoute}
+                />
+              ))}
+            </div>
+          </div>
+        </main>
+
+        <aside
+          className="sentence-study-panel playbooks-companion-panel"
+          aria-labelledby="playbooks-companion-title"
+        >
+          <div className="sentence-study-header">
+            <h2 id="playbooks-companion-title">
+              {t({ en: "Playbook Companion", id: "Pendamping Playbook" })}
+            </h2>
+          </div>
+          <div
+            className="sentence-study-views"
+            role="group"
+            aria-label={t({ en: "Companion view", id: "Tampilan pendamping" })}
+          >
+            <button
+              type="button"
+              aria-pressed={companionTab === "cheatsheet"}
+              onClick={() => setCompanionTab("cheatsheet")}
+            >
+              ⚡ {t({ en: "Cheat Sheet", id: "Cheat Sheet" })}
+            </button>
+            <button
+              type="button"
+              aria-pressed={companionTab === "quiz"}
+              onClick={() => setCompanionTab("quiz")}
+            >
+              🎯 {t({ en: "Reflex Quiz", id: "Latihan Refleks" })}
+            </button>
+          </div>
+          <div className="sentence-study-body">
+            {companionTab === "cheatsheet" ? (
+              <PlaybookCheatSheet playbook={playbook} compact />
+            ) : (
+              <PlaybookQuiz key={playbook.id} playbook={playbook} />
+            )}
+          </div>
+        </aside>
+      </section>
+    );
   }
 
   return (
     <main className="card playbook-page" aria-label={t({ en: "Real-Life Playbooks", id: "Playbook Situasi Nyata" })}>
-      <div className="playbook-picker" role="tablist" aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}>
-        {PLAYBOOKS.map((item) => {
-          const active = item.id === playbook.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`playbook-pill ${active ? "active" : ""}`}
-              onClick={() => selectPlaybook(item.id)}
-            >
-              <span aria-hidden="true">{item.icon}</span>
-              <span>{t(item.title)}</span>
-            </button>
-          );
-        })}
+      <div className="playbook-picker playbook-picker-grouped" role="group" aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}>
+        {categories.map((category) => (
+          <div key={category.id} className="playbooks-category" role="group" aria-label={t(category.label)}>
+            <h3 className="playbooks-category-title"><span aria-hidden="true">{category.icon}</span> {t(category.label)}</h3>
+            <div className="playbook-category-pills">
+              {category.items.map((item) => {
+                const active = item.id === playbook.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`playbook-pill ${active ? "active" : ""}`}
+                    onClick={() => selectPlaybook(item.id)}
+                  >
+                    <span aria-hidden="true">{item.icon}</span>
+                    <span>{t(item.title)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
-      <header className="playbook-hero">
-        <div className="playbook-hero-text">
-          <div className="playbook-hero-badges">
-            <span className="tag tag-tense">
-              {playbook.icon} {t(playbook.badge)}
-            </span>
-            <span className="tag tag-form">
-              {playbook.situations.length}{" "}
-              {t({ en: "situations", id: "situasi" })}
-            </span>
-          </div>
-          <h2>{t(playbook.title)}</h2>
-          <p>{t(playbook.subtitle)}</p>
-        </div>
-        {onStartRoleplay && (
-          <button
-            type="button"
-            className="btn btn-primary playbook-chat-cta"
-            onClick={() => onStartRoleplay(playbook.roleplayStarterId)}
-          >
-            💬 {t({ en: "Practice in AI Chat →", id: "Latih Simulasi di Chat →" })}
-          </button>
-        )}
-      </header>
+      {hero}
 
       <div className="playbook-tabs" role="tablist" aria-label={t({ en: "Playbook sections", id: "Bagian playbook" })}>
         <button
@@ -323,7 +658,7 @@ export function PlaybookPractice({
           className={`btn ${tab === "mapping" ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setTab("mapping")}
         >
-          🗺️ {t({ en: "Tense Mapping", id: "Pemetaan Tense" })}
+          🗺️ {t({ en: "Language Map", id: "Peta Pola Kalimat" })}
         </button>
         <button
           type="button"
@@ -348,64 +683,12 @@ export function PlaybookPractice({
       {tab === "mapping" && (
         <div className="playbook-situation-list">
           {playbook.situations.map((situation, index) => (
-            <SituationCard key={situation.id} situation={situation} index={index} />
+            <SituationCard key={situation.id} situation={situation} index={index} onNavigateRoute={onNavigateRoute} />
           ))}
         </div>
       )}
 
-      {tab === "cheatsheet" && (
-        <div className="playbook-cheatsheet-view">
-          <section className="playbook-section-box">
-            <h3>{t({ en: "Quick Cheat Sheet", id: "Ringkasan Cepat (Cheat Sheet)" })}</h3>
-            <div className="playbook-table-wrap">
-              <table className="playbook-cheat-table">
-                <thead>
-                  <tr>
-                    <th>{t({ en: "Situation", id: "Situasi / Pertanyaan" })}</th>
-                    <th>{t({ en: "Main Tense", id: "Tense Utama" })}</th>
-                    <th>{t({ en: "Formula", id: "Pola Rumus" })}</th>
-                    <th>{t({ en: "Supporting", id: "Pendukung" })}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {playbook.situations.map((item) => (
-                    <tr key={item.id}>
-                      <td><strong>{t(item.cheatLabel)}</strong></td>
-                      <td><span className="tag tag-tense">{item.mainTense}</span></td>
-                      <td><code className="playbook-formula-inline">{item.mainFormula}</code></td>
-                      <td>{t(item.cheatSupport)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="playbook-section-box">
-            <h3>{t({ en: "Think in Time, Not Labels", id: "Fokus pada Waktu Kejadian" })}</h3>
-            <div className="playbook-mental-grid">
-              {playbook.mentalModel.map((row, idx) => (
-                <div key={idx} className="playbook-mental-card">
-                  <span>{t(row.cue)}</span>
-                  <code className="playbook-formula-inline">{row.pattern}</code>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="playbook-section-box">
-            <h3>{t({ en: "Practical Tips", id: "Tips Praktis" })}</h3>
-            <div className="playbook-tips-list">
-              {playbook.tips.map((tip, idx) => (
-                <div key={idx} className="playbook-tip-card">
-                  <strong>{t(tip.title)}</strong>
-                  <p>{t(tip.detail)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
+      {tab === "cheatsheet" && <PlaybookCheatSheet playbook={playbook} />}
 
       {tab === "quiz" && <PlaybookQuiz key={playbook.id} playbook={playbook} />}
     </main>

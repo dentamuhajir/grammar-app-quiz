@@ -260,7 +260,7 @@ export default function App() {
   </nav>;
 
   return (
-    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : ""}`}>
+    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : ""}`}>
       <header className="header">
         <a
           className="brand"
@@ -334,7 +334,16 @@ export default function App() {
           onBack={exitExplorer}
         />
       ) : practice === "sentences" || practice === "basics" ? null : practice === "playbooks" ? (
-        <PlaybookPractice initialPlaybookId={playbookId} onStartRoleplay={openRoleplayFromPlaybook} />
+        <PlaybookPractice initialPlaybookId={playbookId} onStartRoleplay={openRoleplayFromPlaybook}
+          onSelectPlaybook={setPlaybookId}
+          onNavigateRoute={(mode, detail) => {
+            setExplorer(mode === "explorer" ? { from: "playbooks", scrollY: window.scrollY } : null);
+            setPractice(mode);
+            setRouteDetail(detail);
+            if (isExtraPracticeMode(mode)) setExtraMode(mode);
+            navigateAppRoute(locale, mode, { detail, base: appBase });
+            window.scrollTo(0, 0);
+          }} />
       ) : practice === "articles" ? (
         <ArticlePractice />
       ) : practice === "story" ? (

@@ -3,7 +3,8 @@ import test from "node:test";
 import { checkQA, QA_POOL, qaDeck, type QAQuestion } from "../src/grammar/qa/engine";
 import { DIALOGUE_SCENARIOS, evaluateDialogueTurn, verifyDialogueGrammar } from "../src/grammar/qa/dialogue";
 import { ROLEPLAY_STARTERS, SCENARIO_GROUPS } from "../src/grammar/qa/starters";
-import { PLAYBOOKS, playbookExampleText } from "../src/grammar/playbooks";
+import { PLAYBOOKS, PLAYBOOK_CATEGORIES, PLAYBOOK_LAYER_META, playbookExampleText } from "../src/grammar/playbooks";
+import { FOCUS_SLUGS, TENSE_SLUGS, TOPIC_SLUGS, buildAppHref, parseAppRoute } from "../src/routing";
 
 test("all roleplay starters have distinct openings and complete tutor context", () => {
   assert.equal(ROLEPLAY_STARTERS.length, 35);
@@ -20,15 +21,48 @@ test("all roleplay starters have distinct openings and complete tutor context", 
 test("all playbooks link to valid roleplay starters and have valid quiz items", () => {
   assert.equal(PLAYBOOKS.length, 5);
   const starterIds = new Set(ROLEPLAY_STARTERS.map(s => s.id));
+  const categoryIds = new Set(PLAYBOOK_CATEGORIES.map(category => category.id));
+  assert.equal(new Set(PLAYBOOKS.map(pb => pb.id)).size, PLAYBOOKS.length);
+  const localized = (value: { en: string; id: string }) => {
+    assert.ok(value.en.trim());
+    assert.ok(value.id.trim());
+  };
+  for (const category of PLAYBOOK_CATEGORIES) localized(category.label);
+  for (const layer of Object.values(PLAYBOOK_LAYER_META)) localized(layer.label);
   for (const pb of PLAYBOOKS) {
+    assert.ok(categoryIds.has(pb.category), pb.id);
     assert.ok(starterIds.has(pb.roleplayStarterId), pb.id);
     assert.ok(pb.situations.length >= 3, pb.id);
     for (const sit of pb.situations) {
       assert.ok(playbookExampleText(sit.exampleSegments).trim().length > 10, sit.id);
+      assert.ok(sit.mainLayer in PLAYBOOK_LAYER_META, sit.id);
+      assert.ok(sit.commonMistake, sit.id);
+      assert.ok(sit.commonMistake.wrong.trim() && sit.commonMistake.right.trim(), sit.id);
+      assert.notEqual(sit.commonMistake.wrong, sit.commonMistake.right, sit.id);
+      localized(sit.commonMistake.note);
+      assert.ok(sit.links && sit.links.length >= 1 && sit.links.length <= 3, sit.id);
+      for (const link of sit.links) {
+        const slugs = link.kind === "tense" ? TENSE_SLUGS : link.kind === "topic" ? TOPIC_SLUGS : FOCUS_SLUGS;
+        assert.ok(link.id in slugs, `${sit.id}: ${link.id}`);
+        if (link.label) localized(link.label);
+        const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
+        for (const locale of ["en", "id"] as const) {
+          const href = buildAppHref(locale, mode, "/grammar/", link.id);
+          assert.deepEqual(parseAppRoute(href, "/grammar/"), { locale, mode, detail: link.id, needsNormalize: false });
+        }
+      }
     }
-    assert.ok(pb.quiz.length >= 2, pb.id);
+    assert.ok(pb.quiz.length >= 5, pb.id);
+    assert.ok(pb.quiz.some(q => q.kind === "response"), pb.id);
+    assert.ok(pb.quiz.some(q => !q.kind || q.kind === "pattern"), pb.id);
+    assert.equal(new Set(pb.quiz.map(q => q.id)).size, pb.quiz.length, pb.id);
     for (const q of pb.quiz) {
       assert.ok(q.options.includes(q.answer), q.id);
+      assert.ok(q.options.length >= 3 && new Set(q.options).size === q.options.length, q.id);
+      assert.ok(!q.kind || q.kind === "pattern" || q.kind === "response", q.id);
+      assert.ok(q.prompt.trim() && q.promptTranslation.trim(), q.id);
+      localized(q.situationCue);
+      localized(q.explanation);
     }
   }
 });
