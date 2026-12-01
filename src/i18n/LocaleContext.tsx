@@ -10,6 +10,7 @@ import {
   type Locale,
   type LocalizedText,
 } from "./index";
+import { navigateAppRoute, readCurrentRoute } from "../routing";
 
 interface LocaleContextValue {
   locale: Locale;
@@ -29,6 +30,14 @@ const FALLBACK_CONTEXT: LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue>(FALLBACK_CONTEXT);
 
+function resolveInitialLocale(initialLocale?: Locale): Locale {
+  if (initialLocale) return initialLocale;
+  if (typeof window !== "undefined") {
+    return readCurrentRoute().locale;
+  }
+  return loadLocale();
+}
+
 export function LocaleProvider({
   children,
   initialLocale,
@@ -36,25 +45,39 @@ export function LocaleProvider({
   children: ReactNode;
   initialLocale?: Locale;
 }) {
-  const [locale, setLocaleState] = useState<Locale>(() => initialLocale ?? loadLocale());
+  const [locale, setLocaleState] = useState<Locale>(() => resolveInitialLocale(initialLocale));
 
   useEffect(() => {
     applyLocale(locale);
+    saveLocale(locale);
   }, [locale]);
 
   useEffect(() => {
+    const syncFromPopState = () => {
+      const route = readCurrentRoute();
+      setLocaleState(route.locale);
+    };
     const syncFromStorage = (event: StorageEvent) => {
       if (event.key === LOCALE_STORAGE_KEY || event.key === null) {
-        setLocaleState(loadLocale());
+        const stored = loadLocale();
+        setLocaleState(stored);
       }
     };
+    window.addEventListener("popstate", syncFromPopState);
     window.addEventListener("storage", syncFromStorage);
-    return () => window.removeEventListener("storage", syncFromStorage);
+    return () => {
+      window.removeEventListener("popstate", syncFromPopState);
+      window.removeEventListener("storage", syncFromStorage);
+    };
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
     applyLocale(next);
     saveLocale(next);
+    if (typeof window !== "undefined") {
+      const current = readCurrentRoute();
+      navigateAppRoute(next, current.mode, { detail: current.detail });
+    }
     setLocaleState(next);
   }, []);
 
@@ -63,6 +86,10 @@ export function LocaleProvider({
       const next = nextLocale(current);
       applyLocale(next);
       saveLocale(next);
+      if (typeof window !== "undefined") {
+        const route = readCurrentRoute();
+        navigateAppRoute(next, route.mode, { detail: route.detail });
+      }
       return next;
     });
   }, []);

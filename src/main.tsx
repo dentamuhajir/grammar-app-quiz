@@ -4,11 +4,12 @@ import App from "./App";
 import "./index.css";
 import "./appearance.css";
 import { applyAppearance, loadAppearance } from "./ui/theme";
-import { applyLocale, loadLocale } from "./i18n";
+import { applyRouteMeta, getAppBase, readCurrentRoute } from "./routing";
 import { LocaleProvider } from "./i18n/LocaleContext";
 
 applyAppearance(loadAppearance());
-applyLocale(loadLocale());
+const initialRoute = readCurrentRoute();
+applyRouteMeta(initialRoute.locale, initialRoute.mode, initialRoute.detail);
 
 if (
   "serviceWorker" in navigator &&
@@ -16,7 +17,7 @@ if (
   location.hostname !== "127.0.0.1"
 ) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
+    navigator.serviceWorker.register(`${getAppBase()}sw.js`).catch(() => {
       // Ignore registration errors in restricted environments
     });
   });

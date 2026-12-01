@@ -3,7 +3,8 @@ import test from "node:test";
 import { checkQA, QA_POOL, qaDeck, type QAQuestion } from "../src/grammar/qa/engine";
 import { DIALOGUE_SCENARIOS, evaluateDialogueTurn, verifyDialogueGrammar } from "../src/grammar/qa/dialogue";
 import { ROLEPLAY_STARTERS, SCENARIO_GROUPS } from "../src/grammar/qa/starters";
-import { PLAYBOOKS, playbookExampleText } from "../src/grammar/playbooks";
+import { PLAYBOOKS, PLAYBOOK_CATEGORIES, PLAYBOOK_LAYER_META, getPlaybookById, getPlaybookByStarterId, playbookExampleText } from "../src/grammar/playbooks";
+import { FOCUS_SLUGS, TENSE_SLUGS, TOPIC_SLUGS, buildAppHref, parseAppRoute } from "../src/routing";
 
 test("all roleplay starters have distinct openings and complete tutor context", () => {
   assert.equal(ROLEPLAY_STARTERS.length, 35);
@@ -17,21 +18,129 @@ test("all roleplay starters have distinct openings and complete tutor context", 
   }
 });
 
-test("all playbooks link to valid roleplay starters and have valid quiz items", () => {
-  assert.equal(PLAYBOOKS.length, 5);
+test("all playbooks have complete content, valid optional roleplay links, and valid quiz items", () => {
+  assert.equal(PLAYBOOKS.length, 20);
   const starterIds = new Set(ROLEPLAY_STARTERS.map(s => s.id));
+  const categoryIds = new Set(PLAYBOOK_CATEGORIES.map(category => category.id));
+  assert.equal(new Set(PLAYBOOKS.map(pb => pb.id)).size, PLAYBOOKS.length);
+  const localized = (value: { en: string; id: string }) => {
+    assert.ok(value.en.trim());
+    assert.ok(value.id.trim());
+  };
+  for (const category of PLAYBOOK_CATEGORIES) localized(category.label);
+  for (const layer of Object.values(PLAYBOOK_LAYER_META)) localized(layer.label);
   for (const pb of PLAYBOOKS) {
-    assert.ok(starterIds.has(pb.roleplayStarterId), pb.id);
+    assert.ok(categoryIds.has(pb.category), pb.id);
+    if (pb.roleplayStarterId) assert.ok(starterIds.has(pb.roleplayStarterId), pb.id);
+    for (const field of [pb.title, pb.subtitle, pb.badge]) localized(field);
+    assert.ok(pb.mentalModel.length && pb.tips.length, pb.id);
+    for (const row of pb.mentalModel) {
+      localized(row.cue);
+      assert.ok(row.pattern.trim(), pb.id);
+    }
+    for (const tip of pb.tips) {
+      localized(tip.title);
+      localized(tip.detail);
+    }
     assert.ok(pb.situations.length >= 3, pb.id);
     for (const sit of pb.situations) {
+      for (const field of [sit.title, sit.purpose, sit.cheatLabel, sit.cheatSupport]) localized(field);
+      for (const support of sit.supporting) localized(support.use);
+      assert.ok(sit.mainTense.trim() && sit.mainFormula.trim() && sit.exampleTranslation.trim(), sit.id);
       assert.ok(playbookExampleText(sit.exampleSegments).trim().length > 10, sit.id);
+      assert.ok(sit.mainLayer in PLAYBOOK_LAYER_META, sit.id);
+      assert.ok(sit.commonMistake, sit.id);
+      assert.ok(sit.commonMistake.wrong.trim() && sit.commonMistake.right.trim(), sit.id);
+      assert.notEqual(sit.commonMistake.wrong, sit.commonMistake.right, sit.id);
+      localized(sit.commonMistake.note);
+      assert.ok(sit.links && sit.links.length >= 1 && sit.links.length <= 3, sit.id);
+      for (const link of sit.links) {
+        const slugs = link.kind === "tense" ? TENSE_SLUGS : link.kind === "topic" ? TOPIC_SLUGS : FOCUS_SLUGS;
+        assert.ok(link.id in slugs, `${sit.id}: ${link.id}`);
+        if (link.label) localized(link.label);
+        const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
+        for (const locale of ["en", "id"] as const) {
+          const href = buildAppHref(locale, mode, "/grammar/", link.id);
+          assert.deepEqual(parseAppRoute(href, "/grammar/"), { locale, mode, detail: link.id, needsNormalize: false });
+        }
+      }
     }
-    assert.ok(pb.quiz.length >= 2, pb.id);
+    assert.ok(pb.quiz.length >= 5, pb.id);
+    assert.ok(pb.quiz.some(q => q.kind === "response"), pb.id);
+    assert.ok(pb.quiz.some(q => !q.kind || q.kind === "pattern"), pb.id);
+    assert.equal(new Set(pb.quiz.map(q => q.id)).size, pb.quiz.length, pb.id);
     for (const q of pb.quiz) {
       assert.ok(q.options.includes(q.answer), q.id);
+      assert.ok(q.options.length >= 3 && new Set(q.options).size === q.options.length, q.id);
+      assert.ok(!q.kind || q.kind === "pattern" || q.kind === "response", q.id);
+      assert.ok(q.prompt.trim() && q.promptTranslation.trim(), q.id);
+      localized(q.situationCue);
+      localized(q.explanation);
     }
   }
 });
+
+test("priority playbooks cover all four layers and link only to matching chat scenarios", () => {
+  const priorityIds = ["ordering-food", "complaints-refunds", "airport-hotel", "doctor-pharmacy", "apologies-mistakes"];
+  const layers = new Set<string>();
+  for (const id of priorityIds) {
+    const playbook = getPlaybookById(id);
+    assert.ok(playbook, id);
+    assert.ok(playbook.situations.length >= 4, id);
+    for (const situation of playbook.situations) layers.add(situation.mainLayer);
+  }
+  assert.deepEqual([...layers].sort(), Object.keys(PLAYBOOK_LAYER_META).sort());
+  for (const [starterId, playbookId] of [["coffee", "ordering-food"], ["return-shoes", "complaints-refunds"], ["hotel", "airport-hotel"]]) {
+    assert.equal(getPlaybookByStarterId(starterId)?.id, playbookId);
+  }
+  for (const id of ["doctor-pharmacy", "apologies-mistakes"]) assert.equal(getPlaybookById(id)?.roleplayStarterId, undefined);
+  assert.equal(getPlaybookByStarterId("unknown-starter"), undefined);
+  const situations = PLAYBOOKS.flatMap(pb => pb.situations.map(sit => sit.id));
+  assert.equal(new Set(situations).size, situations.length);
+  const quizzes = PLAYBOOKS.flatMap(pb => pb.quiz.map(q => q.id));
+  assert.equal(new Set(quizzes).size, quizzes.length);
+});
+test("work, academic, and social playbooks have complete practice and matching chat links", () => {
+  const scenarios = [
+    { id: "formal-emails", category: "academic", starter: undefined },
+    { id: "meetings-deadlines", category: "work", starter: "deadline" },
+    { id: "presentations-discussions", category: "academic", starter: "study" },
+    { id: "invitations-responses", category: "social", starter: "birthday" },
+    { id: "directions-transport", category: "travel", starter: "directions" },
+  ];
+  const layers = new Set<string>();
+  for (const scenario of scenarios) {
+    const playbook = getPlaybookById(scenario.id);
+    assert.ok(playbook, scenario.id);
+    assert.equal(playbook.category, scenario.category, scenario.id);
+    assert.equal(playbook.roleplayStarterId, scenario.starter, scenario.id);
+    assert.ok(playbook.situations.length >= 4 && playbook.quiz.length >= 5, scenario.id);
+    if (scenario.starter) assert.equal(getPlaybookByStarterId(scenario.starter)?.id, scenario.id);
+    for (const situation of playbook.situations) layers.add(situation.mainLayer);
+  }
+  assert.deepEqual([...layers].sort(), Object.keys(PLAYBOOK_LAYER_META).sort());
+  const chatLinks = PLAYBOOKS.flatMap(pb => pb.roleplayStarterId ? [pb.roleplayStarterId] : []);
+  assert.equal(new Set(chatLinks).size, chatLinks.length, "Chat must resolve to one matching playbook");
+});
+
+test("final playbooks complete all 20 scenarios with matching optional chat starters", () => {
+  const scenarios = [
+    { id: "problems-handover", category: "work", starter: "handover" },
+    { id: "wishes-regrets", category: "social", starter: undefined },
+    { id: "introductions-childhood", category: "daily", starter: "exchange" },
+    { id: "reported-messages", category: "social", starter: undefined },
+    { id: "shared-living", category: "daily", starter: "flatmate" },
+  ];
+  for (const scenario of scenarios) {
+    const playbook = getPlaybookById(scenario.id);
+    assert.ok(playbook, scenario.id);
+    assert.equal(playbook.category, scenario.category, scenario.id);
+    assert.equal(playbook.roleplayStarterId, scenario.starter, scenario.id);
+    assert.ok(playbook.situations.length >= 4 && playbook.quiz.length >= 5, scenario.id);
+    if (scenario.starter) assert.equal(getPlaybookByStarterId(scenario.starter)?.id, scenario.id);
+  }
+});
+
 const meeting = DIALOGUE_SCENARIOS[0];
 const interview = DIALOGUE_SCENARIOS[1];
 

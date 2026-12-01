@@ -53,7 +53,12 @@ const VERBS_ID: Record<string, [string, string]> = {
   spend: ["menghabiskan", "dihabiskan"], develop: ["mengembangkan", "dikembangkan"],
   test: ["menguji", "diuji"], use: ["menggunakan", "digunakan"], wait: ["menunggu", ""],
   sleep: ["tidur", ""], run: ["berlari", ""], swim: ["berenang", ""],
+  practice: ["berlatih", ""], manage: ["mengelola", "dikelola"], design: ["merancang", "dirancang"],
+  collect: ["mengoleksi", ""], deliver: ["mengantarkan", "diantarkan"], search: ["mencari", ""],
+  train: ["berlatih", ""], organize: ["merapikan", "dirapikan"],
   know: ["mengenal", ""], like: ["menyukai", ""],
+  understand: ["memahami", ""], remember: ["mengingat", ""], believe: ["mempercayai", ""],
+  own: ["memiliki", ""], prefer: ["lebih menyukai", ""],
 };
 
 const PHRASES_ID: Record<string, string> = {
@@ -82,8 +87,16 @@ const PHRASES_ID: Record<string, string> = {
   "a doctor": "seorang dokter", doctors: "para dokter", "a teacher": "seorang guru", teachers: "para guru",
   "an engineer": "seorang insinyur", engineers: "para insinyur", "a student": "seorang siswa", students: "para siswa",
   "a good leader": "seorang pemimpin yang baik", "good leaders": "para pemimpin yang baik",
+  "a nurse": "seorang perawat", nurses: "para perawat", "a chef": "seorang koki", chefs: "para koki",
+  "a designer": "seorang desainer", designers: "para desainer", "a journalist": "seorang jurnalis", journalists: "para jurnalis",
   careful: "hati-hati", rude: "kasar", noisy: "berisik", polite: "sopan", nice: "baik",
-  silly: "konyol", ready: "siap", happy: "senang", tired: "lelah", busy: "sibuk", sick: "sakit",
+  silly: "konyol", patient: "sabar", honest: "jujur", helpful: "suka membantu", selfish: "egois",
+  ready: "siap", happy: "senang", tired: "lelah", busy: "sibuk", sick: "sakit",
+  calm: "tenang", nervous: "gugup", confident: "percaya diri", hungry: "lapar",
+  "the piano": "piano", "the store": "toko itu", websites: "situs web", stamps: "prangko",
+  "the packages": "paket-paket itu", "for the keys": "kunci-kunci itu", "for the race": "untuk perlombaan itu",
+  "the files": "berkas-berkas itu", "the rule": "aturan itu", "the name": "nama itu",
+  "the story": "cerita itu", "a shop": "sebuah toko", tea: "teh",
   "at home": "di rumah", "in the office": "di kantor", here: "di sini", "to school": "ke sekolah",
 };
 

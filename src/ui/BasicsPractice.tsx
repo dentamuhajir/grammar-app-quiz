@@ -400,17 +400,29 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
   </>;
 }
 
-export function BasicsPractice() {
+export function BasicsPractice({
+  routeTopic,
+  onTopicChange,
+}: {
+  routeTopic?: BasicsFilter;
+  onTopicChange?: (topic: BasicsFilter) => void;
+} = {}) {
   const desktop = useDesktopLayout();
   const { t } = useLocale();
-  const [filter, setFilter] = useState<BasicsFilter>("all");
+  const [filter, setFilter] = useState<BasicsFilter>(routeTopic ?? "all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => { if (desktop) setFiltersOpen(false); }, [desktop]);
+  useEffect(() => {
+    if (routeTopic !== undefined) {
+      setFilter((current) => (current === routeTopic ? current : routeTopic));
+    }
+  }, [routeTopic]);
 
   function selectTopic(topic: BasicsFilter) {
     setFilter(topic);
     setFiltersOpen(false);
+    onTopicChange?.(topic);
   }
 
   const summary =

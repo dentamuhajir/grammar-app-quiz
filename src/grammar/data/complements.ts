@@ -14,6 +14,10 @@ export const COMPLEMENTS: Complement[] = [
   { text: "an engineer", kind: "noun", plural: "engineers" },
   { text: "a student", kind: "noun", plural: "students" },
   { text: "a good leader", kind: "noun", plural: "good leaders" },
+  { text: "a nurse", kind: "noun", plural: "nurses" },
+  { text: "a chef", kind: "noun", plural: "chefs" },
+  { text: "a designer", kind: "noun", plural: "designers" },
+  { text: "a journalist", kind: "noun", plural: "journalists" },
 
   // behavioral adjectives -> can use "being"
   { text: "careful", kind: "adjective", behavioral: true },
@@ -22,6 +26,10 @@ export const COMPLEMENTS: Complement[] = [
   { text: "polite", kind: "adjective", behavioral: true },
   { text: "nice", kind: "adjective", behavioral: true },
   { text: "silly", kind: "adjective", behavioral: true },
+  { text: "patient", kind: "adjective", behavioral: true },
+  { text: "honest", kind: "adjective", behavioral: true },
+  { text: "helpful", kind: "adjective", behavioral: true },
+  { text: "selfish", kind: "adjective", behavioral: true },
 
   // state adjectives -> never use "being"
   { text: "ready", kind: "adjective", behavioral: false },
@@ -29,6 +37,10 @@ export const COMPLEMENTS: Complement[] = [
   { text: "tired", kind: "adjective", behavioral: false },
   { text: "busy", kind: "adjective", behavioral: false },
   { text: "sick", kind: "adjective", behavioral: false },
+  { text: "calm", kind: "adjective", behavioral: false },
+  { text: "nervous", kind: "adjective", behavioral: false },
+  { text: "confident", kind: "adjective", behavioral: false },
+  { text: "hungry", kind: "adjective", behavioral: false },
 
   // adverbs (place)
   { text: "at home", kind: "adverb" },

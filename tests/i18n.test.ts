@@ -10,6 +10,22 @@ import {
   saveLocale,
 } from "../src/i18n";
 import { LocaleProvider } from "../src/i18n/LocaleContext";
+import {
+  buildAppHref,
+  buildAppPath,
+  FOCUS_SLUGS,
+  getRouteMeta,
+  parseAppRoute,
+  PLAYBOOK_SLUGS,
+  isPlaybookId,
+  navigateAppRoute,
+  readCurrentRoute,
+  ROUTE_SEO,
+  SENTENCE_FOCUSES,
+  TENSE_SLUGS,
+  TOPIC_SLUGS,
+  type PracticeMode,
+} from "../src/routing";
 import { TENSE_ORDER } from "../src/grammar/labels";
 import { getTenseGuide, signalGloss, signalReason } from "../src/grammar/tenseGuides";
 import { changeExplorerQuestion, explorerRestriction, initialExplorerQuestion } from "../src/grammar/explorer";
@@ -36,6 +52,8 @@ import { checkBasicsAnswer, createDeck, mistakeHint, type BasicsTopic } from "..
 import { BASICS_QUESTIONS_EN, resolveBasicsQuestion } from "../src/grammar/basics/questionsEn";
 import { BASICS_LABELS, getBasicsSublabel } from "../src/grammar/labels";
 import { BasicsPractice, BasicsTopicPicker } from "../src/ui/BasicsPractice";
+import { PlaybookPractice, PlaybookQuiz } from "../src/ui/PlaybookPractice";
+import { PLAYBOOKS, PLAYBOOK_CATEGORIES, PLAYBOOK_LAYER_META } from "../src/grammar/playbooks";
 
 test("locale defaults to English and persists cleanly", () => {
   const store = new Map<string, string>();
@@ -344,4 +362,325 @@ test("Grammar Topics (all 28 guides, sublabels, 721 questions, mistakeHint & UI)
   );
   assert.match(idBasicsHtml, /Campuran · semua topik/);
   assert.match(idBasicsHtml, /Kata benda &amp; penentu/);
+});
+
+test("URL routing maps default EN at root and ID under /id across all modes and bases", () => {
+  assert.deepEqual(parseAppRoute("/"), { locale: "en", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/sentences"), { locale: "en", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/topics"), { locale: "en", mode: "basics", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/tenses"), { locale: "en", mode: "explorer", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/playbooks"), { locale: "en", mode: "playbooks", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/articles"), { locale: "en", mode: "articles", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/stories"), { locale: "en", mode: "story", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/chat"), { locale: "en", mode: "qa", needsNormalize: false });
+
+  assert.deepEqual(parseAppRoute("/id"), { locale: "id", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/sentences"), { locale: "id", mode: "sentences", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/topics"), { locale: "id", mode: "basics", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/tenses"), { locale: "id", mode: "explorer", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/playbooks"), { locale: "id", mode: "playbooks", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/articles"), { locale: "id", mode: "articles", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/stories"), { locale: "id", mode: "story", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/chat"), { locale: "id", mode: "qa", needsNormalize: false });
+
+  // Explicit /en prefix and unknown/trailing paths normalize cleanly
+  assert.deepEqual(parseAppRoute("/en/topics"), { locale: "en", mode: "basics", needsNormalize: true });
+  assert.deepEqual(parseAppRoute("/id/"), { locale: "id", mode: "sentences", needsNormalize: true });
+  assert.deepEqual(parseAppRoute("/id/unknown"), { locale: "id", mode: "sentences", needsNormalize: true });
+
+  // Sub-path base (GitHub Pages) support
+  assert.deepEqual(parseAppRoute("/grammar-app-quiz/id/tenses", "/grammar-app-quiz/"), {
+    locale: "id",
+    mode: "explorer",
+    needsNormalize: false,
+  });
+  assert.equal(buildAppHref("en", "sentences", "/"), "/");
+  assert.equal(buildAppHref("id", "sentences", "/"), "/id");
+  assert.equal(buildAppHref("en", "basics", "/"), "/topics");
+  assert.equal(buildAppHref("id", "explorer", "/"), "/id/tenses");
+  assert.equal(buildAppHref("en", "sentences", "/grammar-app-quiz/"), "/grammar-app-quiz/");
+  assert.equal(buildAppHref("id", "basics", "/grammar-app-quiz/"), "/grammar-app-quiz/id/topics");
+
+  // Every mode has distinct EN & ID titles/descriptions and round-trips through buildAppPath
+  for (const mode of Object.keys(ROUTE_SEO) as PracticeMode[]) {
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, mode);
+      assert.deepEqual(parseAppRoute(path), { locale, mode, needsNormalize: false });
+    }
+    assert.notEqual(ROUTE_SEO[mode].title.en, ROUTE_SEO[mode].title.id);
+    assert.notEqual(ROUTE_SEO[mode].description.en, ROUTE_SEO[mode].description.id);
+  }
+});
+
+test("deep-link routing covers all 12 tenses, 28 topics, and 15 sentence focuses in EN and ID", () => {
+  assert.equal(TENSE_ORDER.length, 12);
+  for (const tense of TENSE_ORDER) {
+    const slug = TENSE_SLUGS[tense];
+    assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, "explorer", tense);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/tenses/${slug}`);
+      assert.deepEqual(parseAppRoute(path), { locale, mode: "explorer", detail: tense, needsNormalize: false });
+      const meta = getRouteMeta(locale, "explorer", tense);
+      assert.ok(meta.title.includes("Grammar Drill"), `Missing brand in title for ${tense}`);
+      assert.ok(meta.description.length > 15, `Short description for ${tense}`);
+    }
+    assert.notEqual(
+      getRouteMeta("en", "explorer", tense).title,
+      getRouteMeta("id", "explorer", tense).title,
+    );
+  }
+
+  const allTopics = Object.keys(BASICS_LABELS) as BasicsTopic[];
+  assert.equal(allTopics.length, 28);
+  for (const topic of allTopics) {
+    const slug = TOPIC_SLUGS[topic];
+    assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, "basics", topic);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/topics/${slug}`);
+      assert.deepEqual(parseAppRoute(path), { locale, mode: "basics", detail: topic, needsNormalize: false });
+      const meta = getRouteMeta(locale, "basics", topic);
+      assert.ok(meta.title.includes(BASICS_LABELS[topic]));
+    }
+    assert.notEqual(
+      getRouteMeta("en", "basics", topic).title,
+      getRouteMeta("id", "basics", topic).title,
+    );
+  }
+
+  assert.equal(SENTENCE_FOCUSES.length, 15);
+  for (const focus of SENTENCE_FOCUSES) {
+    const slug = FOCUS_SLUGS[focus];
+    assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
+    for (const locale of ["en", "id"] as const) {
+      const path = buildAppPath(locale, "sentences", focus);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/sentences/${slug}`);
+      assert.deepEqual(parseAppRoute(path), { locale, mode: "sentences", detail: focus, needsNormalize: false });
+      const meta = getRouteMeta(locale, "sentences", focus);
+      assert.ok(meta.title.includes("Grammar Drill"));
+    }
+    assert.notEqual(
+      getRouteMeta("en", "sentences", focus).title,
+      getRouteMeta("id", "sentences", focus).title,
+    );
+  }
+
+  // camelCase aliases normalize to canonical kebab-case; unknown details normalize to hub
+  assert.deepEqual(parseAppRoute("/topics/passiveVoice"), {
+    locale: "en",
+    mode: "basics",
+    detail: "passiveVoice",
+    needsNormalize: true,
+  });
+  assert.deepEqual(parseAppRoute("/id/tenses/presentPerfect"), {
+    locale: "id",
+    mode: "explorer",
+    detail: "presentPerfect",
+    needsNormalize: true,
+  });
+  assert.deepEqual(parseAppRoute("/sentences/nonexistent-focus"), {
+    locale: "en",
+    mode: "sentences",
+    needsNormalize: true,
+  });
+  assert.equal(
+    buildAppHref("id", "explorer", "/grammar-app-quiz/", "pastPerfect"),
+    "/grammar-app-quiz/id/tenses/past-perfect",
+  );
+
+  // Components honor deep-link props cleanly on initial render
+  const tenseHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(TensesExplorer, { routeTense: "pastPerfect", onBack() {} }),
+    }),
+  );
+  assert.match(tenseHtml, /Past Perfect/);
+
+  const topicHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(BasicsPractice, { routeTopic: "passiveVoice" }),
+    }),
+  );
+  assert.match(topicHtml, /Passive Voice/);
+
+  const sentenceHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(SentencePractice, {
+        onExplore() {},
+        routeActive: true,
+        routeFocus: "conditionals",
+      }),
+    }),
+  );
+  assert.match(sentenceHtml, /If \/ Conditionals/);
+
+  // PlaybookPractice supports EN and ID cleanly without Indonesian leakage in EN mode
+  const playbookEnHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "en",
+      children: createElement(PlaybookPractice, { onStartRoleplay() {} }),
+    }),
+  );
+  assert.match(playbookEnHtml, /Job Interview \(General\)/);
+  assert.match(playbookEnHtml, /Practice in AI Chat/);
+  assert.doesNotMatch(playbookEnHtml, /Interview Kerja|Pemetaan Tense|Latih Simulasi di Chat/);
+
+  const playbookIdHtml = renderToStaticMarkup(
+    createElement(LocaleProvider, {
+      initialLocale: "id",
+      children: createElement(PlaybookPractice, { onStartRoleplay() {} }),
+    }),
+  );
+  assert.match(playbookIdHtml, /Interview Kerja \(General\)/);
+  assert.match(playbookIdHtml, /Latih Simulasi di Chat/);
+});
+
+test("all playbook language maps and quiz kinds render in EN and ID without translation leakage", () => {
+  const escaped = (text: string) => renderToStaticMarkup(createElement("span", null, text)).slice(6, -7);
+  for (const locale of ["en", "id"] as const) {
+    for (const playbook of PLAYBOOKS) {
+      const html = renderToStaticMarkup(createElement(LocaleProvider, {
+        initialLocale: locale,
+        children: createElement(PlaybookPractice, { initialPlaybookId: playbook.id, onStartRoleplay() {} }),
+      }));
+      assert.ok(html.includes(`<h2>${escaped(playbook.title[locale])}</h2>`), playbook.id);
+      for (const item of PLAYBOOKS) {
+        const href = buildAppHref(locale, "playbooks", "/", item.id);
+        assert.ok(html.includes(`href="${href}"`), item.id);
+        if (item.id === playbook.id) assert.ok(html.includes(`href="${href}" aria-current="page"`), item.id);
+      }
+      assert.ok(html.includes(locale === "en" ? "Language Map" : "Peta Pola Kalimat"));
+      const chatLabel = locale === "en" ? "Practice in AI Chat" : "Latih Simulasi di Chat";
+      assert.equal(html.includes(chatLabel), Boolean(playbook.roleplayStarterId), `${playbook.id}: optional chat button`);
+      for (const category of PLAYBOOK_CATEGORIES) {
+        if (PLAYBOOKS.some(pb => pb.category === category.id)) {
+          assert.ok(html.includes(escaped(category.label[locale])), category.id);
+        } else {
+          assert.ok(!html.includes(escaped(category.label[locale])), category.id);
+        }
+      }
+      for (const situation of playbook.situations) {
+        assert.ok(html.includes(escaped(PLAYBOOK_LAYER_META[situation.mainLayer].label[locale])));
+        assert.ok(html.includes(escaped(situation.commonMistake!.wrong)), situation.id);
+        assert.ok(html.includes(escaped(situation.commonMistake!.right)), situation.id);
+        assert.ok(html.includes(escaped(situation.commonMistake!.note[locale])), situation.id);
+        if (locale === "en") {
+          assert.ok(!html.includes(escaped(situation.exampleTranslation)), situation.id);
+          assert.ok(!html.includes(escaped(situation.commonMistake!.note.id)), situation.id);
+        }
+        for (const link of situation.links!) {
+          const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
+          assert.ok(html.includes(`href="${buildAppHref(locale, mode, "/", link.id)}"`));
+        }
+      }
+      if (locale === "en") assert.doesNotMatch(html, /Kesalahan umum|Pelajari grammar ini|should \(saran\)|could \(opsi\)/);
+      for (const item of playbook.quiz) {
+        // Put each real item first to exercise both instruction paths without browser state.
+        const quizHtml = renderToStaticMarkup(createElement(LocaleProvider, {
+          initialLocale: locale,
+          children: createElement(PlaybookQuiz, { playbook: { ...playbook, quiz: [item] } }),
+        }));
+        assert.ok(quizHtml.replace(/<[^>]*>/g, "").includes(escaped(item.prompt)), item.id);
+        assert.ok(quizHtml.includes(escaped(item.situationCue[locale])), item.id);
+        const badge = item.kind === "response"
+          ? (locale === "en" ? "Natural response" : "Respons natural")
+          : (locale === "en" ? "Language pattern" : "Pola kalimat");
+        assert.ok(quizHtml.includes(badge), item.id);
+        assert.ok(quizHtml.includes(locale === "en"
+          ? (item.kind === "response" ? "Which response best fits" : "Choose the grammar pattern or form")
+          : (item.kind === "response" ? "Respons mana yang paling sesuai" : "Pilih pola grammar atau bentuk")), item.id);
+        if (locale === "en") {
+          assert.ok(!quizHtml.includes(escaped(item.promptTranslation)), item.id);
+          assert.ok(!quizHtml.includes(escaped(item.situationCue.id)), item.id);
+        } else {
+          assert.ok(quizHtml.includes(escaped(item.promptTranslation)), item.id);
+        }
+      }
+    }
+  }
+});
+
+test("all playbooks have canonical EN-ID detail routes and unique localized metadata", () => {
+  assert.equal(Object.keys(PLAYBOOK_SLUGS).length, PLAYBOOKS.length);
+  for (const locale of ["en", "id"] as const) {
+    const titles = new Set<string>();
+    for (const playbook of PLAYBOOKS) {
+      assert.ok(isPlaybookId(playbook.id));
+      assert.equal(PLAYBOOK_SLUGS[playbook.id], playbook.id);
+      for (const base of ["/", "/grammar/"]) {
+        const href = buildAppHref(locale, "playbooks", base, playbook.id);
+        assert.equal(href, `${base}${locale === "id" ? "id/" : ""}playbooks/${playbook.id}`);
+        assert.deepEqual(parseAppRoute(href, base), { locale, mode: "playbooks", detail: playbook.id, needsNormalize: false });
+      }
+      const metadata = getRouteMeta(locale, "playbooks", playbook.id);
+      assert.ok(metadata.title.includes(playbook.title[locale]));
+      assert.ok(metadata.title.includes("Grammar Drill"));
+      assert.equal(metadata.description, playbook.subtitle[locale]);
+      titles.add(metadata.title);
+      assert.notEqual(metadata.title, getRouteMeta(locale === "en" ? "id" : "en", "playbooks", playbook.id).title);
+    }
+    assert.equal(titles.size, PLAYBOOKS.length);
+    const prefix = locale === "id" ? "/id" : "";
+    for (const invalid of ["unknown-playbook", "constructor", "__proto__", "toString"]) {
+      assert.equal(isPlaybookId(invalid), false);
+      assert.deepEqual(parseAppRoute(`${prefix}/playbooks/${invalid}`), { locale, mode: "playbooks", needsNormalize: true });
+    }
+    assert.deepEqual(parseAppRoute(`${prefix}/playbooks/shared-living/extra`), { locale, mode: "playbooks", detail: "shared-living", needsNormalize: true });
+    assert.deepEqual(parseAppRoute(`${prefix}/playbooks/shared-living/`), { locale, mode: "playbooks", detail: "shared-living", needsNormalize: true });
+    assert.equal(buildAppPath(locale, "playbooks", "pastSimple"), `${prefix}/playbooks`);
+  }
+  assert.deepEqual(parseAppRoute("/en/playbooks/SHARED-LIVING"), { locale: "en", mode: "playbooks", detail: "shared-living", needsNormalize: true });
+  assert.equal(isPlaybookId(undefined), false);
+});
+
+test("playbook navigation preserves the detail across locale changes, reloads, and history", () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const paths = ["/grammar/playbooks/shared-living"];
+  let index = 0;
+  const location = { pathname: paths[0], search: "?source=test", hash: "#practice" };
+  const visit = (url: string) => { location.pathname = new URL(url, "https://example.test").pathname; };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {
+    location,
+    history: {
+      pushState(_state: unknown, _title: string, url: string) {
+        paths.splice(index + 1);
+        paths.push(url);
+        index++;
+        visit(url);
+      },
+      replaceState(_state: unknown, _title: string, url: string) { paths[index] = url; visit(url); },
+      back() { if (index > 0) visit(paths[--index]); },
+      forward() { if (index + 1 < paths.length) visit(paths[++index]); },
+    },
+  } });
+  try {
+    const base = "/grammar/";
+    const original = readCurrentRoute(base);
+    assert.equal(original.detail, "shared-living");
+    navigateAppRoute("en", "playbooks", { detail: "reported-messages", base });
+    const changed = readCurrentRoute(base);
+    assert.equal(changed.detail, "reported-messages");
+    navigateAppRoute("id", changed.mode, { detail: changed.detail, base });
+    assert.deepEqual(readCurrentRoute(base), { locale: "id", mode: "playbooks", detail: "reported-messages", needsNormalize: false });
+    assert.equal(paths[index], "/grammar/id/playbooks/reported-messages?source=test#practice");
+    // Reloading the current pathname resolves the same detail.
+    assert.deepEqual(parseAppRoute(location.pathname, base), readCurrentRoute(base));
+    window.history.back();
+    assert.deepEqual(readCurrentRoute(base), changed);
+    window.history.back();
+    assert.deepEqual(readCurrentRoute(base), original);
+    window.history.forward();
+    assert.deepEqual(readCurrentRoute(base), changed);
+    navigateAppRoute("en", "playbooks", { detail: "reported-messages", base });
+    assert.equal(paths.length, 3, "Navigating to the same path must not push a duplicate entry");
+    navigateAppRoute("en", "playbooks", { replace: true, base });
+    assert.deepEqual(readCurrentRoute(base), { locale: "en", mode: "playbooks", needsNormalize: false });
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
