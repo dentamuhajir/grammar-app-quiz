@@ -15,6 +15,7 @@ import { BottomSheet } from "./BottomSheet";
 import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { VoiceInputBar } from "./VoiceInputBar";
+import { useDesktopLayout } from "./useDesktopLayout";
 import { useSwipeCard } from "./useSwipeCard";
 
 const INTENTS = Object.keys(INTENT_LABELS) as Intent[];
@@ -259,6 +260,7 @@ export function QAPractice({
   initialStarterId?: string;
   onOpenPlaybook?: (playbookId: string) => void;
 }) {
+  const desktop = useDesktopLayout();
   const [mode, setMode] = useState<"drill" | "dialogue">("dialogue");
   useEffect(() => {
     if (initialStarterId) setMode("dialogue");
@@ -288,18 +290,29 @@ export function QAPractice({
     setFilter({ ...filter, tense, intent: stillValid ? filter.intent : "all" });
   }
 
-  return (
-    <>
-      <div className="qa-mode-switch" role="group" aria-label="Mode latihan Q&A">
-        <button type="button" className={`btn ${mode === "dialogue" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "dialogue"} onClick={() => setMode("dialogue")}>Roleplay percakapan</button>
-        <button type="button" className={`btn ${mode === "drill" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "drill"} onClick={() => setMode("drill")}>Latihan singkat</button>
-      </div>
-      {mode === "dialogue" ? (
+  const modeSwitch = (
+    <div className="qa-mode-switch" role="group" aria-label="Mode latihan Q&A">
+      <button type="button" className={`btn ${mode === "dialogue" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "dialogue"} onClick={() => setMode("dialogue")}>Roleplay</button>
+      <button type="button" className={`btn ${mode === "drill" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "drill"} onClick={() => setMode("drill")}>Latihan singkat</button>
+    </div>
+  );
+
+  if (mode === "dialogue") {
+    return (
+      <>
+        {!desktop && modeSwitch}
         <QADialoguePractice
           initialStarterId={initialStarterId}
           onOpenPlaybook={onOpenPlaybook}
+          modeSwitch={desktop ? modeSwitch : undefined}
         />
-      ) : <>
+      </>
+    );
+  }
+
+  return (
+    <div className={desktop ? "qa-drill-desktop-wrap" : undefined}>
+      {modeSwitch}
       <button
         type="button"
         className="filter-pill-bar"
@@ -374,7 +387,6 @@ export function QAPractice({
           </button>
         </div>
       </BottomSheet>
-      </>}
-    </>
+    </div>
   );
 }
