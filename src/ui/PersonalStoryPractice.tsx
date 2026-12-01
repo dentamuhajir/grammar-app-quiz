@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PERSONAL_PROMPTS, type PersonalPrompt } from "../grammar/story/personal";
 import { personalSentences } from "../grammar/story/personalSentences.js";
 import { SpokenSentence } from "./SpokenSentence";
@@ -34,7 +34,10 @@ function randomPrompt(history: string[], currentId?: string): PersonalPrompt {
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
-export function PersonalStoryPractice() {
+export function PersonalStoryPractice({ desktop = false, modeSwitch }: {
+  desktop?: boolean;
+  modeSwitch?: ReactNode;
+} = {}) {
   const [history, setHistory] = useState(readHistory);
   const [prompt, setPrompt] = useState(() => randomPrompt(readHistory()));
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -42,9 +45,11 @@ export function PersonalStoryPractice() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<WritingHint | null>(null);
+  const [asideTab, setAsideTab] = useState<"guide" | "feedback">("guide");
   const pending = useRef<AbortController | null>(null);
   const answer = drafts[prompt.id] ?? "";
   const hints = writingHintsFor(prompt);
+  const activeDesktopHint = hint && hints.some(h => h.label === hint.label) ? hint : (hints[0] ?? null);
   const sentences = personalSentences(answer);
   const sentenceCount = sentences.filter(sentence => /[a-zA-Z]/.test(sentence)).length;
 
@@ -63,7 +68,18 @@ export function PersonalStoryPractice() {
     setBusy(false);
     setReview(null);
     setNotice("");
+    setHint(null);
     setPrompt(next);
+  }
+
+  function insertWord(word: string) {
+    setDrafts(current => {
+      const prev = current[prompt.id] ?? "";
+      const next = prev.trim().length === 0 ? word : `${prev.trimEnd()} ${word}`;
+      return { ...current, [prompt.id]: next };
+    });
+    setReview(null);
+    setNotice("");
   }
 
   function nextPrompt() {
@@ -102,7 +118,10 @@ export function PersonalStoryPractice() {
         })) {
         throw new Error("Jawaban tutor belum dapat diproses. Coba lagi.");
       }
-      if (pending.current === controller) setReview(data);
+      if (pending.current === controller) {
+        setReview(data);
+        setAsideTab("feedback");
+      }
     } catch (error) {
       if (pending.current === controller) setNotice(!navigator.onLine
         ? "Koneksi internet terputus. Ceritamu tetap tersimpan di kotak jawaban."
@@ -111,6 +130,177 @@ export function PersonalStoryPractice() {
       window.clearTimeout(timeout);
       if (pending.current === controller) { pending.current = null; setBusy(false); }
     }
+  }
+
+  const reviewContent = review && (
+    <section className="feedback feedback-reveal" aria-label="Umpan balik tutor" role="status">
+      <strong>Umpan balik tutor</strong><p>{review.strength}</p>
+      <ol className="personal-review-list" aria-label="Umpan balik per kalimat">
+        {review.sentences.map((row, index) => <li key={index}>
+          <strong>Kalimat {index + 1}{row.revision ? "" : " · Sudah tepat"}</strong>
+          <p lang="en">{row.original}</p>
+          {row.revision && <>
+            <strong>Saran perbaikan</strong>
+            <SpokenSentence text={row.revision} />
+            <p>{row.feedback}</p>
+          </>}
+        </li>)}
+      </ol>
+      {review.nextStep && <><strong>Kembangkan cerita</strong><p>{review.nextStep}</p></>}
+    </section>
+  );
+
+  if (desktop) {
+    return <>
+      <aside className="qa-desktop-sidebar" aria-label="Daftar topik menulis">
+        {modeSwitch && <div className="qa-sidebar-mode-switch">{modeSwitch}</div>}
+        <div className="qa-sidebar-controls">
+          <button type="button" className="btn btn-ghost qa-random-btn" disabled={busy} onClick={nextPrompt}>
+            ↻ Acak Pertanyaan
+          </button>
+        </div>
+        <div className="qa-sidebar-list-head">Topik Tulisan ({PERSONAL_PROMPTS.length})</div>
+        <div className="qa-scenario-list" role="list">
+          {PERSONAL_PROMPTS.map(item => {
+            const active = item.id === prompt.id;
+            const hasDraft = Boolean(drafts[item.id]?.trim());
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`qa-scenario-item ${active ? "active" : ""}`}
+                aria-current={active ? "true" : undefined}
+                disabled={busy}
+                onClick={() => select(item)}
+              >
+                <span className="qa-scenario-item-title">{item.question}</span>
+                <span className="qa-scenario-item-meta">
+                  <span>{item.grammar}</span>
+                  {hasDraft && <span className="qa-playbook-mini-badge">Draft</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      <div className="qa-desktop-main story-desktop-main">
+        <main className="card story-challenge-card personal-story story-desktop-card">
+          <section className="story-scenario-box personal-prompt">
+            <p className="story-box-eyebrow">Topik tulisan</p>
+            <h2 className="story-scenario-title">{prompt.question}</h2>
+            <p className="story-scenario-prompt">{prompt.translation}</p>
+            <button type="button" className="btn btn-ghost personal-next" disabled={busy} onClick={nextPrompt}>↻ Ganti pertanyaan</button>
+          </section>
+
+          <form className="writing-answer-form" onSubmit={submit}>
+            <div className="sentence-answer-block">
+              <label className="sentence-answer-label" htmlFor="personal-story-answer">Tulisan Anda</label>
+              <div className="qa-composer sentence-composer">
+                <textarea id="personal-story-answer" rows={6} maxLength={8000} value={answer} disabled={busy}
+                  onChange={event => { setDrafts(current => ({ ...current, [prompt.id]: event.target.value })); setReview(null); setNotice(""); }}
+                  placeholder="Tulis jawaban dalam bahasa Inggris…" />
+                <div className="qa-composer-tools">
+                  <VoiceInputBar compact multiline value={answer} disabled={busy} onChange={value => { setDrafts(current => ({ ...current, [prompt.id]: value })); setReview(null); setNotice(""); }} />
+                  <button type="submit" className="btn btn-primary qa-send" disabled={busy || sentenceCount < 3}>{busy ? "Memeriksa…" : "Minta umpan balik"} ↗</button>
+                </div>
+              </div>
+            </div>
+            <p className="personal-sentence-count" aria-live="polite">{sentenceCount} dari minimal 3 kalimat{sentenceCount < 3 ? " · Pisahkan kalimat dengan titik, tanda tanya, atau tanda seru." : ""}</p>
+            {notice && <p role="status">{notice}</p>}
+          </form>
+        </main>
+      </div>
+
+      <aside className="qa-desktop-aside" aria-label="Bantuan menulis dan umpan balik">
+        <div className="qa-aside-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={asideTab === "guide"} className={asideTab === "guide" ? "active" : ""} onClick={() => setAsideTab("guide")}>
+            Bantuan Menulis
+          </button>
+          <button type="button" role="tab" aria-selected={asideTab === "feedback"} className={asideTab === "feedback" ? "active" : ""} onClick={() => setAsideTab("feedback")}>
+            Umpan Balik{review ? " •" : ""}
+          </button>
+        </div>
+        <div className="qa-aside-body">
+          {asideTab === "guide" ? (
+            <div className="qa-analysis-stack">
+              <section className="qa-analysis-card" aria-label="Saran pola kalimat">
+                <div className="story-missions-header">
+                  <span className="story-box-eyebrow">Pola kalimat</span>
+                  <span className="personal-optional">Opsional</span>
+                </div>
+                <div className="personal-hints">
+                  {hints.map(item => (
+                    <button
+                      type="button"
+                      key={item.label}
+                      className={`story-mission-chip personal-hint-${item.category} ${activeDesktopHint?.label === item.label ? "passed" : ""}`}
+                      onClick={() => setHint(item)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {activeDesktopHint && (
+                  <div className="sheet-content-stack">
+                    <p>{activeDesktopHint.explanation}</p>
+                    <div className="story-sample-card">
+                      <div className="feedback-answer">
+                        <SpokenSentence text={activeDesktopHint.example} />
+                      </div>
+                    </div>
+                    {activeDesktopHint.topic && (
+                      <details className="personal-tutor-info">
+                        <summary>Materi {BASICS_LABELS[activeDesktopHint.topic]}</summary>
+                        <p>{BASICS_TOPIC_GUIDES[activeDesktopHint.topic].summary}</p>
+                        {BASICS_TOPIC_GUIDES[activeDesktopHint.topic].rules.map(rule => (
+                          <p key={rule.label}><strong>{rule.label}</strong><br />{rule.detail}</p>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              <section className="qa-analysis-card" aria-label="Ide kata">
+                <span className="story-box-eyebrow">Ide kata (klik untuk sisipkan)</span>
+                <div className="story-keywords-list">
+                  {prompt.words.map(word => (
+                    <button
+                      type="button"
+                      key={word}
+                      className="story-keyword-pill"
+                      disabled={busy}
+                      onClick={() => insertWord(word)}
+                      title="Klik untuk menyisipkan kata ini"
+                    >
+                      + {word}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="qa-analysis-card">
+                <span className="story-box-eyebrow">Tentang umpan balik AI</span>
+                <p className="sentence-glossary">
+                  Tulis minimal 3 kalimat dalam bahasa Inggris, lalu klik <strong>Minta umpan balik</strong>.
+                  Tulisan dan topik dikirim ke Groq atau Gemini untuk diperiksa per kalimat.
+                </p>
+              </section>
+            </div>
+          ) : (
+            <div className="qa-analysis-stack">
+              {reviewContent ?? (
+                <div className="qa-analysis-empty">
+                  <strong>Belum ada umpan balik</strong>
+                  <p>Tulis minimal 3 kalimat lalu klik <strong>Minta umpan balik</strong> untuk melihat koreksi dan saran pengembangan dari Tutor AI.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </aside>
+    </>;
   }
 
   return <main className="card story-challenge-card personal-story">

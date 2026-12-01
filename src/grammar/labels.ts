@@ -8,6 +8,7 @@ export const PRACTICE_LABELS = {
   story: "Story Challenge",
   qa: "Question & Answer",
   explorer: "Tenses Explorer",
+  playbooks: "Playbooks",
 };
 
 export const BASICS_LABELS = {

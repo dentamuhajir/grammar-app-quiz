@@ -3,9 +3,10 @@ import test from "node:test";
 import { checkQA, QA_POOL, qaDeck, type QAQuestion } from "../src/grammar/qa/engine";
 import { DIALOGUE_SCENARIOS, evaluateDialogueTurn, verifyDialogueGrammar } from "../src/grammar/qa/dialogue";
 import { ROLEPLAY_STARTERS, SCENARIO_GROUPS } from "../src/grammar/qa/starters";
+import { PLAYBOOKS, playbookExampleText } from "../src/grammar/playbooks";
 
 test("all roleplay starters have distinct openings and complete tutor context", () => {
-  assert.equal(ROLEPLAY_STARTERS.length, 30);
+  assert.equal(ROLEPLAY_STARTERS.length, 35);
   assert.equal(new Set(ROLEPLAY_STARTERS.map(s => s.id)).size, ROLEPLAY_STARTERS.length);
   assert.equal(new Set(ROLEPLAY_STARTERS.map(s => s.question)).size, ROLEPLAY_STARTERS.length);
   for (const category of SCENARIO_GROUPS) assert.ok(ROLEPLAY_STARTERS.some(s => s.group === category));
@@ -13,6 +14,22 @@ test("all roleplay starters have distinct openings and complete tutor context", 
     assert.ok(s.context.length > 0 && s.context.length <= 400, s.id);
     assert.ok(s.goal && s.speaker && s.role && s.question && s.translation, s.id);
     assert.ok(s.translation, s.id);
+  }
+});
+
+test("all playbooks link to valid roleplay starters and have valid quiz items", () => {
+  assert.equal(PLAYBOOKS.length, 5);
+  const starterIds = new Set(ROLEPLAY_STARTERS.map(s => s.id));
+  for (const pb of PLAYBOOKS) {
+    assert.ok(starterIds.has(pb.roleplayStarterId), pb.id);
+    assert.ok(pb.situations.length >= 3, pb.id);
+    for (const sit of pb.situations) {
+      assert.ok(playbookExampleText(sit.exampleSegments).trim().length > 10, sit.id);
+    }
+    assert.ok(pb.quiz.length >= 2, pb.id);
+    for (const q of pb.quiz) {
+      assert.ok(q.options.includes(q.answer), q.id);
+    }
   }
 });
 const meeting = DIALOGUE_SCENARIOS[0];

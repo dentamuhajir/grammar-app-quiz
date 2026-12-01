@@ -17,7 +17,7 @@ const guidedInstructions = [
   "On a terminal branch leave nextQuestion empty. If meaning is unclear choose clarify and ask a clarifying question.",
 ].join(" ");
 
-const limits = { feedback: 800, correction: 1600, explanation: 800, nextQuestion: 600 };
+const limits = { feedback: 800, correction: 1600, explanation: 800, nextQuestion: 600, nextGrammar: 160, nextHint: 400 };
 
 function validTurn(turn) {
   return turn && isText(turn.question, 600) && isText(turn.answer, 1500);
@@ -44,7 +44,7 @@ export const handleRoleplay = createTutorHandler(data => {
   const branchIds = ["clarify", ...branches.map(b => b.id)];
   const context = { scenario, speaker, target, history, question, answer };
   const guidance = openConversation
-    ? "Stay in character. In nextQuestion ask exactly one natural English follow-up about the learner's reply. Use recent turns to avoid repetition. If the meaning is unclear, ask for clarification. Keep the conversation within the scenario, with no preset branches."
+    ? "Stay in character. In nextQuestion ask exactly one natural English follow-up about the learner's reply. Use recent turns to avoid repetition. If the meaning is unclear, ask for clarification. Keep the conversation within the scenario, with no preset branches. Also set nextGrammar to a concise English grammar/tense label that best fits answering nextQuestion (e.g. 'Present Continuous + Present Simple' or 'Past Simple'), and set nextHint to one short Indonesian tip with formula showing how to answer nextQuestion."
     : guidedInstructions;
   return {
     instructions: instructions + " " + guidance,
@@ -55,8 +55,13 @@ export const handleRoleplay = createTutorHandler(data => {
         ...(openConversation ? {} : { branch: { type: "STRING", enum: branchIds } }),
         feedback: { type: "STRING" }, correction: { type: "STRING" },
         explanation: { type: "STRING" }, nextQuestion: { type: "STRING" },
+        ...(openConversation ? { nextGrammar: { type: "STRING" }, nextHint: { type: "STRING" } } : {}),
       },
-      required: [...(openConversation ? [] : ["branch"]), "feedback", "correction", "explanation", "nextQuestion"],
+      required: [
+        ...(openConversation ? [] : ["branch"]),
+        "feedback", "correction", "explanation", "nextQuestion",
+        ...(openConversation ? ["nextGrammar", "nextHint"] : []),
+      ],
     },
     parse(tutor) {
       const terminal = branches.some(b => b.id === tutor.branch && b.nextTarget === null);
@@ -67,8 +72,11 @@ export const handleRoleplay = createTutorHandler(data => {
       }
       const correction = tutor.correction.trim();
       const explanation = correction && isText(tutor.explanation, limits.explanation) ? tutor.explanation.trim() : "";
+      const nextGrammar = openConversation && isText(tutor.nextGrammar, limits.nextGrammar) ? tutor.nextGrammar.trim() : "";
+      const nextHint = openConversation && isText(tutor.nextHint, limits.nextHint) ? tutor.nextHint.trim() : "";
       return { ...(openConversation ? {} : { branch: tutor.branch }), feedback: tutor.feedback.trim(),
-        correction, explanation, nextQuestion: terminal ? "" : tutor.nextQuestion.trim() };
+        correction, explanation, nextQuestion: terminal ? "" : tutor.nextQuestion.trim(),
+        ...(nextGrammar ? { nextGrammar } : {}), ...(nextHint ? { nextHint } : {}) };
     },
   };
 }, (geminiKey, groqKey) => [groqProvider(groqKey), geminiProvider(geminiKey, groqKey ? 12_000 : 20_000)]);
