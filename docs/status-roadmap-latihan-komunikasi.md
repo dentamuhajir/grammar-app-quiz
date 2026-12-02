@@ -111,6 +111,17 @@ Fase 2 sudah diimplementasikan:
 - Contoh offline juga memiliki tautan materi.
 - Validasi: 25 tes Articles/i18n lulus dan build berhasil; respons penyedia AI diuji dengan mock.
 
-Fase 3 belum diimplementasikan: latihan tagging dinamis dari kalimat tempelan user, memakai ulang hasil analisis yang tersimpan. Bank soal bawaan tetap menjadi latihan tambahan.
+Fase 3 sudah diimplementasikan:
 
-User sudah meminta pengerjaan fase 1 dan 2. Fase 3 menunggu kelanjutan pembahasan.
+- Pilihan “Baca & pahami” dan “Latihan tag” tersedia setelah teks dibuka.
+- Latihan dibentuk secara lokal dari rentang frasa dan ID tag pada analisis kalimat tempelan; tidak mengambil soal dari bank bawaan.
+- Ada soal tense dan topik grammar sesuai metadata yang tersedia. Pilihan diacak dan satu dari beberapa tag yang cocok dapat diterima.
+- Anotasi dengan rentang identik digabung; tag dari anotasi yang tumpang tindih tidak dijadikan pengecoh yang dianggap salah.
+- Kunci jawaban, penjelasan, dan tautan materi disembunyikan pada mode latihan sampai jawaban sesuai atau user membuka penjelasan setelah mencoba.
+- User dapat mencoba ulang, melewati soal, melanjutkan ke tag berikutnya, mengulang latihan, atau memilih kalimat lain.
+- Pemeriksaan jawaban dan pembuatan soal tidak memerlukan panggilan AI baru. Kalimat yang belum dianalisis tetap memerlukan analisis awal seperti fase 1.
+- Analisis tanpa ID yang dikenali tidak dipaksakan menjadi soal. Hasil lama tetap bisa dibuka atau diperbarui secara eksplisit.
+- Dukungan EN/ID, contoh offline, dan layout tiga panel tetap dipakai. Bank soal bawaan tetap menjadi latihan tambahan.
+- Validasi: 27 tes Articles/i18n lulus dan build berhasil. Respons AI diuji dengan mock; pemeriksaan visual browser belum dilakukan.
+
+User sudah meminta pengerjaan fase 1–3. Ketiganya sudah diimplementasikan; pekerjaan komunikasi pada poin 2–4 di atas tetap belum dilanjutkan.

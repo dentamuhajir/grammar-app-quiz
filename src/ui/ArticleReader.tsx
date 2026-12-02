@@ -7,6 +7,7 @@ import { articleAnalysisKey, createArticleAnalysisCache } from "../grammar/artic
 import type { ArticleMode } from "../grammar/articles/engine";
 import { useLocale } from "../i18n/LocaleContext";
 import { ArticleMaterialLinks, type NavigateArticleMaterial } from "./ArticleMaterialLinks";
+import { ArticleTagPractice } from "./ArticleTagPractice";
 
 const DRAFT_KEY = "grammar-app-article-draft-v1";
 interface DocumentState { draft: string; text: string; active: number | null; }
@@ -37,6 +38,7 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
   const [cache] = useState(() => createArticleAnalysisCache());
   const [, refreshCache] = useState(0);
   const [phrase, setPhrase] = useState(0);
+  const [view, setView] = useState<"reading" | "practice">("reading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [inputError, setInputError] = useState("");
@@ -176,12 +178,16 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
         {sentences.length > 0 && <span className="tag">{example ? t({ en: "Offline example", id: "Contoh offline" }) : t({ en: "Your text", id: "Teks kamu" })}</span>}
       </header>
       {sentences.length ? <>
-        <p className="reader-help">{t({ en: "Choose a sentence in the text or the list. Only your selected sentence is analyzed.", id: "Pilih kalimat pada teks atau daftar. Hanya kalimat yang dipilih yang dianalisis." })}</p>
-        {active !== null && <a className="reader-mobile-analysis" href="#article-explanation">{t({ en: "View explanation ↓", id: "Lihat penjelasan ↓" })}</a>}
+        <div className="reader-view-switch" role="group" aria-label={t({ en: "Reading or tagging practice", id: "Mode membaca atau latihan tag" })}>
+          <button type="button" className={view === "reading" ? "active" : ""} aria-pressed={view === "reading"} onClick={() => setView("reading")}>{t({ en: "Read & understand", id: "Baca & pahami" })}</button>
+          <button type="button" className={view === "practice" ? "active" : ""} aria-pressed={view === "practice"} onClick={() => setView("practice")}>{t({ en: "Practice tags", id: "Latihan tag" })}</button>
+        </div>
+        <p className="reader-help">{view === "reading" ? t({ en: "Choose a sentence in the text or the list. Only your selected sentence is analyzed.", id: "Pilih kalimat pada teks atau daftar. Hanya kalimat yang dipilih yang dianalisis." }) : t({ en: "Choose a sentence, then identify tags for its phrases in the practice panel. Saved analyses are reused; a new sentence needs analysis first.", id: "Pilih kalimat, lalu kenali tag frasanya pada panel latihan. Analisis tersimpan dipakai ulang; kalimat baru perlu dianalisis terlebih dahulu." })}</p>
+        {active !== null && <a className="reader-mobile-analysis" href="#article-explanation">{view === "reading" ? t({ en: "View explanation ↓", id: "Lihat penjelasan ↓" }) : t({ en: "Go to practice ↓", id: "Buka latihan ↓" })}</a>}
         <article className="article-original" aria-label={t({ en: "Original article", id: "Artikel asli" })} lang="en">
           {paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex} className="reader-text">{paragraph.rows.map(({ sentence: row, index }, rowIndex) => <Fragment key={index}>
             {paragraph.paragraph.slice(rowIndex ? paragraph.rows[rowIndex - 1].sentence.end : 0, row.start)}
-            {active === index && notes !== undefined && notes.length > 0
+            {view === "reading" && active === index && notes !== undefined && notes.length > 0
               ? <span className="reader-inline-active"><PhraseHighlights text={row.paragraph.slice(row.start, row.end)} highlights={notes} selected={phrase} onSelect={setPhrase} /></span>
               : <button type="button" className={`reader-inline-select ${active === index ? "active" : ""}`} aria-pressed={active === index}
                   onClick={() => void select(index)}>{row.paragraph.slice(row.start, row.end)}</button>}
@@ -193,18 +199,20 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
     </main>
 
     <aside id="article-explanation" className="article-analysis-pane" aria-label={t({ en: "Grammar explanation", id: "Penjelasan grammar" })} aria-busy={busy}>
-      <header className="article-panel-heading"><h2>{t({ en: "Understand the sentence", id: "Pahami kalimatnya" })}</h2><p>{t({ en: "Explore 1–3 key constructions, not every possible grammar label.", id: "Pelajari 1–3 struktur utama, bukan semua label grammar yang mungkin ada." })}</p></header>
+      <header className="article-panel-heading"><h2>{view === "reading" ? t({ en: "Understand the sentence", id: "Pahami kalimatnya" }) : t({ en: "Tagging from your text", id: "Latihan tag dari teksmu" })}</h2><p>{view === "reading" ? t({ en: "Explore 1–3 key constructions, not every possible grammar label.", id: "Pelajari 1–3 struktur utama, bukan semua label grammar yang mungkin ada." }) : t({ en: "Try a tag before opening the explanation. Questions come from this sentence's saved analysis.", id: "Coba pilih tag sebelum membuka penjelasan. Soal berasal dari analisis tersimpan kalimat ini." })}</p></header>
       <div className="article-analysis-body" aria-live="polite">
         {sentence ? <>
-          <span className="tag">{t({ en: "Sentence", id: "Kalimat" })} {active! + 1}</span><blockquote lang="en">{text}</blockquote>
+          <span className="tag">{t({ en: "Sentence", id: "Kalimat" })} {active! + 1}</span>{view === "reading" && <blockquote lang="en">{text}</blockquote>}
           {busy ? <p role="status">{t({ en: "Analyzing this sentence…", id: "Menganalisis kalimat ini…" })}</p>
             : error ? <div className="reader-status" role="alert"><p>{error}</p><button className="btn btn-ghost" onClick={() => void select(active!)}>{t({ en: "Try again", id: "Coba lagi" })}</button></div>
               : notes === undefined ? <><p>{t({ en: "No saved explanation in this language yet. Analyze this sentence when you are ready.", id: "Belum ada penjelasan tersimpan dalam bahasa ini. Analisis kalimat saat kamu siap." })}</p><button className="btn btn-primary" onClick={() => void select(active!)}>{t({ en: "Analyze sentence", id: "Analisis kalimat" })}</button></>
                 : notes.length === 0 ? <p>{t({ en: "No suitable construction was identified in this sentence. Try another sentence.", id: "Belum ditemukan struktur yang cocok untuk dijelaskan. Coba kalimat lain." })}</p>
                   : <>
                     <small className="reader-saved">{example ? t({ en: "Offline example notes", id: "Penjelasan contoh offline" }) : t({ en: "Saved AI analysis", id: "Analisis AI tersimpan" })}</small>
+                    {view === "practice" ? <ArticleTagPractice key={`${articleAnalysisKey(sentence, locale, example)}:${JSON.stringify(notes)}`} text={text} notes={notes} onNavigateMaterial={onNavigateMaterial} /> : <>
                     <div className="reader-phrase-list">{groups.map((group, index) => <button type="button" key={group.start} className={`reader-phrase-choice ${selectedGroup === group ? "active" : ""}`} aria-pressed={selectedGroup === group} onClick={() => setPhrase(index)} lang="en">{text.slice(group.start, group.end)}</button>)}</div>
                     {selectedGroup?.notes.map((note, index) => <section key={index} className="reader-explanation"><span className="tag">{note.label}</span><h3 lang="en">{text.slice(note.start, note.end)}</h3><p>{note.explanation}</p><ArticleMaterialLinks note={note} onNavigate={onNavigateMaterial} /></section>)}
+                    </>}
                     {notes.some(note => note.topicIds === undefined && note.tenseIds === undefined) && <div className="reader-legacy-update"><p>{t({ en: "Your saved explanation is still available. Update this sentence to add material links; no update runs automatically.", id: "Penjelasan lama tetap tersimpan. Perbarui kalimat ini untuk menambahkan tautan materi; pembaruan tidak berjalan otomatis." })}</p><button className="btn btn-ghost" onClick={() => void select(active!, true)}>{example ? t({ en: "Update example notes", id: "Perbarui penjelasan contoh" }) : t({ en: "Update analysis with AI", id: "Perbarui analisis dengan AI" })}</button></div>}
                   </>}
         </> : <div className="reader-analysis-empty"><strong>{t({ en: "A closer look at real English", id: "Kenali pola dalam bahasa Inggris nyata" })}</strong><p>{t({ en: "After opening a text, choose a sentence. Its phrases and explanations will appear here.", id: "Setelah membuka teks, pilih satu kalimat. Frasa dan penjelasannya akan tampil di sini." })}</p></div>}

@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from "react-dom/server.browser";
 import { LocaleProvider } from "../src/i18n/LocaleContext";
 import { ArticleReader } from "../src/ui/ArticleReader";
 import { ArticleMaterialLinks } from "../src/ui/ArticleMaterialLinks";
+import { ArticleTagPractice } from "../src/ui/ArticleTagPractice";
+import { buildArticleTagQuestions, checkArticleTag } from "../src/grammar/articles/tagPractice";
 import { ARTICLE_TOPIC_IDS, ARTICLE_TENSE_IDS, normalizeMaterialReferences } from "../src/grammar/articles/materialCatalog.js";
 import { BASICS_LABELS, TENSE_LABELS } from "../src/grammar/labels";
 import { parseAppRoute } from "../src/routing";
@@ -32,6 +34,57 @@ function memoryStorage() {
   const values = new Map<string, string>();
   return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
 }
+
+test("dynamic tag questions use exact source evidence and accept all saved tags for the same phrase", () => {
+  const row = splitArticle(sampleArticle)[1];
+  const text = row.paragraph.slice(row.start, row.end);
+  const notes = sampleHighlights(1, "en");
+  const questions = buildArticleTagQuestions(text, notes, () => .3);
+  assert.equal(questions.length, 4);
+  assert.equal(new Set(questions.map(question => question.id)).size, questions.length);
+  for (const question of questions) {
+    assert.ok(notes.some(note => note.start === question.start && note.end === question.end));
+    assert.ok(question.notes.every(note => note.start === question.start && note.end === question.end));
+    assert.ok(text.slice(question.start, question.end).length > 0);
+    assert.equal(new Set(question.options.map(option => option.id)).size, question.options.length);
+    assert.equal(checkArticleTag(question, ""), "empty");
+    assert.equal(checkArticleTag(question, "invented"), "incorrect");
+    for (const answer of question.answers) assert.equal(checkArticleTag(question, answer), "correct");
+    for (const wrong of question.options.filter(option => !question.answers.includes(option.id))) assert.equal(checkArticleTag(question, wrong.id), "incorrect");
+  }
+  const preposition = questions.find(question => text.slice(question.start, question.end) === "from climbing")!;
+  assert.deepEqual(preposition.answers, ["topic:prepositions", "topic:gerunds"]);
+  const modal = questions.find(question => question.kind === "topic" && text.slice(question.start, question.end) === "will see")!;
+  assert.ok(!modal.options.some(option => option.id === "topic:gerunds"), "An overlapping annotation must not become a wrong distractor");
+  const sameSpan = [{ ...notes[2], start: 0, end: 13, topicIds: ["prepositions"] as const }, { ...notes[2], start: 0, end: 13, topicIds: ["gerunds"] as const }];
+  const merged = buildArticleTagQuestions("from climbing", sameSpan.map(note => ({ ...note, topicIds: [...note.topicIds] })));
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0].answers, ["topic:prepositions", "topic:gerunds"]);
+  assert.deepEqual(buildArticleTagQuestions(text, [{ ...notes[0], topicIds: [], tenseIds: [] }]), []);
+  assert.deepEqual(buildArticleTagQuestions(text, [{ start: 0, end: 1, label: "Legacy", explanation: "No metadata" }]), []);
+  assert.deepEqual(buildArticleTagQuestions(text, [{ ...notes[0], start: -1 }]), []);
+  const otherText = "The project has recently changed.";
+  const otherNotes = [{ ...sampleHighlights(0, "en")[0], start: 12, end: 32 }];
+  const otherQuestion = buildArticleTagQuestions(otherText, otherNotes)[0];
+  assert.equal(otherText.slice(otherQuestion.start, otherQuestion.end), "has recently changed");
+});
+
+test("tagging UI hides saved explanations and lesson links before an attempt and makes no AI request", t => {
+  const provider = t.mock.method(globalThis, "fetch", async () => { throw Error("Tagging must stay local"); });
+  const sentence = splitArticle(sampleArticle)[0];
+  const text = sentence.paragraph.slice(sentence.start, sentence.end);
+  for (const initialLocale of ["en", "id"] as const) {
+    const notes = sampleHighlights(0, initialLocale);
+    const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale }, createElement(ArticleTagPractice, { text, notes })));
+    assert.match(html, /<mark>has spoken<\/mark>/);
+    assert.match(html, /type="radio"/);
+    assert.doesNotMatch(html, /reader-tag-answer|reader-material-links/);
+    assert.ok(!html.includes(notes[0].explanation));
+    assert.match(html, initialLocale === "en" ? /Check tag/ : /Periksa tag/);
+    if (initialLocale === "en") assert.doesNotMatch(html, /Periksa|Tersimpan|Pilih satu/);
+  }
+  assert.equal(provider.mock.callCount(), 0);
+});
 
 test("article material IDs cover real lessons and link only validated IDs in both locales", () => {
   assert.deepEqual([...ARTICLE_TOPIC_IDS], Object.keys(BASICS_LABELS));
