@@ -1,156 +1,213 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
-  highlightGroups, sampleArticle, sampleHighlights, sentenceRequest, splitArticle,
-  type ArticleSentence, type GrammarHighlight,
+  articleParagraphs, highlightGroups, sampleArticle, sampleHighlights, sentenceRequest, splitArticle, validHighlights,
+  type GrammarHighlight,
 } from "../grammar/articles/reader";
-import { ARTICLE_MODE_LABELS, type ArticleMode } from "../grammar/articles/engine";
+import { articleAnalysisKey, createArticleAnalysisCache } from "../grammar/articles/readerCache";
+import type { ArticleMode } from "../grammar/articles/engine";
+import { useLocale } from "../i18n/LocaleContext";
 
-function HighlightedSentence({ text, highlights }: { text: string; highlights: GrammarHighlight[] }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const groups = highlightGroups(highlights);
-  const selected = open === null ? undefined : groups[open];
-  return <>
-    <p className="reader-text" lang="en">
-      {groups.map((group, index) => <Fragment key={group.start}>
-        {text.slice(index ? groups[index - 1].end : 0, group.start)}
-        <button type="button" className="reader-highlight" aria-expanded={open === index}
-          onClick={() => setOpen(open === index ? null : index)}>{text.slice(group.start, group.end)}</button>
-      </Fragment>)}
-      {text.slice(groups.length ? groups[groups.length - 1].end : 0)}
-    </p>
-    {selected ? <div className="reader-notes" aria-live="polite">
-      {selected.notes.map((note, index) => <div key={index}>
-        <strong lang="en">{text.slice(note.start, note.end)}</strong> · {note.label}
-        <p>{note.explanation}</p>
-      </div>)}
-    </div> : <small>{groups.length ? "Ketuk frasa yang disorot untuk melihat penjelasannya." : "Belum ada pola yang bisa dijelaskan pada kalimat ini."}</small>}
-  </>;
+const DRAFT_KEY = "grammar-app-article-draft-v1";
+interface DocumentState { draft: string; text: string; active: number | null; }
+function restoreDocument(): DocumentState {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    if (typeof saved?.draft === "string" && saved.draft.length <= 40_000 && typeof saved.text === "string" && saved.text.length <= 40_000) {
+      return { draft: saved.draft, text: saved.text, active: Number.isInteger(saved.active) && saved.active >= 0 ? saved.active : null };
+    }
+  } catch { /* Storage is optional. */ }
+  return { draft: "", text: "", active: null };
 }
 
-function Reading({ sentences, example, editLabel, onEdit }: {
-  sentences: ArticleSentence[]; example: boolean; editLabel: string; onEdit: () => void;
+function PhraseHighlights({ text, highlights, selected, onSelect }: {
+  text: string; highlights: GrammarHighlight[]; selected: number; onSelect: (index: number) => void;
 }) {
-  const [active, setActive] = useState<number | null>(null);
-  const [results, setResults] = useState<Record<number, GrammarHighlight[]>>({});
-  const [error, setError] = useState("");
-  const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => {
-    pending.current?.abort();
-    pending.current = null;
-  }, []);
-
-  async function select(index: number) {
-    pending.current?.abort();
-    pending.current = null;
-    setActive(index);
-    setError("");
-    if (results[index]) return;
-    if (example) {
-      setResults(previous => ({ ...previous, [index]: sampleHighlights(index) }));
-      return;
-    }
-    const sentence = sentences[index];
-    if (sentence.end - sentence.start > 4000) {
-      setError("Kalimat ini melebihi 4.000 karakter. Pilih Ubah teks untuk membaginya menjadi bagian yang lebih pendek.");
-      return;
-    }
-    const controller = new AbortController();
-    pending.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 32_000);
-    let message = "Analisis belum tersedia. Periksa koneksi lalu coba lagi.";
-    try {
-      const response = await fetch("/api/article", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        signal: controller.signal, body: JSON.stringify(sentenceRequest(sentence)),
-      });
-      if (response.status === 404 || response.status === 405) message = "Analisis Groq belum tersedia di versi aplikasi ini. Teks contoh bisa dicoba secara offline.";
-      const data = await response.json();
-      if (!response.ok) {
-        if (data.error === "unconfigured") message = "Groq belum diaktifkan. Kamu tetap bisa memakai teks contoh atau latihan artikel.";
-        else if (typeof data.message === "string") message = data.message;
-        throw new Error("Analysis unavailable");
-      }
-      if (!Array.isArray(data.highlights)) throw new Error("Invalid analysis");
-      if (pending.current === controller) setResults(previous => ({ ...previous, [index]: data.highlights }));
-    } catch {
-      if (pending.current === controller) setError(controller.signal.aborted ? "Analisis terlalu lama. Coba lagi." : message);
-    } finally {
-      window.clearTimeout(timeout);
-      if (pending.current === controller) pending.current = null;
-    }
-  }
-
-  return <main className="card article-reader">
-    <div className="reader-heading"><h2>Pilih kalimat</h2>
-      <button className="btn btn-ghost" onClick={onEdit}>{editLabel}</button>
-    </div>
-    <p className="reader-help">{example ? "Pilih kalimat untuk membuka sorotan dari teks contoh." : "Ketuk kalimat untuk menganalisisnya dengan Groq. Teks di sekitarnya ikut dibaca sebagai konteks."}</p>
-    <div className="breakdown-sentences-stack">
-      {sentences.map((sentence, index) => {
-        const text = sentence.paragraph.slice(sentence.start, sentence.end);
-        const selected = active === index;
-        const highlights = selected ? results[index] : undefined;
-        return <section key={index} className={`breakdown-sentence-card reader-sentence ${selected ? "active" : ""}`}>
-          <button type="button" className="reader-sentence-toggle" aria-expanded={selected}
-            onClick={() => {
-              if (!selected) { void select(index); return; }
-              pending.current?.abort();
-              pending.current = null;
-              setActive(null);
-            }}>
-            <span className="breakdown-sentence-num">Kalimat {index + 1}</span>
-            {!highlights && <span className="reader-text" lang="en">{text}</span>}
-          </button>
-          {highlights && <HighlightedSentence text={text} highlights={highlights} />}
-          {selected && !highlights && (error
-            ? <div role="status" className="reader-status">{error}
-                {text.length <= 4000 && <button className="btn btn-ghost" onClick={() => void select(index)}>Coba lagi</button>}
-              </div>
-            : <p role="status">Menganalisis kalimat…</p>)}
-        </section>;
-      })}
-    </div>
-  </main>;
+  const groups = highlightGroups(highlights);
+  return <>{groups.map((group, index) => <Fragment key={group.start}>
+    {text.slice(index ? groups[index - 1].end : 0, group.start)}
+    <button type="button" className="reader-highlight" aria-pressed={selected === index}
+      onClick={() => onSelect(index)}>{text.slice(group.start, group.end)}</button>
+  </Fragment>)}{text.slice(groups.length ? groups[groups.length - 1].end : 0)}</>;
 }
 
 export function ArticleReader({ onPractice }: { onPractice: (mode: ArticleMode) => void }) {
-  const [draft, setDraft] = useState("");
-  const [sentences, setSentences] = useState<ArticleSentence[] | null>(null);
-  const [example, setExample] = useState(false);
+  const { locale, t } = useLocale();
+  const [document, setDocument] = useState(restoreDocument);
+  const [cache] = useState(() => createArticleAnalysisCache());
+  const [, refreshCache] = useState(0);
+  const [phrase, setPhrase] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [inputError, setInputError] = useState("");
+  const pending = useRef<{ controller: AbortController; key: string } | null>(null);
+  const sentences = useMemo(() => splitArticle(document.text), [document.text]);
+  const paragraphs = useMemo(() => articleParagraphs(sentences), [sentences]);
+  const example = document.text.trim() === sampleArticle;
+  const active = document.active !== null && sentences[document.active] ? document.active : null;
+  const sentence = active === null ? undefined : sentences[active];
+  const notes = sentence ? cache.get(sentence, locale, example) : undefined;
+  const groups = highlightGroups(notes ?? []);
+  const selectedGroup = groups[phrase] ?? groups[0];
+  const text = sentence ? sentence.paragraph.slice(sentence.start, sentence.end) : "";
 
-  function read(text: string) {
-    if (!text.trim() || text.length > 40_000) {
-      setError("Masukkan teks antara 1 dan 40.000 karakter.");
+  useEffect(() => {
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(document)); } catch { /* Continue without persistence. */ }
+  }, [document]);
+  useEffect(() => {
+    setError("");
+    setInputError("");
+    setBusy(false);
+    setPhrase(0);
+    return () => { pending.current?.controller.abort(); pending.current = null; };
+  }, [locale]);
+
+  function read(value: string) {
+    if (!value.trim() || value.length > 40_000) {
+      setInputError(t({ en: "Enter between 1 and 40,000 characters of English text.", id: "Masukkan teks bahasa Inggris antara 1 dan 40.000 karakter." }));
       return;
     }
-    if (!draft.trim()) setDraft(text);
+    pending.current?.controller.abort();
+    pending.current = null;
+    setBusy(false);
     setError("");
-    setExample(text.trim() === sampleArticle);
-    setSentences(splitArticle(text));
+    setInputError("");
+    setPhrase(0);
+    setDocument(current => ({ draft: current.draft.trim() ? current.draft : value, text: value, active: null }));
   }
 
-  if (sentences) return <Reading sentences={sentences} example={example}
-    editLabel={example && draft.trim() !== sampleArticle ? "Kembali ke teks saya" : "Ubah teks"}
-    onEdit={() => setSentences(null)} />;
-  return <main className="card article-reader">
-    <form className="reader-compose" onSubmit={event => { event.preventDefault(); read(draft); }}>
-      <h2>Bedah teks sendiri</h2>
-      <label htmlFor="reader-draft">Tempel teks bahasa Inggris</label>
-      <textarea className="story-textarea" id="reader-draft" value={draft} rows={5} lang="en"
-        spellCheck={false} onChange={event => { setDraft(event.target.value); setError(""); }} />
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        <button className="btn btn-primary" type="submit">Bedah teks</button>
-        <button className="btn btn-ghost" type="button" onClick={() => read(sampleArticle)}>Coba teks contoh</button>
+  async function select(index: number) {
+    const target = sentences[index];
+    const key = articleAnalysisKey(target, locale, example);
+    if (pending.current?.key === key) return;
+    pending.current?.controller.abort();
+    pending.current = null;
+    setBusy(false);
+    setDocument(current => ({ ...current, active: index }));
+    setPhrase(0);
+    setError("");
+    if (cache.get(target, locale, example) !== undefined) return;
+    if (example) {
+      cache.set(target, locale, sampleHighlights(index, locale), true);
+      refreshCache(value => value + 1);
+      return;
+    }
+    if (target.end - target.start > 4000) {
+      setError(t({ en: "This sentence exceeds 4,000 characters. Edit the text to split it into shorter sentences.", id: "Kalimat ini melebihi 4.000 karakter. Ubah teks untuk membaginya menjadi kalimat yang lebih pendek." }));
+      return;
+    }
+    const controller = new AbortController();
+    pending.current = { controller, key };
+    const timeout = window.setTimeout(() => controller.abort(), 32_000);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/article", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+        body: JSON.stringify({ ...sentenceRequest(target), locale }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.error === "unconfigured"
+          ? t({ en: "AI analysis is not configured yet. Try the offline example or the additional exercises.", id: "Analisis AI belum diaktifkan. Coba teks contoh offline atau latihan tambahan." })
+          : response.status === 429 ? t({ en: "The AI usage limit was reached. Saved analyses are still available; try again later.", id: "Batas penggunaan AI tercapai. Analisis tersimpan tetap bisa dibuka; coba lagi nanti." })
+            : t({ en: "Analysis is unavailable. Your text is still here. Please try again.", id: "Analisis belum tersedia. Teksmu tetap tersimpan. Coba lagi." }));
+      }
+      if (!validHighlights(data?.highlights, target.paragraph.slice(target.start, target.end))) {
+        throw new Error(t({ en: "The analysis did not match this sentence. Please try again.", id: "Hasil analisis belum sesuai dengan kalimat ini. Coba lagi." }));
+      }
+      if (pending.current?.controller !== controller) return;
+      cache.set(target, locale, data.highlights);
+      refreshCache(value => value + 1);
+    } catch (reason) {
+      if (pending.current?.controller !== controller) return;
+      setError(controller.signal.aborted
+        ? t({ en: "Analysis took too long. Please retry this sentence.", id: "Analisis terlalu lama. Coba kalimat ini lagi." })
+        : reason instanceof Error ? reason.message : t({ en: "Please check your connection and try again.", id: "Periksa koneksi lalu coba lagi." }));
+    } finally {
+      window.clearTimeout(timeout);
+      if (pending.current?.controller === controller) { pending.current = null; setBusy(false); }
+    }
+  }
+
+  const compose = <form className="reader-compose" onSubmit={event => { event.preventDefault(); read(document.draft); }}>
+    <label htmlFor="reader-draft">{t({ en: "Paste English text", id: "Tempel teks bahasa Inggris" })}</label>
+    <textarea className="story-textarea" id="reader-draft" value={document.draft} rows={7} maxLength={40_000} lang="en"
+      placeholder={t({ en: "Paste an article, a short passage, or something you are reading…", id: "Tempel artikel, paragraf singkat, atau bacaan yang ingin kamu pahami…" })}
+      spellCheck={false} onChange={event => { setDocument(current => ({ ...current, draft: event.target.value })); setInputError(""); }} />
+    <small>{document.draft.length.toLocaleString(locale)} / 40,000</small>
+    {inputError && <p role="alert">{inputError}</p>}
+    <div className="actions">
+      <button className="btn btn-primary" type="submit">{t({ en: "Open text", id: "Buka teks" })}</button>
+      <button className="btn btn-ghost" type="button" onClick={() => read(sampleArticle)}>{t({ en: "Try an example", id: "Coba teks contoh" })}</button>
+    </div>
+  </form>;
+
+  const additional = <details className="reader-additional">
+    <summary>{t({ en: "Additional exercises", id: "Latihan tambahan" })}</summary>
+    <p>{t({ en: "Practice with built-in passages. These exercises use a separate question bank, not your pasted text.", id: "Berlatih dengan bacaan bawaan. Latihan ini memakai bank soal tersendiri, bukan teks tempelanmu." })}</p>
+    <div className="reader-extra-actions">
+      <button className="btn btn-ghost" onClick={() => onPractice("breakdown")}>{t({ en: "Identify grammar (built-in)", id: "Tag grammar (soal bawaan)" })}</button>
+      <button className="btn btn-ghost" onClick={() => onPractice("findFix")}>{t({ en: "Find & fix (built-in)", id: "Cari & Perbaiki (soal bawaan)" })}</button>
+    </div>
+  </details>;
+
+  return <div className="article-workspace">
+    <aside className="article-library" aria-label={t({ en: "Text and sentences", id: "Teks dan daftar kalimat" })}>
+      <header className="article-panel-heading"><h2>{t({ en: "Your reading", id: "Bacaanmu" })}</h2><p>{t({ en: "Read. Notice. Understand.", id: "Baca. Perhatikan. Pahami." })}</p></header>
+      {sentences.length ? <>
+        <details className="reader-edit"><summary>{t({ en: "Edit or replace text", id: "Ubah atau ganti teks" })}</summary>{compose}</details>
+        <div className="article-panel-heading"><strong>{t({ en: "Sentences", id: "Daftar kalimat" })} ({sentences.length})</strong><small>{t({ en: "Choose one to analyze", id: "Pilih satu untuk dianalisis" })}</small></div>
+        <div className="article-sentence-list">{sentences.map((row, index) => <button type="button" key={index}
+          className={`article-sentence-item ${active === index ? "active" : ""}`} aria-current={active === index ? "true" : undefined}
+          onClick={() => void select(index)}>
+          <span>{index + 1}</span><span lang="en">{row.paragraph.slice(row.start, Math.min(row.end, row.start + 100))}{row.end - row.start > 100 ? "…" : ""}</span>
+          {cache.get(row, locale, example) !== undefined && <span className="reader-saved" aria-label={t({ en: "Saved analysis", id: "Analisis tersimpan" })}>✓</span>}
+        </button>)}</div>
+      </> : <div className="reader-start-guide"><ol>
+        <li>{t({ en: "Paste text or try the example.", id: "Tempel teks atau coba contohnya." })}</li>
+        <li>{t({ en: "Choose a sentence to explore.", id: "Pilih kalimat yang ingin dipahami." })}</li>
+        <li>{t({ en: "Select a highlighted phrase to learn how it works.", id: "Pilih frasa yang disorot untuk memahami penggunaannya." })}</li>
+      </ol></div>}
+      {additional}
+    </aside>
+
+    <main className="article-reading-pane">
+      <header className="article-reading-heading"><div><span className="article-eyebrow">ARTICLE LAB</span><h1>{sentences.length ? t({ en: "Read in context", id: "Baca dalam konteks" }) : t({ en: "Learn grammar from your reading", id: "Pahami grammar dari bacaanmu" })}</h1></div>
+        {sentences.length > 0 && <span className="tag">{example ? t({ en: "Offline example", id: "Contoh offline" }) : t({ en: "Your text", id: "Teks kamu" })}</span>}
+      </header>
+      {sentences.length ? <>
+        <p className="reader-help">{t({ en: "Choose a sentence in the text or the list. Only your selected sentence is analyzed.", id: "Pilih kalimat pada teks atau daftar. Hanya kalimat yang dipilih yang dianalisis." })}</p>
+        {active !== null && <a className="reader-mobile-analysis" href="#article-explanation">{t({ en: "View explanation ↓", id: "Lihat penjelasan ↓" })}</a>}
+        <article className="article-original" aria-label={t({ en: "Original article", id: "Artikel asli" })} lang="en">
+          {paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex} className="reader-text">{paragraph.rows.map(({ sentence: row, index }, rowIndex) => <Fragment key={index}>
+            {paragraph.paragraph.slice(rowIndex ? paragraph.rows[rowIndex - 1].sentence.end : 0, row.start)}
+            {active === index && notes !== undefined && notes.length > 0
+              ? <span className="reader-inline-active"><PhraseHighlights text={row.paragraph.slice(row.start, row.end)} highlights={notes} selected={phrase} onSelect={setPhrase} /></span>
+              : <button type="button" className={`reader-inline-select ${active === index ? "active" : ""}`} aria-pressed={active === index}
+                  onClick={() => void select(index)}>{row.paragraph.slice(row.start, row.end)}</button>}
+          </Fragment>)}{paragraph.paragraph.slice(paragraph.rows[paragraph.rows.length - 1].sentence.end)}</p>)}
+        </article>
+      </> : <div className="article-welcome"><p>{t({ en: "Bring a passage you want to understand. Explore its grammar one sentence at a time.", id: "Gunakan bacaan yang ingin kamu pahami. Pelajari grammar-nya satu kalimat setiap kali." })}</p>{compose}
+        <div className="reader-preview"><strong>{t({ en: "What you will discover", id: "Contoh yang akan kamu temukan" })}</strong><p lang="en">The director <mark>has spoken</mark> about her new film.</p><small>{t({ en: "Present Perfect · how a past event connects to the present.", id: "Present Perfect · bagaimana kejadian sebelumnya berhubungan dengan sekarang." })}</small></div>
+      </div>}
+    </main>
+
+    <aside id="article-explanation" className="article-analysis-pane" aria-label={t({ en: "Grammar explanation", id: "Penjelasan grammar" })} aria-busy={busy}>
+      <header className="article-panel-heading"><h2>{t({ en: "Understand the sentence", id: "Pahami kalimatnya" })}</h2><p>{t({ en: "Explore 1–3 key constructions, not every possible grammar label.", id: "Pelajari 1–3 struktur utama, bukan semua label grammar yang mungkin ada." })}</p></header>
+      <div className="article-analysis-body" aria-live="polite">
+        {sentence ? <>
+          <span className="tag">{t({ en: "Sentence", id: "Kalimat" })} {active! + 1}</span><blockquote lang="en">{text}</blockquote>
+          {busy ? <p role="status">{t({ en: "Analyzing this sentence…", id: "Menganalisis kalimat ini…" })}</p>
+            : error ? <div className="reader-status" role="alert"><p>{error}</p><button className="btn btn-ghost" onClick={() => void select(active!)}>{t({ en: "Try again", id: "Coba lagi" })}</button></div>
+              : notes === undefined ? <><p>{t({ en: "No saved explanation in this language yet. Analyze this sentence when you are ready.", id: "Belum ada penjelasan tersimpan dalam bahasa ini. Analisis kalimat saat kamu siap." })}</p><button className="btn btn-primary" onClick={() => void select(active!)}>{t({ en: "Analyze sentence", id: "Analisis kalimat" })}</button></>
+                : notes.length === 0 ? <p>{t({ en: "No suitable construction was identified in this sentence. Try another sentence.", id: "Belum ditemukan struktur yang cocok untuk dijelaskan. Coba kalimat lain." })}</p>
+                  : <>
+                    <small className="reader-saved">{example ? t({ en: "Offline example notes", id: "Penjelasan contoh offline" }) : t({ en: "Saved AI analysis", id: "Analisis AI tersimpan" })}</small>
+                    <div className="reader-phrase-list">{groups.map((group, index) => <button type="button" key={group.start} className={`reader-phrase-choice ${selectedGroup === group ? "active" : ""}`} aria-pressed={selectedGroup === group} onClick={() => setPhrase(index)} lang="en">{text.slice(group.start, group.end)}</button>)}</div>
+                    {selectedGroup?.notes.map((note, index) => <section key={index} className="reader-explanation"><span className="tag">{note.label}</span><h3 lang="en">{text.slice(note.start, note.end)}</h3><p>{note.explanation}</p></section>)}
+                  </>}
+        </> : <div className="reader-analysis-empty"><strong>{t({ en: "A closer look at real English", id: "Kenali pola dalam bahasa Inggris nyata" })}</strong><p>{t({ en: "After opening a text, choose a sentence. Its phrases and explanations will appear here.", id: "Setelah membuka teks, pilih satu kalimat. Frasa dan penjelasannya akan tampil di sini." })}</p></div>}
+        <details className="reader-about"><summary>{t({ en: "About analysis and saved results", id: "Tentang analisis dan penyimpanan" })}</summary><p>{t({ en: "For your own text, the selected sentence and nearby context are sent to AI. The original text is not rewritten. Up to 40 analyses are saved in this browser and reused for the same context and language. The draft stays in this tab's session. AI explanations can be mistaken.", id: "Untuk teks sendiri, kalimat terpilih dan konteks di sekitarnya dikirim ke AI. Teks asli tidak ditulis ulang. Hingga 40 analisis disimpan di browser dan dipakai ulang untuk konteks serta bahasa yang sama. Draf tersimpan selama sesi tab ini. Penjelasan AI bisa keliru." })}</p></details>
       </div>
-    </form>
-    <section className="reader-practice">
-      <h3>Latihan artikel</h3>
-      <div className="actions">
-        <button className="btn btn-ghost" onClick={() => onPractice("breakdown")}>{ARTICLE_MODE_LABELS.breakdown}</button>
-        <button className="btn btn-ghost" onClick={() => onPractice("findFix")}>{ARTICLE_MODE_LABELS.findFix}</button>
-      </div>
-    </section>
-  </main>;
+    </aside>
+  </div>;
 }

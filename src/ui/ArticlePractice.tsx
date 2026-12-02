@@ -623,7 +623,7 @@ function ArticleQuiz({ mode, onBack }: { mode: ArticleMode; onBack: () => void }
 export function ArticlePractice() {
   const [quiz, setQuiz] = useState<ArticleMode | null>(null);
   return <>
-    <div hidden={quiz !== null}><ArticleReader onPractice={setQuiz} /></div>
-    {quiz && <ArticleQuiz mode={quiz} onBack={() => setQuiz(null)} />}
+    <div style={{ display: quiz ? "none" : "contents" }}><ArticleReader onPractice={setQuiz} /></div>
+    {quiz && <div className="article-quiz-view"><ArticleQuiz mode={quiz} onBack={() => setQuiz(null)} /></div>}
   </>;
 }

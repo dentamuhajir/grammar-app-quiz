@@ -1,4 +1,5 @@
 import { personalSentences } from "../story/personalSentences.js";
+import type { Locale } from "../../i18n";
 
 export interface ArticleSentence {
   paragraph: string;
@@ -58,12 +59,42 @@ const sample = [
 
 export const sampleArticle = sample.map(row => row.text).join(" ");
 
-export function sampleHighlights(index: number): GrammarHighlight[] {
+const sampleNotesEn = [
+  [{ label: "Present Perfect", explanation: "Has + spoken connects the director's earlier comments to the film being discussed now. It does not specify exactly when she spoke." }],
+  [
+    { label: "Modal will + base verb", explanation: "Will is followed by the base form see. Here, the writer introduces what the film will feature." },
+    { label: "See + object + bare infinitive", explanation: "Maya is the person sharing her experience. In see + Maya + share, share uses the base form without to or an -s ending." },
+    { label: "Preposition + gerund", explanation: "After the preposition from, climbing names the activity that Maya learned from." },
+  ],
+];
+
+export function sampleHighlights(index: number, locale: Locale = "id"): GrammarHighlight[] {
   const { text, notes } = sample[index];
-  return notes.map(({ phrase, label, explanation }) => {
+  return notes.map(({ phrase, label, explanation }, noteIndex) => {
     const start = text.indexOf(phrase);
-    return { start, end: start + phrase.length, label, explanation };
+    return { start, end: start + phrase.length, label, explanation, ...(locale === "en" ? sampleNotesEn[index][noteIndex] : {}) };
   });
+}
+
+export function validHighlights(value: unknown, text: string): value is GrammarHighlight[] {
+  return Array.isArray(value) && value.length <= 3 && value.every(note => note
+    && Number.isInteger(note.start) && Number.isInteger(note.end)
+    && note.start >= 0 && note.end > note.start && note.end <= text.length
+    && typeof note.label === "string" && note.label.trim().length > 0 && note.label.length <= 120
+    && typeof note.explanation === "string" && note.explanation.trim().length > 0 && note.explanation.length <= 1000);
+}
+
+/** Paragraph groups preserve sentence offsets, including repeated identical paragraphs. */
+export function articleParagraphs(sentences: ArticleSentence[]) {
+  const groups: { paragraph: string; rows: { sentence: ArticleSentence; index: number }[] }[] = [];
+  sentences.forEach((sentence, index) => {
+    const previous = sentences[index - 1];
+    if (!previous || sentence.paragraph !== previous.paragraph || sentence.start <= previous.start) {
+      groups.push({ paragraph: sentence.paragraph, rows: [] });
+    }
+    groups[groups.length - 1].rows.push({ sentence, index });
+  });
+  return groups;
 }
 
 // One tap target per overlapping group keeps the original sentence readable.

@@ -1832,6 +1832,7 @@ button:focus-visible {
   .page.page-playbooks,
   .page.page-explorer,
   .page.page-chat,
+  .page.page-articles,
   .page.page-stories {
     max-width: none;
     width: 100%;
@@ -3395,6 +3396,73 @@ button:focus-visible {
 .reader-highlight[aria-expanded="true"] { background: var(--brand); color: var(--brand-ink); }
 .reader-notes { border-inline-start: 3px solid var(--brand); padding: .3rem .8rem; line-height: 1.6; }
 .reader-status { justify-items: start; }
+
+/* Article reading workspace: source text and explanations stay in separate panes. */
+.article-workspace { display: grid; gap: 1rem; width: 100%; min-width: 0; }
+.article-library, .article-analysis-pane { min-width: 0; border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); }
+.article-panel-heading { padding: 1rem; border-bottom: 1px solid var(--line); }
+.article-panel-heading h2 { margin: 0; font-size: 1rem; }
+.article-panel-heading p, .article-panel-heading small { display: block; margin: .4rem 0 0; color: var(--muted); font-size: .83rem; line-height: 1.6; }
+.article-reading-pane { min-width: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.article-reading-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
+.article-reading-heading h1 { font-size: clamp(1.2rem, 2vw, 1.7rem); margin: .4rem 0 0; line-height: 1.3; }
+.article-eyebrow { font-size: .72rem; letter-spacing: .12em; color: var(--brand); font-weight: 800; }
+.article-welcome { max-width: 720px; margin: 0 auto; }
+.article-welcome > p { line-height: 1.7; color: var(--muted); }
+.article-workspace .reader-compose { margin-block: 1.25rem; }
+.article-workspace .reader-compose textarea { width: 100%; min-height: 180px; padding: .9rem; resize: vertical; line-height: 1.6; }
+.article-workspace .reader-compose small { color: var(--muted); text-align: right; }
+.article-workspace .reader-compose .btn { padding: .6rem .9rem; font-size: .9rem; }
+.reader-preview { padding: 1rem; border: 1px dashed var(--line); background: var(--card); border-radius: 12px; line-height: 1.7; }
+.reader-preview mark { background: var(--yellow-card); color: var(--ink); padding: .1rem .2rem; border-radius: 4px; }
+.reader-start-guide { padding: .5rem 1rem; color: var(--ink-soft); font-size: .9rem; }
+.reader-start-guide ol { padding-left: 1.1rem; }
+.reader-start-guide li { margin-block: .7rem; line-height: 1.6; }
+.reader-edit, .reader-additional { padding: 1rem; }
+.reader-edit summary, .reader-additional summary, .reader-about summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+.reader-additional { border-top: 1px solid var(--line); }
+.reader-additional p { font-size: .85rem; line-height: 1.6; color: var(--muted); }
+.reader-extra-actions { display: grid; gap: .65rem; }
+.reader-extra-actions .btn { font-size: .8rem; padding: .6rem; }
+.article-sentence-list { padding: .5rem; display: flex; flex-direction: column; gap: .4rem; max-height: 220px; overflow-y: auto; }
+.article-sentence-item { display: flex; gap: .55rem; width: 100%; text-align: left; align-items: baseline; padding: .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.article-sentence-item > span:first-child { color: var(--muted); font-size: .75rem; flex: none; }
+.article-sentence-item.active { background: var(--brand-soft); border-color: var(--brand); }
+.article-original { margin-top: 1.5rem; }
+.article-original .reader-text { margin: 0 0 1.3rem; font-size: 1.05rem; line-height: 2.1; }
+.reader-inline-select { display: inline; padding: .12rem 0; border: 0; box-shadow: none; background: transparent; color: inherit; font: inherit; text-align: inherit; white-space: pre-wrap; cursor: pointer; border-radius: 3px; }
+.reader-inline-select:hover, .reader-inline-select.active, .reader-inline-active { background: var(--brand-soft); }
+.reader-inline-select:focus-visible, .article-workspace button:focus-visible, .article-workspace summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.reader-highlight[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+.article-analysis-body { padding: 1rem; font-size: .9rem; line-height: 1.7; overflow-wrap: anywhere; }
+.article-analysis-body blockquote { margin: 1rem 0; border-left: 3px solid var(--line); padding-left: .8rem; color: var(--ink-soft); }
+.reader-phrase-list { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.reader-phrase-choice { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: .4rem .6rem; border-radius: 8px; font: inherit; cursor: pointer; text-align: left; }
+.reader-phrase-choice.active { background: var(--brand-soft); border-color: var(--brand); }
+.reader-explanation { padding: 1rem; margin-top: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.reader-explanation h3 { font-size: 1rem; margin: .7rem 0; }
+.reader-explanation p { margin-bottom: 0; }
+.reader-saved { color: var(--ok); font-size: .8rem; }
+.reader-about { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+.reader-mobile-analysis { display: inline-block; margin-block: .5rem; font-weight: 700; }
+#article-explanation { scroll-margin-top: 5rem; }
+.article-quiz-view { display: grid; gap: 1rem; width: 100%; }
+.article-quiz-view > * { width: 100%; max-width: 760px; margin-inline: auto; }
+@media (max-width: 1023px) {
+  .article-library { order: 3; }
+  .article-reading-pane { order: 1; }
+  .article-analysis-pane { order: 2; }
+}
+@media (min-width: 1024px) {
+  .article-workspace { flex: 1; min-height: 0; grid-template-columns: clamp(250px, 21vw, 310px) minmax(0, 1fr) clamp(300px, 28vw, 420px); grid-template-rows: minmax(0, 1fr); gap: 0; overflow: hidden; }
+  .reader-mobile-analysis { display: none; }
+  .article-library, .article-analysis-pane { border-radius: 0; border-block: 0; display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
+  .article-reading-pane { border: 0; border-radius: 0; min-height: 0; overflow-y: auto; padding: 1.7rem clamp(1.1rem, 3vw, 3rem) 3rem; }
+  .article-sentence-list { flex: 1; min-height: 160px; max-height: none; overflow-y: auto; }
+  .article-library .reader-additional { flex: none; }
+  .article-analysis-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .article-quiz-view { flex: 1; min-height: 0; overflow-y: auto; align-content: start; padding: 1.5rem; }
+}
 
 .breakdown-sentence-card {
   padding: 0.9rem 1rem;

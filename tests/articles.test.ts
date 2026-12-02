@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { highlightGroups, sampleArticle, sampleHighlights, sentenceRequest, splitArticle } from "../src/grammar/articles/reader";
+import { articleParagraphs, highlightGroups, sampleArticle, sampleHighlights, sentenceRequest, splitArticle, validHighlights } from "../src/grammar/articles/reader";
+import { articleAnalysisKey, createArticleAnalysisCache } from "../src/grammar/articles/readerCache";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server.browser";
+import { LocaleProvider } from "../src/i18n/LocaleContext";
+import { ArticleReader } from "../src/ui/ArticleReader";
 import { handleArticle } from "../api/article.js";
 import {
   ARTICLE_POOL,
@@ -18,6 +23,97 @@ function byId(id: string) {
   assert.ok(q, id);
   return q;
 }
+
+function memoryStorage() {
+  const values = new Map<string, string>();
+  return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+}
+
+test("article cache reuses results across reloads only for matching context, locale and source", () => {
+  const storage = memoryStorage();
+  const row = splitArticle(sampleArticle)[0];
+  const notes = sampleHighlights(0, "en");
+  const cache = createArticleAnalysisCache(storage);
+  cache.set(row, "en", notes);
+  const reloaded = createArticleAnalysisCache(storage);
+  assert.deepEqual(reloaded.get(row, "en"), notes);
+  assert.equal(reloaded.get(row, "id"), undefined);
+  assert.equal(reloaded.get(row, "en", true), undefined);
+  const changedContext = splitArticle(sampleArticle + " The film was cancelled.")[0];
+  assert.equal(reloaded.get(changedContext, "en"), undefined);
+  reloaded.set(row, "id", []);
+  assert.deepEqual(createArticleAnalysisCache(storage).get(row, "id"), []);
+  assert.equal(validHighlights([{ ...notes[0], end: 9000 }], "Short sentence."), false);
+  cache.set(row, "en", [{ ...notes[0], start: -1 }]);
+  assert.deepEqual(cache.get(row, "en"), notes);
+  for (let index = 0; index < 41; index++) cache.set(splitArticle(`Sentence ${index}.`)[0], "en", []);
+  assert.equal(createArticleAnalysisCache(storage).get(row, "en"), undefined);
+  const disabled = createArticleAnalysisCache({ getItem() { throw Error("disabled"); }, setItem() { throw Error("quota"); } });
+  disabled.set(row, "en", notes);
+  assert.deepEqual(disabled.get(row, "en"), notes);
+});
+
+test("article workspace restores source and bilingual cached notes without a provider call", () => {
+  const previousSession = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  const previousLocal = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const session = memoryStorage();
+  const local = memoryStorage();
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: session });
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: local });
+  const render = (initialLocale: "en" | "id") => renderToStaticMarkup(createElement(LocaleProvider, { initialLocale }, createElement(ArticleReader, { onPractice: () => {} })));
+  try {
+    const empty = render("en");
+    for (const pane of ["article-library", "article-reading-pane", "article-analysis-pane"]) assert.ok(empty.includes(pane));
+    assert.match(empty, /Paste English text/);
+    assert.match(empty, /<details class="reader-additional">/);
+    assert.doesNotMatch(empty, /Tempel|Penjelasan|Latihan tambahan/);
+    assert.match(render("id"), /Tempel teks bahasa Inggris/);
+    session.setItem("grammar-app-article-draft-v1", JSON.stringify({ draft: sampleArticle, text: sampleArticle, active: 1 }));
+    const row = splitArticle(sampleArticle)[1];
+    const cache = createArticleAnalysisCache(local);
+    cache.set(row, "en", sampleHighlights(1, "en"), true);
+    cache.set(row, "id", sampleHighlights(1, "id"), true);
+    const loaded = render("en");
+    assert.match(loaded, /See \+ object \+ bare infinitive/);
+    assert.match(loaded, /Maya is the person sharing/);
+    assert.match(loaded, /reader-inline-active/);
+    assert.doesNotMatch(loaded, /Maya adalah|Setelah preposisi/);
+    assert.match(render("id"), /Maya adalah/);
+    const repeated = articleParagraphs(splitArticle("One. Two.\n\nOne. Two."));
+    assert.equal(repeated.length, 2);
+    assert.deepEqual(repeated.map(group => group.rows.map(row => row.index)), [[0, 1], [2, 3]]);
+  } finally {
+    if (previousSession) Object.defineProperty(globalThis, "sessionStorage", previousSession); else Reflect.deleteProperty(globalThis, "sessionStorage");
+    if (previousLocal) Object.defineProperty(globalThis, "localStorage", previousLocal); else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
+
+test("malformed cache entries are skipped without losing later valid entries", () => {
+  const storage = memoryStorage();
+  const row = splitArticle(sampleArticle)[0];
+  storage.setItem("grammar-app-article-analysis-v1", JSON.stringify([["invalid json", []], [articleAnalysisKey(row, "en"), sampleHighlights(0, "en")]]));
+  assert.deepEqual(createArticleAnalysisCache(storage).get(row, "en"), sampleHighlights(0, "en"));
+});
+
+test("article analysis requests explanations in the selected language", async t => {
+  let expected = "English";
+  const provider = t.mock.method(globalThis, "fetch", async (_, options) => {
+    const prompt = JSON.parse(options.body);
+    assert.ok(prompt.messages[0].content.includes(`sentences in ${expected}`));
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ highlights: [] }) } }] });
+  });
+  async function send(locale?: string) {
+    const response = { status: 0, writeHead(status: number) { this.status = status; }, end() {} };
+    await handleArticle({ method: "POST", headers: { "content-type": "application/json" }, body: { paragraph: "She reads.", start: 0, end: 10, locale } }, response, "test-key");
+    return response.status;
+  }
+  assert.equal(await send("en"), 200);
+  expected = "Indonesian";
+  assert.equal(await send("id"), 200);
+  assert.equal(await send(), 200);
+  assert.equal(await send("fr"), 400);
+  assert.equal(provider.mock.callCount(), 3);
+});
 
 test("reader keeps quotes, repeated sentences and paragraph context anchored to the source", () => {
   const text = 'Dr. Lee paid 3.50. “Really?” she asked. Yes. Yes.\r\n\r\nNext paragraph!';

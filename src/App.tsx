@@ -32,7 +32,7 @@ import {
 } from "./routing";
 
 type ExtraPracticeMode = "playbooks" | "articles" | "story" | "qa" | "explorer";
-const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks"]);
+const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks", "articles"]);
 
 function isExtraPracticeMode(mode: PracticeMode): mode is ExtraPracticeMode {
   return mode === "playbooks" || mode === "articles" || mode === "story" || mode === "qa" || mode === "explorer";
@@ -260,7 +260,7 @@ export default function App() {
   </nav>;
 
   return (
-    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : ""}`}>
+    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : ""}`}>
       <header className="header">
         <a
           className="brand"
