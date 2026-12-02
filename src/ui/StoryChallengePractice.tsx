@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n/LocaleContext";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ALL_STORY_SCENARIOS,
@@ -842,6 +843,7 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
 }
 
 export function StoryChallengePractice() {
+  const { t } = useLocale();
   const desktop = useDesktopLayout();
   const [mode, setMode] = useState<"personal" | "missions">("personal");
   const [useTutor, setUseTutor] = useState(() => !window.location.hostname.endsWith(".github.io"));
@@ -854,9 +856,9 @@ export function StoryChallengePractice() {
   const filterKey = `${filter.level}-${filter.scenarioId}`;
 
   const modeSwitch = (
-    <div className="qa-mode-switch" role="group" aria-label="Mode latihan cerita">
-      <button type="button" className={`btn ${mode === "personal" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "personal"} onClick={() => setMode("personal")}>Menulis Bebas</button>
-      <button type="button" className={`btn ${mode === "missions" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "missions"} onClick={() => setMode("missions")}>Misi Grammar</button>
+    <div className="qa-mode-switch" role="group" aria-label={t({ id: "Mode latihan cerita", en: "Story practice mode" })}>
+      <button type="button" className={`btn ${mode === "personal" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "personal"} onClick={() => setMode("personal")}>{t({ id: "Menulis Bebas", en: "Free Writing" })}</button>
+      <button type="button" className={`btn ${mode === "missions" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "missions"} onClick={() => setMode("missions")}>{t({ id: "Misi Grammar", en: "Grammar Missions" })}</button>
     </div>
   );
 
@@ -866,7 +868,7 @@ export function StoryChallengePractice() {
     );
 
     return (
-      <section className="qa-desktop-workspace" aria-label="Latihan Cerita">
+      <section className="qa-desktop-workspace" aria-label={t({ id: "Latihan Cerita", en: "Story practice" })}>
         {mode === "personal" ? (
           <PersonalStoryPractice desktop modeSwitch={modeSwitch} />
         ) : (

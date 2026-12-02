@@ -11,6 +11,29 @@ import { computeMiniLmSimilarityAsync, calibrateMiniLmCosine } from "../src/gram
 import { PERSONAL_PROMPTS } from "../src/grammar/story/personal";
 import { writingHintsFor } from "../src/grammar/story/writingHints";
 import { writingGuideFor } from "../src/grammar/story/writingGuides";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server.browser";
+import { LocaleProvider } from "../src/i18n/LocaleContext";
+import { PersonalStoryPractice } from "../src/ui/PersonalStoryPractice";
+
+it("renders English writing help and topic materials in both layouts while retaining Indonesian", () => {
+  for (const prompt of PERSONAL_PROMPTS) {
+    const en = writingGuideFor(prompt, "en");
+    const id = writingGuideFor(prompt, "id");
+    assert.notEqual(en.label, id.label, prompt.id);
+    assert.deepEqual(en.tools.map(tool => tool.example), id.tools.map(tool => tool.example), prompt.id);
+    assert.ok(en.tools.every((tool, index) => tool.explanation !== id.tools[index].explanation), prompt.id);
+    assert.ok(writingHintsFor(prompt, "en").every(hint => !/Gunakan|untuk|Perasaan/.test(`${hint.label} ${hint.explanation}`)), prompt.id);
+  }
+  for (const desktop of [true, false]) {
+    const render = (initialLocale: "en" | "id") => renderToStaticMarkup(createElement(LocaleProvider, { initialLocale }, createElement(PersonalStoryPractice, { desktop })));
+    const en = render("en");
+    assert.match(en, /Writing help/);
+    assert.match(en, /Request feedback/);
+    assert.equal(en.match(/.{0,60}(Bantuan|Gunakan|Tulis |kalimat|Perasaan|untuk|Opsional|Ganti pertanyaan).{0,60}/)?.[0], undefined);
+    assert.match(render("id"), /Bantuan menulis/);
+  }
+});
 
 it("matches writing support to the task and keeps advanced narrative grammar optional", () => {
   for (const prompt of PERSONAL_PROMPTS) {

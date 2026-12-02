@@ -47,6 +47,25 @@ function gemini(review) {
   return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(review) }] } }] });
 }
 
+test("free-writing tutor follows the selected feedback language and defaults to Indonesian", async t => {
+  const personal = { mode: "personal", story: "I tried drawing.", scenario: "Describe a new activity.",
+    missions: [{ label: "Past Simple", formula: "Completed past events" }] };
+  let expectedLanguage = "English";
+  const provider = t.mock.method(globalThis, "fetch", async (_, options) => {
+    const instructions = JSON.parse(options.body).systemInstruction.parts[0].text;
+    assert.ok(instructions.includes(`strength in ${expectedLanguage}`));
+    assert.ok(instructions.includes(`changes in ${expectedLanguage} in feedback`));
+    assert.ok(instructions.includes(`nextStep in ${expectedLanguage}`));
+    return gemini({ strength: "Clear opening.", sentences: [{ number: 1, revision: "", feedback: "" }], nextStep: "" });
+  });
+  assert.equal((await submit({ ...personal, locale: "en" })).status, 200);
+  expectedLanguage = "Indonesian";
+  assert.equal((await submit({ ...personal, locale: "id" })).status, 200);
+  assert.equal((await submit(personal)).status, 200);
+  assert.equal((await submit({ ...personal, locale: "fr" })).status, 400);
+  assert.equal(provider.mock.callCount(), 3);
+});
+
 test("story tutor receives the story and missions and distinguishes a missing mission from a correction", async t => {
   const provider = t.mock.method(globalThis, "fetch", async (_, options) => {
     const payload = JSON.parse(options.body);

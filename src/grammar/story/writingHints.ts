@@ -1,5 +1,6 @@
 import type { BasicsTopic } from "../basics/engine";
 import type { PersonalPrompt } from "./personal";
+import type { Locale } from "../../i18n";
 
 export interface WritingHint {
   label: string;
@@ -45,6 +46,40 @@ const hints = {
 } satisfies Record<string, WritingHint>;
 
 type HintId = keyof typeof hints;
+const explanationsEn: Record<HintId, string> = {
+  would: "Use would + base verb for an imagined result or choice. Add an if clause when you need to state the condition.",
+  wouldLike: "Use would like to + base verb to express a wish.",
+  want: "Use want to + base verb to say what you want to do.",
+  because: "Use because before a reason.",
+  if: "To imagine a different present situation, use if + past form and would + base verb.",
+  should: "Use should + base verb to give advice or a recommendation.",
+  could: "Use could + base verb to suggest a possibility or solution.",
+  can: "Use can + base verb to express ability or possibility.",
+  might: "Use might + base verb to express a possibility.",
+  relative: "Use who to add information about people, and that for people or things in defining relative clauses.",
+  relativeThing: "Use which or that to add defining information about a thing or idea. After a comma, use which.",
+  relativePlace: "Use where to add information about a place.",
+  when: "Use when to connect an event to a time or another event.",
+  after: "Use after and before to show the order of activities.",
+  frequency: "Usually or often normally goes before the main verb to describe frequency, but after be.",
+  compare: "Use a comparative form and than to compare two things.",
+  sequence: "Use first, then, and finally to put events or steps in order.",
+  feeling: "Use feel or felt with an adjective to describe a present or past feeling.",
+  result: "Use so to connect a cause to its result. As a result can introduce a new sentence about the outcome.",
+  although: "Use although to introduce a situation that contrasts with the main clause.",
+  pastContinuous: "Use was/were + verb-ing for an activity that was in progress at a past time.",
+  pastPerfect: "Use had + past participle when you need to explain that an event finished before another past event.",
+  gerund: "After enjoy, use the -ing form to name an activity you like.",
+  conclude: "Use in conclusion to introduce a final summary of an argument, especially in formal writing.",
+  contrast: "Use but or however to connect contrasting ideas.",
+  example: "Use for example to support an opinion with a concrete example.",
+  past: "Use the past form to describe completed events in the past.",
+  present: "Use Present Simple for habits and general situations.",
+  perfect: "Use have/has + past participle for experiences or events connected to the present.",
+  continuous: "Use am/is/are + verb-ing for activities in progress.",
+  future: "Use am/is/are + going to + base verb for plans.",
+  opinion: "Use I think to introduce your opinion.",
+};
 
 const hintCategories: Record<HintId, NonNullable<WritingHint["category"]>> = {
   past: "tense", present: "tense", perfect: "tense", continuous: "tense", future: "tense",
@@ -88,7 +123,7 @@ const topicHints: Array<{ ids: string[]; hints: HintId[] }> = [
   { ids: ["cultural-traditions"], hints: ["could", "compare"] },
 ];
 
-export function writingHintsFor(prompt: PersonalPrompt): WritingHint[] {
+export function writingHintsFor(prompt: PersonalPrompt, locale: Locale = "id"): WritingHint[] {
   const main = primary[prompt.grammar];
   const styleHints: Partial<Record<NonNullable<PersonalPrompt["writingStyle"]>, HintId[]>> = {
     narrative: ["when", "sequence", "feeling", "because"],
@@ -101,5 +136,5 @@ export function writingHintsFor(prompt: PersonalPrompt): WritingHint[] {
   const extras: HintId[] = topicHints.find(group => group.ids.includes(prompt.id))?.hints
     ?? (prompt.writingStyle ? styleHints[prompt.writingStyle] : undefined) ?? ["opinion", "example"];
   return [...new Set([main, ...extras])].filter((id): id is HintId => Boolean(id))
-    .map(id => ({ ...hints[id], category: hintCategories[id] }));
+    .map(id => ({ ...hints[id], ...(locale === "en" ? { explanation: explanationsEn[id], label: id === "feeling" ? "Feelings" : hints[id].label } : {}), category: hintCategories[id] }));
 }

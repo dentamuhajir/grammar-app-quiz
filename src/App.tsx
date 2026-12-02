@@ -284,7 +284,7 @@ export default function App() {
         </div>
       </header>
 
-      {locale === "en" && !EN_READY_MODES.has(practice) && (
+      {locale === "en" && practice !== "story" && !EN_READY_MODES.has(practice) && (
         <div className="locale-banner" role="status">
           <span>
             English explanations for <strong>{PRACTICE_LABELS[practice]}</strong> are coming soon — currently shown in Indonesian.

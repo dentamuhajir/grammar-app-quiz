@@ -1,4 +1,5 @@
 import type { PersonalPrompt } from "./personal";
+import type { Locale } from "../../i18n";
 
 export interface WritingTool {
   purpose: string;
@@ -31,6 +32,35 @@ const tools = {
 
 type ToolId = keyof typeof tools;
 type Style = NonNullable<PersonalPrompt["writingStyle"]>;
+const toolsEn: Record<ToolId, Pick<WritingTool, "purpose" | "explanation" | "caution">> = {
+  past: { purpose: "Tell the main events", explanation: "Use the past form for completed events. With be, use was/were; with other verbs, use didn't + base verb for negatives.", caution: "After didn't, use go, not went." },
+  background: { purpose: "Set the scene", explanation: "Describe an activity that was in progress at a past moment, including when another event happened.", caution: "You do not need the continuous form for every event in a story." },
+  earlier: { purpose: "Explain what happened earlier", explanation: "Use this when you need to make clear that something had already happened before another past moment.", caution: "Optional. Past Simple is often enough when the order is already clear." },
+  ability: { purpose: "Describe abilities or difficulties", explanation: "Use could for general past ability, or couldn't for an inability on a particular occasion.", caution: "For one specific success, managed to or was/were able to is often more natural: I managed to find the station." },
+  necessity: { purpose: "Explain a past necessity", explanation: "Describe an action that was necessary because of the situation at that time.", caution: "Didn't have to means it was not necessary; couldn't means it was not possible." },
+  sequence: { purpose: "Put events in order", explanation: "Help readers follow the story from the beginning to the final outcome.", caution: "Use linking words when helpful; not every sentence needs to start with then." },
+  cause: { purpose: "Connect reasons and results", explanation: "Because introduces a reason; so introduces a result.", caution: "Avoid using both because and so for the same cause-and-effect link." },
+  feeling: { purpose: "End with a feeling or lesson", explanation: "Explain your reaction or something you learned from the experience.", caution: "Use an adjective after felt: felt happy, not felt happily." },
+  present: { purpose: "Describe habits or situations", explanation: "Use this for routines and general situations. Usually/often normally goes before the main verb, but after be.", caution: "With he/she/it, add -s to the main verb in affirmative sentences: she walks." },
+  change: { purpose: "Compare then and now", explanation: "Used to describes a past habit or situation that has changed.", caution: "Used to live is different from be used to living, which means being accustomed to it." },
+  perfect: { purpose: "Connect experience to the present", explanation: "Use this for experiences, present results, or a period that is still continuing.", caution: "With a finished past time such as yesterday, use Past Simple." },
+  plan: { purpose: "Describe your plans", explanation: "Use going to for intentions or plans you have considered. Present Continuous can also describe arrangements already made.", caution: "Include be: I am going to try, not I going to try." },
+  possibility: { purpose: "Express a possibility", explanation: "Describe a possible outcome or difficulty that is not certain.", caution: "Do not add to or -s: it might help, not might to helps." },
+  advice: { purpose: "Give advice or suggest solutions", explanation: "Use should for a recommendation and could to offer one possible option.", caution: "Support suggestions with reasons; not every sentence needs a modal." },
+  hypothetical: { purpose: "Imagine a different choice", explanation: "Describe an imagined present or future situation, rather than an ordinary past event.", caution: "In this basic pattern, would belongs in the result clause: if I had, not if I would have." },
+  opinion: { purpose: "Separate opinions from information", explanation: "Mark your own opinion and name the source when summarizing information you have read.", caution: "Follow according to with a source, not a clause directly. Mark uncertain ideas with might/could." },
+  contrast: { purpose: "Add examples or another side", explanation: "Give a concrete example or explain a contrasting situation.", caution: "Avoid although ... but for the same contrast. In conclusion is usually unnecessary in a short story." },
+  detail: { purpose: "Add details about people or places", explanation: "Use who for people, that for things in defining clauses, and where for places.", caution: "Choose details that help the story; real names and exact locations are unnecessary." },
+};
+const profilesEn: Record<Style, { label: string; steps: string[] }> = {
+  narrative: { label: "Personal experiences", steps: ["Start: when and where did it happen, and what was the situation?", "Develop: what happened, and what did the people involved do?", "Finish: what was the outcome, feeling, or lesson?"] },
+  imagination: { label: "Fictional stories", steps: ["Choose a character and an opening situation; you can use I or he/she/they.", "Add one change or problem and describe the character's response.", "Decide how the story ends and how the character reacts."] },
+  routine: { label: "Habits and descriptions", steps: ["Introduce the activity, person, or place you want to describe.", "Give one concrete example or sequence of activities.", "Explain a reason, benefit, or something you enjoy."] },
+  opinion: { label: "Opinions and solutions", steps: ["State your opinion or choice.", "Support it with a reason and a concrete example.", "Add a solution, possible effect, or another side if useful."] },
+  plans: { label: "Plans and wishes", steps: ["Name an activity you would like to try and explain why.", "Describe your first step or preparation.", "Add a possible difficulty and an option for handling it."] },
+  reflection: { label: "Experiences and changes", steps: ["Introduce an experience or an earlier situation.", "Give an example of a change or something you learned.", "Connect it to your situation or views now."] },
+  review: { label: "News, stories, and responses", steps: ["Introduce your chosen news item, work, or decision.", "Summarize one important event or detail in your own words.", "Separate your response from the summary; explain a reason or a possible effect."] },
+};
 // Keep the reusable grammar explanation, but anchor examples in the selected topic.
 const topicExamples: Record<string, Partial<Record<ToolId, string>>> = {
   "school-memory": { past: "Our teacher changed the activity, so we worked in pairs.", cause: "I asked a classmate for help because I didn't understand the task.", background: "We were reading when the lights went out." },
@@ -58,7 +88,7 @@ const profiles: Record<Style, { label: string; steps: string[]; starters: string
   review: { label: "Berita, karya, dan tanggapan", steps: ["Kenalkan berita, karya, atau keputusan yang kamu pilih.", "Ringkas satu kejadian atau detail penting dengan kata-katamu sendiri.", "Pisahkan tanggapanmu dari ringkasan; jelaskan alasan atau kemungkinan dampaknya."], starters: ["I recently read about …", "One detail that interested me was …", "In my view, …"], tools: ["past", "opinion", "cause", "possibility", "contrast", "hypothetical"] },
 };
 
-export function writingGuideFor(prompt: PersonalPrompt) {
+export function writingGuideFor(prompt: PersonalPrompt, locale: Locale = "id") {
   const style: Style = prompt.writingStyle
     ?? (["book"].includes(prompt.id) ? "review"
       : ["month", "learned", "advice", "life-success", "influential-person"].includes(prompt.id) ? "reflection"
@@ -66,5 +96,5 @@ export function writingGuideFor(prompt: PersonalPrompt) {
       : ["breakfast", "place", "morning", "weeknight", "learning-routine", "music", "family-tradition"].includes(prompt.id) ? "routine"
       : prompt.grammar === "Past Simple" ? "narrative" : "opinion");
   const profile = profiles[style];
-  return { ...profile, tools: profile.tools.map(id => ({ ...tools[id], example: topicExamples[prompt.id]?.[id] ?? tools[id].example })) };
+  return { ...profile, ...(locale === "en" ? profilesEn[style] : {}), tools: profile.tools.map(id => ({ ...tools[id], ...(locale === "en" ? toolsEn[id] : {}), example: topicExamples[prompt.id]?.[id] ?? tools[id].example })) };
 }
