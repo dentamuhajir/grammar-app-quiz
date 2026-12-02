@@ -10,6 +10,9 @@ import {
   saveLocale,
 } from "../src/i18n";
 import { LocaleProvider } from "../src/i18n/LocaleContext";
+import { ABOUT_CONTENT, CREATOR_NAME, aboutStructuredData } from "../src/aboutContent";
+import { AboutPage } from "../src/ui/AboutPage";
+import { AboutDialog } from "../src/ui/AboutDialog";
 import {
   buildAppHref,
   buildAppPath,
@@ -26,6 +29,35 @@ import {
   TOPIC_SLUGS,
   type PracticeMode,
 } from "../src/routing";
+
+test("About tells the creator's story in both languages with direct routes and no donation flow", () => {
+  for (const locale of ["en", "id"] as const) {
+    for (const base of ["/", "/grammar-app-quiz/"]) {
+      const href = buildAppHref(locale, "about", base);
+      assert.deepEqual(parseAppRoute(href, base), { locale, mode: "about", needsNormalize: false });
+      const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(AboutPage, { base })));
+      assert.match(html, /Denta Muhajir/);
+      assert.match(html, locale === "en" ? /private lessons/ : /les privat/);
+      assert.match(html, locale === "en" ? /bigger picture/ : /gambaran besarnya/);
+      assert.match(html, /non-profit/);
+      assert.doesNotMatch(html, /donat|paypal|saweria|buymeacoffee/i);
+      assert.ok(html.includes(buildAppHref(locale === "en" ? "id" : "en", "about", base)));
+      assert.match(getRouteMeta(locale, "about").title, /Denta Muhajir/);
+    }
+    const modal = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(AboutDialog, { open: true, onClose() {} })));
+    assert.match(modal, /<dialog/);
+    assert.match(modal, /aria-labelledby="about-dialog-title"/);
+    assert.match(modal, /Denta Muhajir/);
+    assert.ok(modal.includes(ABOUT_CONTENT[locale].shortStory.slice(0, 30)));
+    assert.equal(renderToStaticMarkup(createElement(AboutDialog, { open: false, onClose() {} })), "");
+    const schema = aboutStructuredData(locale, "https://grammardrill.online/", `https://grammardrill.online${buildAppHref(locale, "about")}`);
+    assert.equal(schema["@type"], "AboutPage");
+    assert.equal(schema.mainEntity.creator.name, CREATOR_NAME);
+    assert.equal(schema.mainEntity.isAccessibleForFree, true);
+    assert.equal(schema.inLanguage, locale);
+    assert.doesNotMatch(JSON.stringify(schema), /NonprofitOrganization/);
+  }
+});
 import { TENSE_ORDER } from "../src/grammar/labels";
 import { getTenseGuide, signalGloss, signalReason } from "../src/grammar/tenseGuides";
 import { changeExplorerQuestion, explorerRestriction, initialExplorerQuestion } from "../src/grammar/explorer";

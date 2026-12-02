@@ -4,5 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/id/about", "destination": "/id/about/index.html" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }

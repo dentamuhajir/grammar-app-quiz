@@ -9,6 +9,7 @@ export const PRACTICE_LABELS = {
   qa: "Question & Answer",
   explorer: "Tenses Explorer",
   playbooks: "Playbooks",
+  about: "About Grammar Drill",
 };
 
 export const BASICS_LABELS = {

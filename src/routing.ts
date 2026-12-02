@@ -12,6 +12,7 @@ import { getTenseGuide } from "./grammar/tenseGuides";
 import type { Tense } from "./grammar/types";
 import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
+import { aboutStructuredData, getAboutMeta } from "./aboutContent";
 
 export type PracticeMode = keyof typeof PRACTICE_LABELS;
 export type SentenceFocus = NonNullable<MultiQuizFilter["focus"]>;
@@ -27,6 +28,7 @@ export const MODE_SLUGS: Record<PracticeMode, string> = {
   articles: "articles",
   story: "stories",
   qa: "chat",
+  about: "about",
 };
 
 const SLUG_TO_MODE: Record<string, PracticeMode> = {
@@ -42,6 +44,7 @@ const SLUG_TO_MODE: Record<string, PracticeMode> = {
   story: "story",
   chat: "qa",
   qa: "qa",
+  about: "about",
 };
 
 function camelToKebab(value: string): string {
@@ -109,14 +112,18 @@ export function isSentenceFocusId(value: unknown): value is SentenceFocus {
 }
 
 export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description: LocalizedText }> = {
+  about: {
+    title: { en: getAboutMeta("en").title, id: getAboutMeta("id").title },
+    description: { en: getAboutMeta("en").description, id: getAboutMeta("id").description },
+  },
   sentences: {
     title: {
       en: "Grammar Drill — Interactive English Sentence Practice",
       id: "Grammar Drill — Latihan Menyusun Kalimat Bahasa Inggris",
     },
     description: {
-      en: "Build English sentences interactively across 12 tenses, modals, conditionals, clauses, and core grammar patterns. Works 100% offline.",
-      id: "Latihan menyusun kalimat bahasa Inggris interaktif untuk 12 tenses, modals, conditionals, klausa, dan pola grammar inti. Bisa dipakai 100% offline.",
+      en: "Free English sentence practice across 12 tenses and connected grammar patterns. A non-profit learning project by Denta Muhajir.",
+      id: "Latihan menyusun kalimat bahasa Inggris gratis untuk 12 tenses dan pola grammar yang terhubung. Proyek pembelajaran non-profit karya Denta Muhajir.",
     },
   },
   basics: {
@@ -426,4 +433,23 @@ export function applyRouteMeta(locale: Locale, mode: PracticeMode, detail?: Rout
   document
     .querySelector('meta[name="description"]')
     ?.setAttribute("content", meta.description);
+  if (typeof window === "undefined" || !window.location.origin) return;
+  const absolute = (targetLocale: Locale) => new URL(buildAppHref(targetLocale, mode, getAppBase(), detail), window.location.origin).href;
+  const link = (selector: string, attributes: Record<string, string>) => {
+    let element = document.querySelector<HTMLLinkElement>(selector);
+    if (!element) { element = document.createElement("link"); document.head.append(element); }
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  };
+  link('link[rel="canonical"]', { rel: "canonical", href: absolute(locale) });
+  for (const lang of ["en", "id", "x-default"] as const) {
+    link(`link[rel="alternate"][hreflang="${lang}"]`, { rel: "alternate", hreflang: lang, href: absolute(lang === "id" ? "id" : "en") });
+  }
+  for (const [property, content] of Object.entries({ "og:title": meta.title, "og:description": meta.description, "og:url": absolute(locale) })) {
+    document.querySelector(`meta[property="${property}"]`)?.setAttribute("content", content);
+  }
+  let schema = document.getElementById("grammar-drill-about-jsonld");
+  if (mode === "about") {
+    if (!schema) { schema = document.createElement("script"); schema.id = "grammar-drill-about-jsonld"; schema.setAttribute("type", "application/ld+json"); document.head.append(schema); }
+    schema.textContent = JSON.stringify(aboutStructuredData(locale, new URL(getAppBase(), window.location.origin).href, absolute(locale)));
+  } else schema?.remove();
 }

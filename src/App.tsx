@@ -14,6 +14,8 @@ import { ThemePicker } from "./ui/ThemePicker";
 import { LanguageToggle } from "./ui/LanguageToggle";
 import { BackgroundMusic } from "./ui/BackgroundMusic";
 import { ModeIcon } from "./ui/ModeIcon";
+import { AboutDialog } from "./ui/AboutDialog";
+import { AboutPage } from "./ui/AboutPage";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useLocale } from "./i18n/LocaleContext";
 import type { LocalizedText } from "./i18n";
@@ -32,7 +34,7 @@ import {
 } from "./routing";
 
 type ExtraPracticeMode = "playbooks" | "articles" | "story" | "qa" | "explorer";
-const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks", "articles"]);
+const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks", "articles", "about"]);
 
 function isExtraPracticeMode(mode: PracticeMode): mode is ExtraPracticeMode {
   return mode === "playbooks" || mode === "articles" || mode === "story" || mode === "qa" || mode === "explorer";
@@ -50,6 +52,7 @@ const NAV_LABELS: Record<PracticeMode, string> = {
   story: "Stories",
   qa: "Chat",
   explorer: "Tenses",
+  about: "About",
 };
 
 const EXTRA_MODES: Array<{
@@ -104,6 +107,7 @@ export default function App() {
     return isExtraPracticeMode(initialMode) ? initialMode : "playbooks";
   });
   const [extraOpen, setExtraOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [qaStarterId, setQaStarterId] = useState<string | undefined>(undefined);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; scrollY: number} | null>(null);
 
@@ -189,7 +193,7 @@ export default function App() {
 
   function selectMode(mode: PracticeMode) {
     if (practice === mode && !routeDetail) return;
-    if (mode === "sentences" || mode === "basics") {
+    if (mode === "sentences" || mode === "basics" || mode === "about") {
       setExplorer(null);
       setPractice(mode);
       setRouteDetail(undefined);
@@ -260,7 +264,7 @@ export default function App() {
   </nav>;
 
   return (
-    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : ""}`}>
+    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : practice === "about" ? " page-about" : ""}`}>
       <header className="header">
         <a
           className="brand"
@@ -281,6 +285,7 @@ export default function App() {
           <BackgroundMusic />
           <LanguageToggle />
           <ThemePicker />
+          <span className="about-info-control"><a className="about-info-button" href={buildAppHref(locale, "about", appBase)} aria-label={t({ en: "About Grammar Drill", id: "Tentang Grammar Drill" })} title={t({ en: "About Grammar Drill", id: "Tentang Grammar Drill" })} aria-haspopup="dialog" onClick={event => { if (!isPlainLeftClick(event)) return; event.preventDefault(); setAboutOpen(true); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><circle cx="12" cy="7" r=".5" fill="currentColor" /></svg></a></span>
         </div>
       </header>
 
@@ -333,7 +338,7 @@ export default function App() {
           }}
           onBack={exitExplorer}
         />
-      ) : practice === "sentences" || practice === "basics" ? null : practice === "playbooks" ? (
+      ) : practice === "sentences" || practice === "basics" ? null : practice === "about" ? <AboutPage /> : practice === "playbooks" ? (
         <PlaybookPractice initialPlaybookId={isPlaybookId(routeDetail) ? routeDetail : undefined} onStartRoleplay={openRoleplayFromPlaybook}
           onSelectPlaybook={(id) => {
             setRouteDetail(id);
@@ -363,6 +368,7 @@ export default function App() {
       )}
 
       <InstallPrompt showInstall={!desktop} />
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       {!desktop && navigation}
 
       <BottomSheet

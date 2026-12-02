@@ -307,3 +307,19 @@ Logika grammar dan materi berada di `src/grammar/`, komponen tampilan di
 
 Panduan menambah artikel tersedia di [Panduan Article Lab](PANDUAN_ARTICLE_LAB.md).
 Riwayat pengembangan sejak versi pertama tersedia di [CHANGELOG.md](CHANGELOG.md).
+
+## Tentang proyek dan pembuat
+
+Tautan info di header membuka cerita singkat pembuat atas pilihan pengguna,
+bukan otomatis. Halaman lengkap tersedia di `/about` (EN) dan `/id/about` (ID).
+Isi kedua versi berada di `src/aboutContent.ts`: pengalaman Denta Muhajir
+mencari gambaran besar grammar, tujuan proyek pembelajaran non-profit,
+pendekatan latihan, dan catatan penggunaan AI. Tidak ada alur donasi.
+
+Saat build, `scripts/generate-about.mjs` menghasilkan HTML lengkap untuk dua
+halaman tersebut, termasuk judul, deskripsi, canonical, hreflang, Open Graph,
+dan structured data `AboutPage` → `WebApplication` → pembuat `Person`.
+Konten dapat dibaca tanpa membuka dialog atau menjalankan JavaScript.
+Domain metadata default adalah `https://grammardrill.online`; atur environment
+build `SITE_URL` jika memakai domain lain. Navigasi aplikasi tetap mendukung
+base path GitHub Pages melalui `DEPLOY_TARGET=ghpages`.

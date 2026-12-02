@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import "./appearance.css";
+import "./about.css";
 import { applyAppearance, loadAppearance } from "./ui/theme";
 import { applyRouteMeta, getAppBase, readCurrentRoute } from "./routing";
 import { LocaleProvider } from "./i18n/LocaleContext";
