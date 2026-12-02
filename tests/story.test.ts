@@ -10,6 +10,24 @@ import { Script } from "node:vm";
 import { computeMiniLmSimilarityAsync, calibrateMiniLmCosine } from "../src/grammar/story/minilm-client";
 import { PERSONAL_PROMPTS } from "../src/grammar/story/personal";
 import { writingHintsFor } from "../src/grammar/story/writingHints";
+import { writingGuideFor } from "../src/grammar/story/writingGuides";
+
+it("matches writing support to the task and keeps advanced narrative grammar optional", () => {
+  for (const prompt of PERSONAL_PROMPTS) {
+    const guide = writingGuideFor(prompt);
+    assert.equal(guide.steps.length, 3, prompt.id);
+    assert.ok(guide.starters.length >= 3, prompt.id);
+    assert.ok(guide.tools.every(tool => tool.purpose && tool.pattern && tool.example && tool.caution), prompt.id);
+  }
+  assert.equal(new Set(PERSONAL_PROMPTS.map(prompt => prompt.id)).size, PERSONAL_PROMPTS.length);
+  const guide = (id: string) => writingGuideFor(PERSONAL_PROMPTS.find(prompt => prompt.id === id)!);
+  assert.match(guide("school-memory").tools[0].example, /teacher/);
+  assert.match(guide("holiday-last-year").tools[0].example, /home/);
+  assert.ok(guide("school-memory").tools.slice(3).some(tool => tool.pattern.includes("Past Perfect") && tool.caution.includes("Opsional")));
+  assert.match(guide("next-month-activity").tools[0].pattern, /going to/);
+  assert.ok(guide("public-policy").tools.some(tool => tool.purpose.includes("pendapat")));
+  assert.ok(guide("first-try").tools.some(tool => tool.pattern.includes("could") && tool.caution.includes("managed to")));
+});
 
 it("provides writing hints for every free-writing prompt", () => {
   for (const prompt of PERSONAL_PROMPTS) {

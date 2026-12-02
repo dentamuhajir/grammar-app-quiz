@@ -10,6 +10,7 @@ export interface WritingHint {
 }
 
 const hints = {
+  would: { label: "Would", explanation: "Gunakan would + kata kerja dasar untuk hasil atau pilihan yang dibayangkan. Kalimat if dapat ditambahkan jika kondisinya perlu disebutkan.", example: "A cleaner park would give children more space to play.", topic: "modals" },
   wouldLike: { label: "Would like to", explanation: "Gunakan would like to + kata kerja dasar untuk menyampaikan keinginan.", example: "I'd like to try photography." },
   want: { label: "Want to", explanation: "Gunakan want to + kata kerja dasar untuk menyampaikan keinginan.", example: "I want to improve my speaking." },
   because: { label: "Because", explanation: "Gunakan because sebelum alasan.", example: "I enjoy gardening because it helps me relax.", topic: "conjunctions" },
@@ -51,7 +52,7 @@ const hintCategories: Record<HintId, NonNullable<WritingHint["category"]>> = {
   because: "connector", if: "connector", when: "connector", after: "connector",
   sequence: "connector", result: "connector", although: "connector", contrast: "connector",
   relative: "connector", relativeThing: "connector", relativePlace: "connector",
-  should: "modal", could: "modal", can: "modal", might: "modal",
+  should: "modal", could: "modal", can: "modal", might: "modal", would: "modal",
   wouldLike: "expression", want: "expression", frequency: "expression", compare: "expression",
   feeling: "expression", gerund: "expression", conclude: "expression", example: "expression", opinion: "expression",
 };
@@ -63,7 +64,7 @@ const primary: Record<string, HintId> = {
   "Future possibilities": "might", "Possibilities and plans": "could",
   "Could untuk saran": "could", "Can untuk kemungkinan": "can", "Can untuk saran": "can",
   "Can untuk solusi": "can", "Should untuk pendapat": "should", "Giving advice": "should",
-  "Would untuk gagasan": "if", "Would untuk kemungkinan": "if",
+  "Would untuk gagasan": "would", "Would untuk kemungkinan": "would",
   "Cause and effect": "because", "Giving reasons": "because", "Giving examples": "example",
   "Contrasting ideas": "contrast", "Comparing ideas": "contrast", "Expressing opinions": "opinion",
 };
@@ -72,7 +73,7 @@ const topicHints: Array<{ ids: string[]; hints: HintId[] }> = [
   { ids: ["hobby", "future-trip", "change"], hints: ["because", "if", "gerund", "could"] },
   { ids: ["friend", "influential-person", "friendship", "trust-leadership"], hints: ["relative", "because", "example", "feeling"] },
   { ids: ["weekend", "day-highlight", "holiday", "meal", "helped-someone", "surprise", "week-memory"], hints: ["when", "after", "feeling", "pastContinuous"] },
-  { ids: ["challenge", "small-success", "decision"], hints: ["pastPerfect", "because", "although", "result"] },
+  { ids: ["challenge", "small-success", "decision"], hints: ["because", "although", "result", "feeling"] },
   { ids: ["today-plan", "weekend-plan"], hints: ["after", "could", "sequence", "because"] },
   { ids: ["breakfast", "morning", "weeknight", "learning-routine"], hints: ["frequency", "after", "sequence", "gerund"] },
   { ids: ["month", "learned", "advice"], hints: ["relativeThing", "because"] },
@@ -80,7 +81,7 @@ const topicHints: Array<{ ids: string[]; hints: HintId[] }> = [
   { ids: ["book", "music", "project", "family-tradition"], hints: ["relativeThing", "because"] },
   { ids: ["improve", "learning-failure", "daily-challenge"], hints: ["could", "if"] },
   { ids: ["corruption-impact", "social-media", "technology", "money-happiness", "ai-society"], hints: ["contrast", "might", "example", "result"] },
-  { ids: ["corruption-prevention", "education-future", "school-skills", "protect-nature"], hints: ["should", "could", "example", "conclude"] },
+  { ids: ["corruption-prevention", "education-future", "school-skills", "protect-nature"], hints: ["should", "could", "example", "because"] },
   { ids: ["environment-waste", "air-quality", "public-transport", "fair-opportunities"], hints: ["should", "relativeThing"] },
   { ids: ["online-information", "community-disagreement", "health-habits"], hints: ["should", "because"] },
   { ids: ["meaningful-work", "life-success", "free-time", "volunteering"], hints: ["relativeThing", "contrast"] },
@@ -89,7 +90,16 @@ const topicHints: Array<{ ids: string[]; hints: HintId[] }> = [
 
 export function writingHintsFor(prompt: PersonalPrompt): WritingHint[] {
   const main = primary[prompt.grammar];
-  const extras: HintId[] = topicHints.find(group => group.ids.includes(prompt.id))?.hints ?? ["opinion", "example"];
+  const styleHints: Partial<Record<NonNullable<PersonalPrompt["writingStyle"]>, HintId[]>> = {
+    narrative: ["when", "sequence", "feeling", "because"],
+    imagination: ["pastContinuous", "sequence", "feeling", "because"],
+    review: ["opinion", "because", "might", "example"],
+    reflection: ["present", "perfect", "compare", "because"],
+    plans: ["sequence", "might", "because", "could"],
+    opinion: ["because", "example", "could", "contrast"],
+  };
+  const extras: HintId[] = topicHints.find(group => group.ids.includes(prompt.id))?.hints
+    ?? (prompt.writingStyle ? styleHints[prompt.writingStyle] : undefined) ?? ["opinion", "example"];
   return [...new Set([main, ...extras])].filter((id): id is HintId => Boolean(id))
     .map(id => ({ ...hints[id], category: hintCategories[id] }));
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PERSONAL_PROMPTS, type PersonalPrompt } from "../grammar/story/personal";
 import { personalSentences } from "../grammar/story/personalSentences.js";
+import { StoryWritingGuide } from "./StoryWritingGuide";
 import { SpokenSentence } from "./SpokenSentence";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { BottomSheet } from "./BottomSheet";
@@ -224,7 +225,9 @@ export function PersonalStoryPractice({ desktop = false, modeSwitch }: {
         <div className="qa-aside-body">
           {asideTab === "guide" ? (
             <div className="qa-analysis-stack">
-              <section className="qa-analysis-card" aria-label="Saran pola kalimat">
+              <StoryWritingGuide key={prompt.id} prompt={prompt} />
+              <details className="qa-analysis-card personal-extra-patterns">
+                <summary>Pola tambahan sesuai topik</summary>
                 <div className="story-missions-header">
                   <span className="story-box-eyebrow">Pola kalimat</span>
                   <span className="personal-optional">Opsional</span>
@@ -260,7 +263,7 @@ export function PersonalStoryPractice({ desktop = false, modeSwitch }: {
                     )}
                   </div>
                 )}
-              </section>
+              </details>
 
               <section className="qa-analysis-card" aria-label="Ide kata">
                 <span className="story-box-eyebrow">Ide kata (klik untuk sisipkan)</span>
@@ -311,7 +314,9 @@ export function PersonalStoryPractice({ desktop = false, modeSwitch }: {
       <p className="story-scenario-prompt">{prompt.translation}</p>
       <button type="button" className="btn btn-ghost personal-next" disabled={busy} onClick={nextPrompt}>↻ Ganti pertanyaan</button>
     </section>
-    <section className="story-missions-box personal-guidance" aria-label="Bantuan menulis">
+    <StoryWritingGuide key={prompt.id} prompt={prompt} />
+    <details className="story-missions-box personal-guidance personal-extra-patterns">
+      <summary>Pola tambahan dan ide kata</summary>
       <div className="story-missions-header">
         <span className="story-box-eyebrow">Bantuan menulis</span>
         <span className="personal-optional">Opsional</span>
@@ -332,7 +337,7 @@ export function PersonalStoryPractice({ desktop = false, modeSwitch }: {
         <span className="story-keywords-label">Ide kata</span>
         <div className="story-keywords-list">{prompt.words.map(word => <span className="personal-word" key={word}>{word}</span>)}</div>
       </div>
-    </section>
+    </details>
     <form className="writing-answer-form" onSubmit={submit}>
       <div className="sentence-answer-block">
         <label className="sentence-answer-label" htmlFor="personal-story-answer">Tulisan Anda</label>
