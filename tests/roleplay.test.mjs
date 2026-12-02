@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleRoleplay } from "../api/roleplay.js";
+import { prepareAskingExercise } from "../server/asking.js";
 
 const turn = {
   scenario: "Late for the meeting", speaker: "Manager", target: "Past Simple",
@@ -22,6 +23,56 @@ async function submit(body, key = "test-key", groqKey) {
   await handleRoleplay(req, res, key, groqKey);
   return res;
 }
+
+const askingInput = { mode: "asking", scenarioId: "holiday", locale: "en", history: [], question: "What happened?" };
+const askingResult = { grammarOk: true, relevant: true, goalMet: true,
+  feedback: "Your question invites your friend to explain the change.", correction: "", explanation: "", reply: "Our train was cancelled, so we stayed in a small town." };
+
+test("asking practice handles opening, follow-up and clarification without taking over the learner's role", async t => {
+  let stage = 0;
+  const replies = [askingResult.reply, "We found a place with a flexible arrangement.", "I mean we could choose our check-in time."];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const payload = JSON.parse(options.body);
+    const context = JSON.parse(payload.contents[0].parts[0].text);
+    assert.equal(context.stage, ["opening", "followUp", "clarification"][stage]);
+    assert.equal(context.history.length, stage);
+    assert.match(payload.systemInstruction.parts[0].text, /Do not ask a question back/);
+    assert.match(payload.systemInstruction.parts[0].text, /feedback and explanation in accessible English/);
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ ...askingResult, reply: replies[stage] }) }] } }] });
+  });
+  const history = [];
+  const questions = ["What happened?", "Where did you stay after the cancellation?", "What do you mean by a flexible arrangement?"];
+  for (stage = 0; stage < 3; stage++) {
+    const response = await submit({ ...askingInput, history: [...history], question: questions[stage] });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.accepted, true);
+    assert.equal(response.body.complete, stage === 2);
+    history.push({ question: questions[stage], reply: response.body.reply });
+  }
+  assert.equal((await submit({ ...askingInput, history })).status, 400);
+});
+
+test("asking practice keeps rejected questions at the same stage and distinguishes grammar from the goal", () => {
+  const exercise = prepareAskingExercise({ ...askingInput, history: [{ question: "What happened?", reply: askingResult.reply }] });
+  for (const flag of ["grammarOk", "relevant", "goalMet"]) {
+    const result = exercise.parse({ ...askingResult, [flag]: false, correction: "Where did you stay?" });
+    assert.equal(result.accepted, false);
+    assert.equal(result.reply, "");
+    assert.equal(result.complete, false);
+    assert.equal(result.correction, flag === "grammarOk" ? "Where did you stay?" : "");
+  }
+  assert.equal(exercise.context.stage, "followUp");
+  assert.throws(() => exercise.parse({ ...askingResult, reply: "" }));
+  assert.throws(() => exercise.parse({ ...askingResult, goalMet: "true" }));
+  assert.match(prepareAskingExercise({ ...askingInput, locale: "id" }).instructions, /accessible Indonesian/);
+});
+
+test("asking practice rejects unknown scenarios, invalid locales and oversized or malformed context", async () => {
+  for (const change of [{ scenarioId: "missing" }, { locale: "fr" }, { question: " " }, { question: "a".repeat(1001) },
+    { history: [{ question: "What happened?", reply: "" }] }, { history: null }]) {
+    assert.equal((await submit({ ...askingInput, ...change })).status, 400);
+  }
+});
 
 test("one provider call returns a correction and a contextual follow-up", async t => {
   const provider = t.mock.method(globalThis, "fetch", async (_url, options) => {

@@ -5,6 +5,50 @@ import { DIALOGUE_SCENARIOS, evaluateDialogueTurn, verifyDialogueGrammar } from 
 import { ROLEPLAY_STARTERS, SCENARIO_GROUPS } from "../src/grammar/qa/starters";
 import { PLAYBOOKS, PLAYBOOK_CATEGORIES, PLAYBOOK_LAYER_META, getPlaybookById, getPlaybookByStarterId, playbookExampleText } from "../src/grammar/playbooks";
 import { FOCUS_SLUGS, TENSE_SLUGS, TOPIC_SLUGS, buildAppHref, parseAppRoute } from "../src/routing";
+import { ASKING_SCENARIOS, ASKING_STEPS } from "../src/grammar/qa/asking.js";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server.browser";
+import { LocaleProvider } from "../src/i18n/LocaleContext";
+import { AskingSession, QuestionAskingPractice } from "../src/ui/QuestionAskingPractice";
+import { QASession } from "../src/ui/QAPractice";
+
+test("question and quick practice separate the desktop exercise from the tutor panel", () => {
+  for (const desktop of [true, false]) {
+    const asking = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: "en" },
+      createElement(AskingSession, { scenario: ASKING_SCENARIOS[0], desktop })));
+    const quick = renderToStaticMarkup(createElement(QASession, { filter: { tense: "all", intent: "all" }, desktop }));
+    for (const html of [asking, quick]) {
+      if (desktop) {
+        assert.match(html, /class="qa-desktop-main/);
+        assert.match(html, /class="qa-desktop-aside/);
+        assert.match(html, /qa-aside-body/);
+      } else {
+        assert.doesNotMatch(html, /qa-desktop-main|qa-desktop-aside/);
+      }
+    }
+    if (desktop) {
+      assert.match(asking, /qa-dialogue-desktop-card/);
+      assert.match(asking, /Question help/);
+      assert.doesNotMatch(quick, /Geser kiri/);
+    }
+  }
+});
+
+test("learner-led question practice has bilingual scenarios and renders a clear opening goal", () => {
+  assert.equal(new Set(ASKING_SCENARIOS.map(item => item.id)).size, ASKING_SCENARIOS.length);
+  assert.deepEqual(ASKING_STEPS.map(item => item.id), ["opening", "followUp", "clarification"]);
+  for (const scenario of ASKING_SCENARIOS) {
+    assert.ok(scenario.opening && scenario.example && scenario.title.en && scenario.title.id && scenario.context.en && scenario.context.id);
+  }
+  for (const initialLocale of ["en", "id"] as const) {
+    const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale }, createElement(QuestionAskingPractice)));
+    assert.match(html.replace(/<[^>]*>/g, ""), /My holiday didn&#x27;t go as planned/);
+    assert.match(html, /0\/3/);
+    assert.match(html, initialLocale === "en" ? /Send question/ : /Kirim pertanyaan/);
+    assert.match(html, initialLocale === "en" ? /Ask for clarification/ : /Minta klarifikasi/);
+    if (initialLocale === "en") assert.doesNotMatch(html, /Bantuan|pertanyaan|Kamu|Skenario/);
+  }
+});
 
 test("all roleplay starters have distinct openings and complete tutor context", () => {
   assert.equal(ROLEPLAY_STARTERS.length, 35);
