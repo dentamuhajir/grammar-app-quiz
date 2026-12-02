@@ -1,5 +1,6 @@
 import { personalSentences } from "../story/personalSentences.js";
 import type { Locale } from "../../i18n";
+import { ARTICLE_TOPIC_IDS, ARTICLE_TENSE_IDS, type ArticleMaterialReferences } from "./materialCatalog.js";
 
 export interface ArticleSentence {
   paragraph: string;
@@ -7,7 +8,7 @@ export interface ArticleSentence {
   end: number;
 }
 
-export interface GrammarHighlight {
+export interface GrammarHighlight extends Partial<ArticleMaterialReferences> {
   start: number;
   end: number;
   label: string;
@@ -68,12 +69,26 @@ const sampleNotesEn = [
   ],
 ];
 
+const sampleReferences: ArticleMaterialReferences[][] = [
+  [{ topicIds: [], tenseIds: ["presentPerfect"] }],
+  [
+    { topicIds: ["modals"], tenseIds: ["futureSimple"] },
+    { topicIds: ["gerunds"], tenseIds: [] },
+    { topicIds: ["prepositions", "gerunds"], tenseIds: [] },
+  ],
+];
+
 export function sampleHighlights(index: number, locale: Locale = "id"): GrammarHighlight[] {
   const { text, notes } = sample[index];
   return notes.map(({ phrase, label, explanation }, noteIndex) => {
     const start = text.indexOf(phrase);
-    return { start, end: start + phrase.length, label, explanation, ...(locale === "en" ? sampleNotesEn[index][noteIndex] : {}) };
+    return { start, end: start + phrase.length, label, explanation, ...(locale === "en" ? sampleNotesEn[index][noteIndex] : {}), ...sampleReferences[index][noteIndex] };
   });
+}
+
+function validMaterialIds(value: unknown, allowed: readonly string[]): boolean {
+  return value === undefined || (Array.isArray(value) && value.length <= 3
+    && value.every(id => typeof id === "string" && allowed.includes(id)));
 }
 
 export function validHighlights(value: unknown, text: string): value is GrammarHighlight[] {
@@ -81,7 +96,8 @@ export function validHighlights(value: unknown, text: string): value is GrammarH
     && Number.isInteger(note.start) && Number.isInteger(note.end)
     && note.start >= 0 && note.end > note.start && note.end <= text.length
     && typeof note.label === "string" && note.label.trim().length > 0 && note.label.length <= 120
-    && typeof note.explanation === "string" && note.explanation.trim().length > 0 && note.explanation.length <= 1000);
+    && typeof note.explanation === "string" && note.explanation.trim().length > 0 && note.explanation.length <= 1000
+    && validMaterialIds(note.topicIds, ARTICLE_TOPIC_IDS) && validMaterialIds(note.tenseIds, ARTICLE_TENSE_IDS));
 }
 
 /** Paragraph groups preserve sentence offsets, including repeated identical paragraphs. */

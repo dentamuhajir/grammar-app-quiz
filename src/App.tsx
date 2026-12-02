@@ -348,7 +348,14 @@ export default function App() {
             window.scrollTo(0, 0);
           }} />
       ) : practice === "articles" ? (
-        <ArticlePractice />
+        <ArticlePractice onNavigateMaterial={(mode, detail) => {
+          setExplorer(mode === "explorer" ? { from: "articles", scrollY: window.scrollY } : null);
+          setPractice(mode);
+          setRouteDetail(detail);
+          if (mode === "explorer") setExtraMode(mode);
+          navigateAppRoute(locale, mode, { detail, base: appBase });
+          window.scrollTo(0, 0);
+        }} />
       ) : practice === "story" ? (
         <StoryChallengePractice />
       ) : (

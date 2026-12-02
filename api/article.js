@@ -1,5 +1,6 @@
 import { groqProvider } from "../server/groq.js";
 import { createTutorHandler, isText, ProviderError } from "../server/tutor.js";
+import { ARTICLE_TOPIC_IDS, ARTICLE_TENSE_IDS, normalizeMaterialReferences } from "../src/grammar/articles/materialCatalog.js";
 
 function sourceSpan(sentence, note) {
   const { phrase, occurrence, label, explanation } = note ?? {};
@@ -13,7 +14,7 @@ function sourceSpan(sentence, note) {
       if (start < 0) return null;
     }
   }
-  return { start, end: start + phrase.length, label: label.trim(), explanation: explanation.trim() };
+  return { start, end: start + phrase.length, label: label.trim(), explanation: explanation.trim(), ...normalizeMaterialReferences(note) };
 }
 
 function prepare(data) {
@@ -34,16 +35,21 @@ function prepare(data) {
       "Distinguish grammatical form from event time. Present perfect connects a prior event or state to the present; do not claim the event happened just now without evidence.",
       "Identify -ing forms by their role in this particular clause. Explain emphatic do/does/did when it strengthens an affirmative statement.",
       "For nested constructions such as 'will see Catherine share', you may select both 'will see' and 'see Catherine share'. Share is a bare infinitive in see + object + base verb.",
+      "For each highlight, add topicIds and tenseIds using only the schema IDs. Choose up to three direct matches per array for that highlighted phrase, not for unrelated parts of the sentence. Use empty arrays when no existing material fits. Never invent an ID or force a match. Keep the specific construction name in label even when only a broader topic fits.",
+      "The gerunds topic covers gerunds and infinitives, including bare infinitives. Adjectives includes adverbs; relatives means relative clauses; nounClauses includes embedded questions; participles includes reduced clauses; inversion includes emphasis. A phrase can link to several topics, for example modal + passive links to modals and passiveVoice.",
+      "Set tenseIds only for an identifiable finite tense construction in the highlighted phrase. A bare infinitive or gerund has no tense by itself. Do not label modal + have + V3 as Present Perfect merely because it contains have; for might have been postponed, use modals and passiveVoice with no tenseIds. Event time alone does not determine a tense ID.",
       `Give a short grammar label and one or two concrete sentences in ${locale === "en" ? "English" : "Indonesian"} explaining how the form works and what it means here. Do not correct or rewrite the article.`,
     ].join(" "),
     context: { before: paragraph.slice(0, start), sentence, after: paragraph.slice(end) },
     schema: {
       type: "OBJECT", required: ["highlights"], properties: {
         highlights: { type: "ARRAY", items: {
-          type: "OBJECT", required: ["phrase", "occurrence", "label", "explanation"],
+          type: "OBJECT", required: ["phrase", "occurrence", "label", "explanation", "topicIds", "tenseIds"],
           properties: {
             phrase: { type: "STRING" }, occurrence: { type: "INTEGER" },
             label: { type: "STRING" }, explanation: { type: "STRING" },
+            topicIds: { type: "ARRAY", items: { type: "STRING", enum: ARTICLE_TOPIC_IDS } },
+            tenseIds: { type: "ARRAY", items: { type: "STRING", enum: ARTICLE_TENSE_IDS } },
           },
         } },
       },

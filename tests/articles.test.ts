@@ -6,6 +6,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server.browser";
 import { LocaleProvider } from "../src/i18n/LocaleContext";
 import { ArticleReader } from "../src/ui/ArticleReader";
+import { ArticleMaterialLinks } from "../src/ui/ArticleMaterialLinks";
+import { ARTICLE_TOPIC_IDS, ARTICLE_TENSE_IDS, normalizeMaterialReferences } from "../src/grammar/articles/materialCatalog.js";
+import { BASICS_LABELS, TENSE_LABELS } from "../src/grammar/labels";
+import { parseAppRoute } from "../src/routing";
 import { handleArticle } from "../api/article.js";
 import {
   ARTICLE_POOL,
@@ -28,6 +32,60 @@ function memoryStorage() {
   const values = new Map<string, string>();
   return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
 }
+
+test("article material IDs cover real lessons and link only validated IDs in both locales", () => {
+  assert.deepEqual([...ARTICLE_TOPIC_IDS], Object.keys(BASICS_LABELS));
+  assert.deepEqual([...ARTICLE_TENSE_IDS], Object.keys(TENSE_LABELS));
+  const note = { start: 0, end: 25, label: "Modal perfect passive", explanation: "A possible earlier postponement.",
+    topicIds: ["modals", "passiveVoice"] as const, tenseIds: [] };
+  const normalized = normalizeMaterialReferences({ topicIds: ["modals", "bad-id", "modals", "passiveVoice", "__proto__"], tenseIds: ["presentPerfect", "made-up"] });
+  assert.deepEqual(normalized, { topicIds: ["modals", "passiveVoice"], tenseIds: ["presentPerfect"] });
+  for (const initialLocale of ["en", "id"] as const) {
+    const render = (value: Parameters<typeof ArticleMaterialLinks>[0]["note"]) => renderToStaticMarkup(createElement(LocaleProvider, { initialLocale }, createElement(ArticleMaterialLinks, { note: value })));
+    const html = render({ ...note, topicIds: [...note.topicIds] });
+    assert.match(html, /passive-voice/);
+    assert.match(html, /modals/);
+    assert.doesNotMatch(html, /present-perfect/);
+    for (const match of html.matchAll(/href="([^"]+)"/g)) {
+      const route = parseAppRoute(match[1]);
+      assert.equal(route.locale, initialLocale);
+      assert.equal(route.mode, "basics");
+      assert.ok(route.detail === "modals" || route.detail === "passiveVoice");
+    }
+    const perfect = render(sampleHighlights(0, initialLocale)[0]);
+    assert.match(perfect, new RegExp(initialLocale === "id" ? '/id/tenses/present-perfect' : '/tenses/present-perfect'));
+    assert.doesNotMatch(render({ ...note, topicIds: [], tenseIds: [] }), /href=/);
+    assert.doesNotMatch(render({ start: 0, end: 1, label: "Present Perfect", explanation: "Legacy note" }), /href=/);
+  }
+});
+
+test("article API attaches material IDs without losing explanations for unmatched constructions", async t => {
+  const phrase = "might have been postponed";
+  let references: unknown = { topicIds: ["modals", "passiveVoice", "unknown", "modals"], tenseIds: [] };
+  const provider = t.mock.method(globalThis, "fetch", async (_, options) => {
+    const payload = JSON.parse(options.body);
+    const properties = payload.response_format.json_schema.schema.properties.highlights.items.properties;
+    assert.deepEqual(properties.topicIds.items.enum, ARTICLE_TOPIC_IDS);
+    assert.deepEqual(properties.tenseIds.items.enum, ARTICLE_TENSE_IDS);
+    return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ highlights: [
+      { phrase, occurrence: 1, label: "Modal perfect passive", explanation: "A possible earlier postponement.", ...references as object },
+    ] }) } }] });
+  });
+  async function send() {
+    const paragraph = `The meeting ${phrase}.`;
+    const response = { status: 0, body: { highlights: [] as unknown[] }, writeHead(status: number) { this.status = status; }, end(json: string) { this.body = JSON.parse(json); } };
+    await handleArticle({ method: "POST", headers: { "content-type": "application/json" }, body: { paragraph, start: 0, end: paragraph.length, locale: "en" } }, response, "test-key");
+    return response;
+  }
+  const linked = await send();
+  assert.equal(linked.status, 200);
+  assert.deepEqual(linked.body.highlights[0], { start: 12, end: 12 + phrase.length, label: "Modal perfect passive", explanation: "A possible earlier postponement.", topicIds: ["modals", "passiveVoice"], tenseIds: [] });
+  references = { topicIds: ["unknown"], tenseIds: ["invalid"] };
+  const unmatched = await send();
+  assert.equal(unmatched.status, 200);
+  assert.deepEqual((unmatched.body.highlights[0] as { topicIds: string[] }).topicIds, []);
+  assert.equal(provider.mock.callCount(), 2);
+});
 
 test("article cache reuses results across reloads only for matching context, locale and source", () => {
   const storage = memoryStorage();
@@ -79,6 +137,13 @@ test("article workspace restores source and bilingual cached notes without a pro
     assert.match(loaded, /reader-inline-active/);
     assert.doesNotMatch(loaded, /Maya adalah|Setelah preposisi/);
     assert.match(render("id"), /Maya adalah/);
+    const legacyNotes = sampleHighlights(1, "en").map(({ topicIds: _topics, tenseIds: _tenses, ...note }) => note);
+    cache.set(row, "en", legacyNotes, true);
+    const legacy = render("en");
+    assert.match(legacy, /Maya is the person sharing/);
+    assert.match(legacy, /Update example notes/);
+    assert.doesNotMatch(legacy, /href="\/topics\//);
+    assert.equal(validHighlights([{ ...legacyNotes[0], topicIds: ["unknown"] }], row.paragraph.slice(row.start, row.end)), false);
     const repeated = articleParagraphs(splitArticle("One. Two.\n\nOne. Two."));
     assert.equal(repeated.length, 2);
     assert.deepEqual(repeated.map(group => group.rows.map(row => row.index)), [[0, 1], [2, 3]]);

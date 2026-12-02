@@ -6,6 +6,7 @@ import {
 import { articleAnalysisKey, createArticleAnalysisCache } from "../grammar/articles/readerCache";
 import type { ArticleMode } from "../grammar/articles/engine";
 import { useLocale } from "../i18n/LocaleContext";
+import { ArticleMaterialLinks, type NavigateArticleMaterial } from "./ArticleMaterialLinks";
 
 const DRAFT_KEY = "grammar-app-article-draft-v1";
 interface DocumentState { draft: string; text: string; active: number | null; }
@@ -30,7 +31,7 @@ function PhraseHighlights({ text, highlights, selected, onSelect }: {
   </Fragment>)}{text.slice(groups.length ? groups[groups.length - 1].end : 0)}</>;
 }
 
-export function ArticleReader({ onPractice }: { onPractice: (mode: ArticleMode) => void }) {
+export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: (mode: ArticleMode) => void; onNavigateMaterial?: NavigateArticleMaterial }) {
   const { locale, t } = useLocale();
   const [document, setDocument] = useState(restoreDocument);
   const [cache] = useState(() => createArticleAnalysisCache());
@@ -75,7 +76,7 @@ export function ArticleReader({ onPractice }: { onPractice: (mode: ArticleMode) 
     setDocument(current => ({ draft: current.draft.trim() ? current.draft : value, text: value, active: null }));
   }
 
-  async function select(index: number) {
+  async function select(index: number, refresh = false) {
     const target = sentences[index];
     const key = articleAnalysisKey(target, locale, example);
     if (pending.current?.key === key) return;
@@ -85,7 +86,7 @@ export function ArticleReader({ onPractice }: { onPractice: (mode: ArticleMode) 
     setDocument(current => ({ ...current, active: index }));
     setPhrase(0);
     setError("");
-    if (cache.get(target, locale, example) !== undefined) return;
+    if (!refresh && cache.get(target, locale, example) !== undefined) return;
     if (example) {
       cache.set(target, locale, sampleHighlights(index, locale), true);
       refreshCache(value => value + 1);
@@ -203,7 +204,8 @@ export function ArticleReader({ onPractice }: { onPractice: (mode: ArticleMode) 
                   : <>
                     <small className="reader-saved">{example ? t({ en: "Offline example notes", id: "Penjelasan contoh offline" }) : t({ en: "Saved AI analysis", id: "Analisis AI tersimpan" })}</small>
                     <div className="reader-phrase-list">{groups.map((group, index) => <button type="button" key={group.start} className={`reader-phrase-choice ${selectedGroup === group ? "active" : ""}`} aria-pressed={selectedGroup === group} onClick={() => setPhrase(index)} lang="en">{text.slice(group.start, group.end)}</button>)}</div>
-                    {selectedGroup?.notes.map((note, index) => <section key={index} className="reader-explanation"><span className="tag">{note.label}</span><h3 lang="en">{text.slice(note.start, note.end)}</h3><p>{note.explanation}</p></section>)}
+                    {selectedGroup?.notes.map((note, index) => <section key={index} className="reader-explanation"><span className="tag">{note.label}</span><h3 lang="en">{text.slice(note.start, note.end)}</h3><p>{note.explanation}</p><ArticleMaterialLinks note={note} onNavigate={onNavigateMaterial} /></section>)}
+                    {notes.some(note => note.topicIds === undefined && note.tenseIds === undefined) && <div className="reader-legacy-update"><p>{t({ en: "Your saved explanation is still available. Update this sentence to add material links; no update runs automatically.", id: "Penjelasan lama tetap tersimpan. Perbarui kalimat ini untuk menambahkan tautan materi; pembaruan tidak berjalan otomatis." })}</p><button className="btn btn-ghost" onClick={() => void select(active!, true)}>{example ? t({ en: "Update example notes", id: "Perbarui penjelasan contoh" }) : t({ en: "Update analysis with AI", id: "Perbarui analisis dengan AI" })}</button></div>}
                   </>}
         </> : <div className="reader-analysis-empty"><strong>{t({ en: "A closer look at real English", id: "Kenali pola dalam bahasa Inggris nyata" })}</strong><p>{t({ en: "After opening a text, choose a sentence. Its phrases and explanations will appear here.", id: "Setelah membuka teks, pilih satu kalimat. Frasa dan penjelasannya akan tampil di sini." })}</p></div>}
         <details className="reader-about"><summary>{t({ en: "About analysis and saved results", id: "Tentang analisis dan penyimpanan" })}</summary><p>{t({ en: "For your own text, the selected sentence and nearby context are sent to AI. The original text is not rewritten. Up to 40 analyses are saved in this browser and reused for the same context and language. The draft stays in this tab's session. AI explanations can be mistaken.", id: "Untuk teks sendiri, kalimat terpilih dan konteks di sekitarnya dikirim ke AI. Teks asli tidak ditulis ulang. Hingga 40 analisis disimpan di browser dan dipakai ulang untuk konteks serta bahasa yang sama. Draf tersimpan selama sesi tab ini. Penjelasan AI bisa keliru." })}</p></details>

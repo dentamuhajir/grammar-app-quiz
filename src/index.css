@@ -3442,6 +3442,14 @@ button:focus-visible {
 .reader-explanation { padding: 1rem; margin-top: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .reader-explanation h3 { font-size: 1rem; margin: .7rem 0; }
 .reader-explanation p { margin-bottom: 0; }
+.reader-material-links { display: grid; gap: .5rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.reader-material-links > strong { font-size: .8rem; }
+.reader-material-links a { display: grid; gap: .1rem; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--brand-soft); color: var(--ink); text-decoration: none; font-weight: 700; line-height: 1.5; }
+.reader-material-links a span { font-weight: 400; font-size: .72rem; color: var(--muted); }
+.reader-material-links a:hover { border-color: var(--brand); }
+.reader-material-empty, .reader-legacy-update { font-size: .8rem; color: var(--muted); line-height: 1.6; }
+.reader-legacy-update { margin-top: 1rem; }
+.reader-legacy-update .btn { font-size: .8rem; padding: .5rem .7rem; }
 .reader-saved { color: var(--ok); font-size: .8rem; }
 .reader-about { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
 .reader-mobile-analysis { display: inline-block; margin-block: .5rem; font-weight: 700; }

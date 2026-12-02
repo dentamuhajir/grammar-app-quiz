@@ -100,14 +100,17 @@ Fase 1 sudah diimplementasikan:
 - Bank soal bawaan dan Cari & Perbaiki dipindahkan ke “Latihan tambahan” yang tertutup secara default.
 - Validasi: 23 tes Articles/i18n lulus, build produksi berhasil. Respons AI diuji dengan mock; pemeriksaan visual browser belum dilakukan.
 
-Fase berikutnya, belum diimplementasikan:
+Fase 2 sudah diimplementasikan:
 
-- Fitur utama yang diusulkan: teks tempelan user → pilih kalimat → analisis AI dengan sorotan frasa → penjelasan → materi terkait jika cocok.
-- Latihan tagging dinamis sebaiknya memakai kalimat tempelan user, bukan hanya mengulang bank soal bawaan.
-- Satu hasil analisis AI dapat dipakai ulang untuk penjelasan dan latihan tagging. Pemetaan identitas tag ke materi existing dapat dikerjakan lokal tanpa panggilan AI tambahan.
-- Jika tidak ada pasangan materi yang tepat, penjelasan AI tetap dapat ditampilkan tanpa memaksakan tag atau tautan.
-- Simpan hasil analisis dan batasi analisis pada kalimat yang dipilih untuk mengurangi permintaan berulang.
-- Fase 2: identitas tag terstruktur dan tautan ke materi existing.
-- Fase 3: latihan tagging dinamis dari hasil analisis teks tempelan, memakai ulang hasil yang tersimpan.
+- AI menghasilkan topicIds dan tenseIds dari katalog 28 Grammar Topics dan 12 tenses dalam permintaan analisis yang sama.
+- Aplikasi memvalidasi ID lalu membuat tautan lokal ke materi; pemetaan tidak membutuhkan panggilan AI kedua.
+- Satu frasa bisa terhubung ke beberapa materi. Label dan penjelasan spesifik tetap ditampilkan.
+- Jika tidak ada kecocokan, penjelasan tetap tersedia tanpa memaksakan tautan.
+- Tautan mengikuti EN/ID dan navigasi aplikasi. Saat kembali ke Articles, teks serta analisis dipulihkan dari penyimpanan fase 1.
+- Analisis lama tetap dapat dibuka. User bisa memperbaruinya secara eksplisit untuk mendapatkan tautan materi; tidak ada pembaruan otomatis yang menghabiskan permintaan AI.
+- Contoh offline juga memiliki tautan materi.
+- Validasi: 25 tes Articles/i18n lulus dan build berhasil; respons penyedia AI diuji dengan mock.
 
-User sudah menyetujui dan meminta pengerjaan fase 1. Fase 2–3 menunggu kelanjutan pembahasan.
+Fase 3 belum diimplementasikan: latihan tagging dinamis dari kalimat tempelan user, memakai ulang hasil analisis yang tersimpan. Bank soal bawaan tetap menjadi latihan tambahan.
+
+User sudah meminta pengerjaan fase 1 dan 2. Fase 3 menunggu kelanjutan pembahasan.
