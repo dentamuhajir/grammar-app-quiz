@@ -1,3 +1,4 @@
+import { MANNER_ADVERBS } from "./data/verbs";
 import { nominalClusters, passiveClusters, verbalClusters } from "./engine";
 import { isContinuous, isPerfectContinuous, TENSE_LABELS } from "./labels";
 import type { Question, Tense, Verb } from "./types";
@@ -11,6 +12,15 @@ export interface SentenceGuide {
   reasons: string[];
   notes: string[];
   parts: Array<{ text: string; role: string }>;
+}
+
+function verbTailLabel(verb: Verb, locale: Locale): string {
+  const en = locale === "en";
+  if (MANNER_ADVERBS.has(verb.object)) return en ? "Adverb of manner" : "Keterangan cara";
+  if (verb.object === "early" || verb.object === "late") return en ? "Adverb of time" : "Keterangan waktu";
+  if (verb.object.startsWith("to ")) return en ? "Destination" : "Keterangan tujuan";
+  if (verb.object.startsWith("for ")) return en ? "Prepositional phrase" : "Frasa preposisi";
+  return verb.transitive ? (en ? "Object" : "Objek") : (en ? "Complement" : "Pelengkap");
 }
 
 export function effectiveTense(q: Question): Tense {
@@ -146,7 +156,7 @@ export function sentenceGuide(q: Question, locale: Locale = "id"): SentenceGuide
     : [q.form === "whQuestion" ? q.whWord : "", cluster.aux, head, cluster.afterAux];
   if (q.mode === "passive") formulaParts.push("V3", en ? "by + agent" : "by + pelaku");
   if (q.mode === "nominal" && !["What", "Where", "How"].includes(q.whWord ?? "")) formulaParts.push(en ? "Complement" : "Pelengkap");
-  if (q.mode === "verbal" && q.verb?.object && q.whWord !== "What" && !(q.whWord === "How" && ["fast", "well", "hard", "smoothly"].includes(q.verb.object))) formulaParts.push(en ? "Object / complement" : "Objek / pelengkap");
+  if (q.mode === "verbal" && q.verb?.object && q.whWord !== "What" && !(q.whWord === "How" && MANNER_ADVERBS.has(q.verb.object))) formulaParts.push(verbTailLabel(q.verb, locale));
   const reasons = [(en ? USES_EN : USES)[tense]];
   if (q.reasonClause) {
     const fronted = q.answer === q.reasonClause.frontedAnswer;
@@ -257,7 +267,7 @@ function sentenceParts(q: Question, locale: Locale = "id"): SentenceGuide["parts
     mark(`by ${q.subject.objectForm ?? q.subject.text}`, en ? "Agent (doer)" : "Pelaku tindakan");
   } else mark(q.subject.text, en ? "Subject" : "Subjek");
   if (q.mode === "nominal" && q.complement) mark(q.subject.number === "plural" && q.complement.kind === "noun" ? q.complement.plural : q.complement.text, en ? "Complement" : "Pelengkap");
-  if (q.mode === "verbal") mark(q.verb?.object, en ? "Object / complement" : "Objek / pelengkap");
+  if (q.mode === "verbal" && q.verb) mark(q.verb.object, verbTailLabel(q.verb, locale));
   const verbForms = q.verb ? [q.verb.base, q.verb.thirdSingular, q.verb.past, q.verb.participle, q.verb.ing] : [];
   // Last unmatched verb-form occurrence is the main verb (e.g. "Does she do …?").
   if (q.mode !== "nominal") {

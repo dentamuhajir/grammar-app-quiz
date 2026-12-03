@@ -10,7 +10,7 @@ import { buildFrequencyQuestion, FREQUENCY_FORMS, FREQUENCY_MODES, FREQUENCY_TEN
 import { buildFocusedQuestion, supportsConditional, supportsQuantifier, QUANTIFIER_TENSES, type FocusPattern } from "./focusedSentences";
 import { INDEFINITE_PERSONS, PERSON_SUBJECTS, SUBJECTS } from "./data/subjects";
 import { TIME_SIGNALS, type TimeSignal } from "./data/timeSignals";
-import { DURATIVE_VERBS, DYNAMIC_VERBS, PASSIVE_VERBS, STATIVE_VERBS, VERBS } from "./data/verbs";
+import { DURATIVE_VERBS, DYNAMIC_VERBS, MANNER_ADVERBS, PASSIVE_VERBS, STATIVE_VERBS, VERBS } from "./data/verbs";
 import {
   conjugateNominal,
   conjugatePassive,
@@ -236,9 +236,6 @@ const SIMPLE_TENSES: Tense[] = ["presentSimple", "pastSimple", "futureSimple"];
 /** Nominal continuous = temporary behavior: always "being + behavioral adjective". */
 const BEING_TENSES: Tense[] = ["presentContinuous", "pastContinuous"];
 
-/** Manner adverbs answer "How" (run fast -> How does he run?). */
-const MANNER_OBJECTS = new Set(["fast", "well", "hard", "smoothly"]);
-
 /** People-objects take "Who", not "What" (What is she helping? -> wrong). */
 const PERSON_OBJECTS = new Set([
   "the children",
@@ -344,11 +341,11 @@ interface WhChoice {
 function whForVerbal(tense: Tense, verb: Verb): WhChoice {
   const options: WhChoice[] = [{ wh: "Why" }];
   if (!NO_WHEN_TENSES.includes(tense)) options.push({ wh: "When" });
-  if (!MANNER_OBJECTS.has(verb.object)) options.push({ wh: "Where" });
+  if (!MANNER_ADVERBS.has(verb.object)) options.push({ wh: "Where" });
   if (verb.transitive && verb.object && !PERSON_OBJECTS.has(verb.object)) {
     options.push({ wh: "What" }); // replaces the object
   }
-  if (MANNER_OBJECTS.has(verb.object)) {
+  if (MANNER_ADVERBS.has(verb.object)) {
     options.push({ wh: "How", dropObject: true }); // replaces "fast/well/hard"
   }
   if (isPerfectContinuous(tense)) options.push({ wh: "How long" });

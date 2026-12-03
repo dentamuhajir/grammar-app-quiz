@@ -1,3 +1,4 @@
+import { MANNER_ADVERBS } from "../grammar/data/verbs";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { checkAnswer, type CheckResult } from "../grammar/check";
 import {
@@ -102,7 +103,7 @@ function PromptChips({ q, seed }: { q: Question; seed?: number }) {
   const object = q.mode === "verbal" ? q.verb?.object : undefined;
   const replacesObject =
     q.whWord === "What" ||
-    (q.whWord === "How" && ["fast", "well", "hard", "smoothly"].includes(object ?? ""));
+    (q.whWord === "How" && MANNER_ADVERBS.has(object ?? ""));
 
   return <div className="prompt"><CueList seed={seed} chips={[
     { role: "wh", text: q.whWord },

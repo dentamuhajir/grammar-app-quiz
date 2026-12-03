@@ -1,5 +1,7 @@
 import type { Verb } from "../types";
 
+export const MANNER_ADVERBS: ReadonlySet<string> = new Set(["fast", "well", "hard", "smoothly"]);
+
 /**
  * 80 common verbs with explicit V1/V2/V3/-ing/3rd-singular forms.
  * Forms are stored explicitly (not auto-derived) so irregular verbs and

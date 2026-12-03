@@ -1,5 +1,5 @@
 import { SUBJECTS } from "./data/subjects";
-import { VERBS } from "./data/verbs";
+import { VERBS, MANNER_ADVERBS } from "./data/verbs";
 import { TIME_SIGNALS } from "./data/timeSignals";
 import { conjugateNominal, conjugatePassive, conjugateVerbal } from "./engine";
 import { effectiveTense } from "./explanations";
@@ -109,7 +109,7 @@ export function buildExplorerQuestion(input: Question): Question {
     }, q.verb!, q.form, { ...opts, byAgent: q.subject.objectForm ?? q.subject.text });
   } else {
     q.answer = conjugateVerbal(q.tense, q.subject, q.verb!, q.form, {
-      ...opts, dropObject: q.whWord === "How" && ["fast", "well", "hard", "smoothly"].includes(q.verb!.object),
+      ...opts, dropObject: q.whWord === "How" && MANNER_ADVERBS.has(q.verb!.object),
     });
   }
   return q;

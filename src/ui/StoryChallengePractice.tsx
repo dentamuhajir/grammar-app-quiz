@@ -21,7 +21,7 @@ import {
 } from "../grammar/story/minilm-client";
 import { BottomSheet } from "./BottomSheet";
 import { Confetti } from "./Confetti";
-import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
+import { CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { useSwipeCard } from "./useSwipeCard";
@@ -54,6 +54,7 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
   setUseTutor: (enabled: boolean) => void;
   desktop?: boolean;
 }) {
+  const { t } = useLocale();
   const scenarios = filterStoryScenarios(filter);
   const [index, setIndex] = useState(0);
   const [text, setText] = useState("");
@@ -83,6 +84,20 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
   const liveEval = evaluateStorySubmission(scenario, text);
   const activeEval = evaluation ?? liveEval;
   const allComplete = evaluation?.status === "complete";
+
+  const patternSummary = t({
+    id: `Pola misi ditemukan: ${activeEval.passedCount}/${activeEval.totalCount}`,
+    en: `Mission patterns found: ${activeEval.passedCount}/${activeEval.totalCount}`,
+  });
+  const topicEstimate = t({
+    high: { id: "Topik tampak sesuai", en: "Likely on topic" },
+    medium: { id: "Topik sebagian sesuai", en: "Partly on topic" },
+    low: { id: "Kaitan dengan topik belum jelas", en: "Topic match unclear" },
+  }[activeEval.relevance.level]);
+  const checkScope = t({
+    id: "Pemeriksaan lokal mencari pola target. Kalimat yang terdeteksi masih bisa mengandung kesalahan grammar.",
+    en: "The local check looks for target patterns. A matching sentence may still contain grammar errors.",
+  });
 
   async function runMiniLmForText(targetScenario: StoryScenario, rawText: string) {
     if (!rawText.trim()) return;
@@ -402,21 +417,10 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
                 <span className="story-panel-number">1</span>
                 <div className="story-panel-title-wrap">
                   <h3 className="story-panel-title">
-                    Struktur &amp; Syarat Eksplisit Terdeteksi
+                    {patternSummary}
                   </h3>
-                  <span className="story-panel-subtitle">
-                    Diperiksa dengan aturan lokal (Rule-Based Engine)
-                  </span>
+                  <span className="story-panel-subtitle">{checkScope}</span>
                 </div>
-                {evaluation.explicitChecks.allPassed ? (
-                  <span className="story-status-pill pill-ok">
-                    <SuccessBadge /> Lengkap
-                  </span>
-                ) : (
-                  <span className="story-status-pill pill-warn">
-                    {evaluation.passedCount}/{evaluation.totalCount} Misi
-                  </span>
-                )}
               </div>
 
               {/* 3 Syarat Eksplisit Lokal: Struktur Target, Panjang Minimum, Format */}
@@ -507,39 +511,10 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
                 <span className="story-panel-number">2</span>
                 <div className="story-panel-title-wrap">
                   <h3 className="story-panel-title">
-                    Perkiraan Relevansi Terhadap Topik
+                    {t({ id: "Perkiraan kesesuaian topik", en: "Estimated topic match" })}
                   </h3>
-                  <span className="story-panel-subtitle">
-                    {evaluation.relevance.source === "minilm-hybrid"
-                      ? `MiniLM-L6-v2 On-Device (384-dim${
-                          evaluation.relevance.latencyMs
-                            ? ` · ${evaluation.relevance.latencyMs} ms`
-                            : ""
-                        })`
-                      : "Estimasi Vektor Semantik Multi-Anchor Lokal"}
-                  </span>
                 </div>
-                <span
-                  className={`story-status-pill relevance-${evaluation.relevance.level}`}
-                >
-                  {evaluation.relevance.label} (
-                  {evaluation.relevance.percentage}%)
-                </span>
-              </div>
-
-              <div className="story-relevance-meter-wrap">
-                <div
-                  className="story-relevance-meter-bar"
-                  role="progressbar"
-                  aria-valuenow={evaluation.relevance.percentage}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div
-                    className={`story-relevance-meter-fill fill-${evaluation.relevance.level}`}
-                    style={{ width: `${evaluation.relevance.percentage}%` }}
-                  />
-                </div>
+                <span className={`story-status-pill relevance-${evaluation.relevance.level}`}>{topicEstimate}</span>
               </div>
 
               <p className="story-relevance-summary">
@@ -599,11 +574,11 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
                 <span className="story-panel-number">3</span>
                 <div className="story-panel-title-wrap">
                   <h3 className="story-panel-title">
-                    Saran Berbasis Template &amp; Eksplorasi
+                    {t({ id: "Coba revisi satu kalimat", en: "Revise one sentence" })}
                   </h3>
                   <span className="story-panel-subtitle">
-                    Panduan terarah &amp; saran eksploratif (bukan vonis
-                    definitif)
+                    {t({ id: "Pilih satu kalimat. Cocokkan subjek dengan kata kerjanya, lalu periksa lagi.", en: "Pick one sentence. Check that the verb agrees with its subject, then check again." })}
+                    {!useTutor && !window.location.hostname.endsWith(".github.io") && t({ id: " Untuk masukan tambahan, aktifkan Tutor AI sebelum memeriksa lagi.", en: " For additional feedback, turn on AI Tutor before checking again." })}
                   </span>
                 </div>
               </div>
@@ -771,11 +746,11 @@ function StorySession({ filter, useTutor, setUseTutor, desktop = false }: {
                   </section>
                 ) : evaluation && evaluation.status !== "empty" ? (
                   <section className="qa-analysis-card" aria-label="Ringkasan evaluasi">
-                    <span className="story-box-eyebrow">Status Evaluasi</span>
+                    <span className="story-box-eyebrow">{t({ id: "Ringkasan pemeriksaan lokal", en: "Local check summary" })}</span>
                     <p>
-                      <strong>{evaluation.passedCount}/{evaluation.totalCount}</strong> misi grammar terdeteksi.
-                      Lihat rincian lengkap di bawah kotak jawaban.
+                      <strong>{patternSummary}</strong> · {topicEstimate}
                     </p>
+                    <p>{checkScope}</p>
                   </section>
                 ) : (
                   <div className="qa-analysis-empty">

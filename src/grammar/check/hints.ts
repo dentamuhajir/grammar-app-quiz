@@ -78,6 +78,11 @@ export function buildHint(q: Question, diff: DiffToken[], locale: Locale = "id")
       ? `Check the article here: ${expected ? `this sentence needs “${expected}”` : `“${typed}” is not needed here`}. Use a/an by sound, and the for a specific noun.`
       : `Periksa artikel pada frasa ini: ${expected ? `soal memerlukan “${expected}”` : `“${typed}” tidak diperlukan di posisi ini`}. A/an mengikuti bunyi awal kata berikutnya; the menunjuk sesuatu yang dapat diidentifikasi. Pertahankan frasa yang diberikan soal.`;
   }
+  if (q.verb?.object && !q.focused && (role === "Keterangan cara" || role === "Keterangan waktu" || role === "Objek")) {
+    const roleName = { "Keterangan cara": "adverb of manner", "Keterangan waktu": "adverb of time", "Objek": "object" }[role];
+    return en ? `Check the ${roleName} in the cues: “${q.verb.object}”.`
+      : `Periksa ${role.toLowerCase()} pada bahan kalimat: “${q.verb.object}”.`;
+  }
   if (role === "Keterangan waktu / frekuensi") {
     return en
       ? `Check the time signal “${q.timeSignal}”. ${expected ? `Expected “${expected}” here.` : "Use the time expression given in the prompt."}`

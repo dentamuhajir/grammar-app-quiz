@@ -1778,6 +1778,25 @@ test("guides cover every generated tense, mode and sentence form without losing 
   }
 });
 
+test("formula and word analysis distinguish manner, time and direct objects in both languages", () => {
+  for (const [subject, base, word, tail, answer, id, en] of [
+    ["Olivia", "run", "runs", "fast", "Olivia runs fast.", "Keterangan cara", "Adverb of manner"],
+    ["they", "arrive", "arrived", "early", "They arrived early.", "Keterangan waktu", "Adverb of time"],
+    ["she", "read", "reads", "books", "She reads books.", "Objek", "Object"],
+  ]) {
+    const q = verbal(base === "arrive" ? "pastSimple" : "presentSimple", "positive");
+    q.subject = { ...she, text: subject, number: subject === "they" ? "plural" : "singular" };
+    q.verb = { ...q.verb!, base, past: word, thirdSingular: word, object: tail, transitive: base === "read" };
+    q.answer = answer;
+    for (const locale of ["id", "en"] as const) {
+      const guide = sentenceGuide(q, locale);
+      const role = locale === "id" ? id : en;
+      assert.equal(guide.formula.split(" + ").at(-1), role);
+      assert.deepEqual(guide.parts.at(-1), { text: tail + ".", role });
+    }
+  }
+});
+
 test("negative verbal vs nominal and passive have distinct patterns", () => {
   const q = verbal("presentSimple", "negative");
   assert.equal(sentenceGuide(q).formula, "Subjek + does + not + V1");
@@ -1803,7 +1822,7 @@ test("hints target main verb, object, time, and passive V3 accurately", () => {
   const question: Question = { ...past, form: "yesNoQuestion", verb: read, timeSignal: undefined,
     answer: conjugateVerbal("pastSimple", she, read, "yesNoQuestion") };
   const hint = checkAnswer(question, "Did she read the newspaper?").hint;
-  assert.match(hint, /objek atau pelengkap/);
+  assert.match(hint, /objek.*the book/);
   assert.ok(!hint.includes("sebelum subjek"));
   const write = { ...VERBS.find(v => v.base === "write")!, object: "the letter" };
   const passive: Question = { ...past, mode: "passive", verb: write, timeSignal: undefined,

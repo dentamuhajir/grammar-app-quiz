@@ -34,7 +34,7 @@ export const PLAYBOOK_LAYER_META: Record<PlaybookPatternLayer, { icon: string; l
   tense: { icon: "🕒", label: { en: "Tense", id: "Tense" } },
   modal: { icon: "🎯", label: { en: "Modal & Function", id: "Modal & Fungsi" } },
   question: { icon: "❓", label: { en: "Question", id: "Pertanyaan" } },
-  structure: { icon: "🧩", label: { en: "Grammar Pattern", id: "Pola Grammar" } },
+  structure: { icon: "🧩", label: { en: "Language pattern", id: "Pola bahasa" } },
 };
 
 export type PlaybookGrammarLink =
@@ -316,7 +316,7 @@ export const PLAYBOOKS: readonly Playbook[] = [
       },
       {
         id: "career-goals",
-        mainLayer: "tense",
+        mainLayer: "structure",
         commonMistake: {
           wrong: "I would like grow into a team lead role.",
           right: "I would like to grow into a team lead role.",
