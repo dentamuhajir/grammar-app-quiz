@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { checkAnswer, type CheckResult } from "../grammar/check";
 import {
   displayCap,
@@ -40,12 +40,38 @@ import { gerundFamilyInfo, gerundGuide, gerundPatternLabel } from "../grammar/ge
 import { resolveFocused } from "../grammar/focusedLocale";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
-import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
+
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
 
+const SHUFFLE_KEY = "grammar-drill.shuffle-sentence-cues.v1";
+
+type CueChip = { text?: string; role: string };
+
+function CueList({ chips, seed }: { chips: CueChip[]; seed?: number }) {
+  const ordered = chips.filter(chip => chip.text);
+  const shown = [...ordered];
+  if (seed !== undefined && shown.length > 1) {
+    let state = seed;
+    for (let i = shown.length - 1; i > 0; i--) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const j = Math.floor(state / 0x100000000 * (i + 1));
+      [shown[i], shown[j]] = [shown[j], shown[i]];
+    }
+    if (shown.every((chip, i) => chip === ordered[i])) {
+      [shown[0], shown[1]] = [shown[1], shown[0]];
+    }
+  }
+  return <ul className="cue-strip" lang="en">{shown.map((chip, i) =>
+    <li key={i}>
+      {i > 0 && <span className="plus" aria-hidden="true">+</span>}
+      <span className={`chip chip-${chip.role}`}>{chip.text}</span>
+    </li>
+  )}</ul>;
+}
+
 /** The chips shown as the puzzle prompt. */
-function PromptChips({ q }: { q: Question }) {
+function PromptChips({ q, seed }: { q: Question; seed?: number }) {
   const { t } = useLocale();
   if (q.mode === "passive") {
     return (
@@ -55,9 +81,14 @@ function PromptChips({ q }: { q: Question }) {
             ? t({ en: "Form a passive voice question with this question word:", id: "Buat pertanyaan passive voice dengan kata tanya berikut:" })
             : t({ en: "Rewrite this sentence in the passive voice:", id: "Ubah kalimat ini menjadi passive voice:" })}
         </span>
-        {q.whWord && <span className="chip chip-wh">{q.whWord}</span>}
-        <span className="chip chip-active">{q.activePrompt}</span>
-        {q.timeSignal && <span className="chip chip-time">{q.timeSignal}</span>}
+        <CueList seed={seed} chips={[
+          { role: "wh", text: q.whWord },
+          { role: "active", text: q.activePrompt },
+          { role: "time", text: q.timeSignal },
+        ]} />
+        {seed !== undefined && !q.whWord && !q.timeSignal && <small className="prompt-label">
+          {t({ en: "One cue: the full active sentence.", id: "Satu bahan berupa kalimat aktif utuh." })}
+        </small>}
       </div>
     );
   }
@@ -73,23 +104,13 @@ function PromptChips({ q }: { q: Question }) {
     q.whWord === "What" ||
     (q.whWord === "How" && ["fast", "well", "hard", "smoothly"].includes(object ?? ""));
 
-  return (
-    <div className="prompt">
-      {q.whWord && <span className="chip chip-wh">{q.whWord}</span>}
-      <span className="chip chip-subject">{subject}</span>
-      <span className="plus">+</span>
-      <span className="chip chip-cue">{cue}</span>
-      {object && (
-        <>
-          <span className="plus">+</span>
-          <span className="chip chip-object">
-            {replacesObject ? "?" : object}
-          </span>
-        </>
-      )}
-      {q.timeSignal && <span className="chip chip-time">{q.timeSignal}</span>}
-    </div>
-  );
+  return <div className="prompt"><CueList seed={seed} chips={[
+    { role: "wh", text: q.whWord },
+    { role: "subject", text: subject },
+    { role: "cue", text: cue },
+    { role: "object", text: object && (replacesObject ? "?" : object) },
+    { role: "time", text: q.timeSignal },
+  ]} /></div>;
 }
 
 const PRAISE: Record<Locale, readonly string[]> = {
@@ -97,7 +118,7 @@ const PRAISE: Record<Locale, readonly string[]> = {
   id: ["Benar!", "Tepat!", "Jawabanmu sesuai!"],
 };
 
-function RelativePrompt({ q, relative }: { q: Question; relative: NonNullable<Question["relativeClause"]> }) {
+function RelativePrompt({ q, relative, seed }: { seed?: number; q: Question; relative: NonNullable<Question["relativeClause"]> }) {
   const { locale, t } = useLocale();
   const mainCues: ClauseCues = {
     wh: q.whWord, subject: relative.antecedent,
@@ -109,43 +130,35 @@ function RelativePrompt({ q, relative }: { q: Question; relative: NonNullable<Qu
     { label: t({ en: "Main clause", id: "Kalimat utama" }), detail: [TENSE_LABELS[q.tense], MODE_LABELS[q.mode].split(" (")[0], FORM_LABELS[q.form].split(" (")[0]].join(" · "), cues: mainCues },
     { label: t({ en: "Relative clause", id: "Sisipan" }), detail: TENSE_LABELS[relative.tense], cues: relative.cues },
   ];
-  return <ClausePrompt rows={rows} instruction={locale === "en"
+  return <ClausePrompt seed={seed} rows={rows} instruction={locale === "en"
     ? <>Combine into one sentence. Set off the extra information about <strong lang="en">{relative.antecedent}</strong> with two commas.</>
     : <>Rangkai satu kalimat. Apit informasi tambahan tentang <strong lang="en">{relative.antecedent}</strong> dengan dua koma.</>} />;
 }
 
-function ClauseChips({ cues }: { cues: ClauseCues }) {
-  if (cues.parts) return <ul lang="en">{cues.parts.map((part, i) => <li key={`${i}-${part.text}`}>
-    {i > 0 && <span className="plus" aria-hidden="true">+</span>}
-    <span className={`chip chip-${part.role}`}>{part.text}</span>
-  </li>)}</ul>;
-  const chips = [
+function ClauseChips({ cues, seed }: { cues: ClauseCues; seed?: number }) {
+  return <CueList seed={seed} chips={cues.parts ?? [
     { text: cues.wh, role: "wh" },
-    { text: cues.subject, role: "subject", plus: Boolean(cues.wh) },
-    { text: cues.modal, role: "modal", plus: true },
-    { text: cues.verb, role: "cue", plus: Boolean(cues.subject) },
-    { text: cues.secondaryVerb, role: "cue", plus: true },
-    { text: cues.recipient, role: "object", plus: true },
-    { text: cues.complement, role: "object", plus: true },
-    { text: cues.comparison, role: "object", plus: true },
-    { text: cues.objectComplement, role: "complement", plus: true },
-    { text: cues.manner, role: "manner", plus: true },
-    { text: cues.place, role: "place", plus: true },
+    { text: cues.subject, role: "subject" },
+    { text: cues.modal, role: "cue" },
+    { text: cues.verb, role: "cue" },
+    { text: cues.secondaryVerb, role: "cue" },
+    { text: cues.recipient, role: "object" },
+    { text: cues.complement, role: "object" },
+    { text: cues.comparison, role: "object" },
+    { text: cues.objectComplement, role: "object" },
+    { text: cues.manner, role: "object" },
+    { text: cues.place, role: "object" },
     { text: cues.time, role: "time" },
-  ];
-  return <ul lang="en">{chips.filter(chip => chip.text).map(chip => <li key={`${chip.role}-${chip.text}`}>
-    {chip.plus && <span className="plus" aria-hidden="true">+</span>}
-    <span className={`chip chip-${chip.role === "modal" ? "cue" : ["complement", "manner", "place"].includes(chip.role) ? "object" : chip.role}`}>{chip.text}</span>
-  </li>)}</ul>;
+  ]} />;
 }
 
-function ClausePrompt({ rows, instruction }: { rows: { label: string; detail: string; cues: ClauseCues }[]; instruction: ReactNode }) {
+function ClausePrompt({ rows, instruction, seed }: { seed?: number; rows: { label: string; detail: string; cues: ClauseCues }[]; instruction: ReactNode }) {
   const { t } = useLocale();
   return <section aria-label={t({ en: "Sentence cues", id: "Bahan kalimat" })} className="relative-prompt">
     <p>{instruction}</p>
     {rows.map(row => <section key={row.label} aria-label={row.label}>
       <header><strong>{row.label}</strong><small>{row.detail}</small></header>
-      <ClauseChips cues={row.cues} />
+      <ClauseChips seed={seed} cues={row.cues} />
     </section>)}
   </section>;
 }
@@ -237,7 +250,15 @@ export function SentencePractice({
   const successAudio = useRef<HTMLAudioElement>(null);
   const incorrectAudio = useRef<HTMLAudioElement>(null);
   const [praise, setPraise] = useState("");
-  const [session, recordSession] = useReducer(sentenceSessionReducer, INITIAL_SENTENCE_SESSION);
+  const [shuffle, setShuffle] = useState(() => {
+    try { return localStorage.getItem(SHUFFLE_KEY) === "true"; }
+    catch { return false; }
+  });
+  function changeShuffle(enabled: boolean) {
+    setShuffle(enabled);
+    try { localStorage.setItem(SHUFFLE_KEY, String(enabled)); }
+    catch { /* Keep the choice for this session. */ }
+  }
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [materialOpen, setMaterialOpen] = useState(false);
@@ -248,6 +269,9 @@ export function SentencePractice({
   const studyOpenButton = useRef<HTMLButtonElement>(null);
   const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
   const activePracticeMode: SentencePracticeMode = locale === "en" && practiceMode === "translate" ? "arrange" : practiceMode;
+  const arrange = activePracticeMode === "arrange";
+  const questionSeed = useMemo(() => Math.floor(Math.random() * 0x100000000), [question]);
+  const seed = arrange && shuffle ? questionSeed : undefined;
   const [showWordHint, setShowWordHint] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
   const answerRef = useAutoResizeTextarea(input);
@@ -349,7 +373,6 @@ export function SentencePractice({
       return;
     }
     setResult(r);
-    recordSession({ type: r.correct ? "correct" : "incorrect", question });
     if (!r.correct) {
       setHasIncorrectAttempt(true);
       successAudio.current?.pause();
@@ -420,7 +443,6 @@ export function SentencePractice({
   }
 
   function skip() {
-    recordSession({ type: "skipped", question });
     next();
   }
 
@@ -463,10 +485,6 @@ export function SentencePractice({
         </span>
         <span className="filter-pill-action">{t({ en: "⚙ Edit", id: "⚙ Ubah" })}</span>
       </button>}
-      {desktop && <div className="sentence-session-progress" role="status" aria-label={t({ en: "Session progress", id: "Progres sesi" })} aria-atomic="true">
-        <span><strong>{session.completed}</strong> {t({ en: "completed", id: "selesai" })}</span>
-        <span><strong>{session.streak}</strong> streak</span>
-      </div>}
       </div>
 
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
@@ -507,6 +525,12 @@ export function SentencePractice({
             )}
 
           </div>
+          {arrange && <button type="button" className="cue-switch" role="switch"
+            aria-checked={shuffle} onClick={() => changeShuffle(!shuffle)}>
+            {t({ en: "Shuffle cues", id: "Acak bahan" })}
+            <span aria-hidden="true" className="cue-switch-track" />
+          </button>}
+
           </div>
 
           {activePracticeMode === "context" && (
@@ -516,12 +540,12 @@ export function SentencePractice({
           )}
 
           {focused?.context && <p className="basics-context"><strong>{t({ en: "Context: ", id: "Konteks: " })}</strong>{focused.context}</p>}
-          {focused ? <ClausePrompt instruction={focused.instruction} rows={focused.rows} /> : reason ? <ClausePrompt instruction={locale === "en"
+          {focused ? <ClausePrompt seed={seed} instruction={focused.instruction} rows={focused.rows} /> : reason ? <ClausePrompt seed={seed} instruction={locale === "en"
             ? <>Connect the event and its reason using <strong lang="en">because</strong>.</>
             : <>Hubungkan kejadian dan alasannya dengan <strong lang="en">because</strong>.</>} rows={[
             { label: t({ en: "Event", id: "Kejadian" }), detail: TENSE_LABELS[question.tense], cues: { subject: question.subject.text, verb: question.verb!.base, complement: question.verb!.object } },
             { label: t({ en: "Reason", id: "Alasan" }), detail: TENSE_LABELS[question.tense], cues: reason.cues },
-          ]} /> : relative ? <RelativePrompt q={question} relative={relative} /> : activePracticeMode === "translate" ? <section className="translation-prompt" aria-label="Terjemahkan ke bahasa Inggris">
+          ]} /> : relative ? <RelativePrompt seed={seed} q={question} relative={relative} /> : activePracticeMode === "translate" ? <section className="translation-prompt" aria-label="Terjemahkan ke bahasa Inggris">
             <p className="basics-prompt" lang="id">
               {translation?.text ?? "Terjemahan soal ini belum tersedia. Buka petunjuk kata untuk melanjutkan latihan."}
             </p>
@@ -534,7 +558,7 @@ export function SentencePractice({
             {showWordHint && <>
               <PromptChips q={question} />
             </>}
-          </section> : <PromptChips q={question} />}
+          </section> : <PromptChips q={question} seed={seed} />}
 
           <div className="sentence-answer-block">
             <label className="sentence-answer-label" htmlFor="sentence-answer">{t({ en: "Your answer", id: "Jawaban Anda" })}</label>
@@ -663,7 +687,7 @@ export function SentencePractice({
           )}
 
           {!solved && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); }}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
+            onClick={() => setRevealed(true)}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
           {solved && <div className="actions">
             <button type="button" className="btn btn-primary" onClick={next}>{t({ en: "Next exercise →", id: "Soal berikutnya →" })}</button>
           </div>}

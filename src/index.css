@@ -7294,3 +7294,45 @@ button:focus-visible {
     color: var(--ink);
   }
 }
+
+/* Keep cue order controls together with the exercise metadata. */
+.sentence-exercise-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .85rem;
+}
+.cue-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.25rem;
+  margin-inline-start: auto;
+  padding: .25rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cue-switch[aria-checked="true"] { background: var(--brand-soft); }
+.cue-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.cue-switch-track {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 1.8rem;
+  height: 1.05rem;
+  padding: 2px;
+  background: var(--ink-soft);
+  border-radius: 1rem;
+}
+.cue-switch-track::after { content: ""; width: .76rem; height: .76rem; border-radius: 50%; background: #fff; }
+.cue-switch[aria-checked="true"] .cue-switch-track { background: var(--brand); justify-content: flex-end; }
+.prompt .cue-strip { display: flex; flex-wrap: wrap; gap: .55rem; list-style: none; padding: 0; margin: 0; min-width: 0; }
+.prompt .cue-strip li { display: inline-flex; align-items: center; gap: .55rem; max-width: 100%; }
+.prompt .cue-strip .chip { min-width: 0; overflow-wrap: anywhere; }
