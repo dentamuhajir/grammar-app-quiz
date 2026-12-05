@@ -19,7 +19,7 @@ import { SwipeGuide } from "./SwipeGuide";
 import { TopicGuide } from "./TopicGuide";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
-import { PracticeProgress, usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
+import { usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
 import { ApplyPractice } from "./ApplyPractice";
@@ -85,7 +85,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   const [studyOpen, setStudyOpen] = usePracticeState(scope, "studyOpen", false);
   const [studyView, setStudyView] = usePracticeState<SentenceStudyView>(scope, "studyView", "material");
   const studyOpenButton = useRef<HTMLButtonElement>(null);
-  const [session, recordSession] = usePracticeProgress();
+  const [, recordSession] = usePracticeProgress();
   const applicationKey = usePracticeQuestionKey(source.question);
   const question = useMemo(() => resolveBasicsQuestion(source.question, locale), [source.question, locale]);
   const topicGuide = getBasicsTopicGuide(question.topic, locale);
@@ -172,10 +172,9 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
         </select>
         <p className="note">{t({ en: "Practise one way of asking, then use “Try it yourself” to write your own question.", id: "Latih satu cara bertanya, lalu gunakan “Coba pakai sendiri” untuk merangkai pertanyaanmu." })}</p>
       </div>}
-      <div className="sentence-workspace-toolbar">
-        {desktop && <h2 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h2>}
-        <PracticeProgress progress={session} />
-      </div>
+      {desktop && <div className="sentence-workspace-toolbar">
+        <h2 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h2>
+      </div>}
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main
           className={`card basics-card ${cardClass}`}

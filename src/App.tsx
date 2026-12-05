@@ -12,7 +12,6 @@ import { TensesExplorer } from "./ui/TensesExplorer";
 import type { Question } from "./grammar/types";
 import { ThemePicker } from "./ui/ThemePicker";
 import { LanguageToggle } from "./ui/LanguageToggle";
-import { BackgroundMusic } from "./ui/BackgroundMusic";
 import { ModeIcon } from "./ui/ModeIcon";
 import { AboutDialog } from "./ui/AboutDialog";
 import { AboutPage } from "./ui/AboutPage";
@@ -311,7 +310,6 @@ function AppContent() {
         </a>
         {desktop && navigation}
         <div className="header-controls">
-          <BackgroundMusic />
           <LanguageToggle />
           <ThemePicker />
           <span className="about-info-control"><a className="about-info-button" href={buildAppHref(locale, "about", appBase)} aria-label={t({ en: "About Grammar Drill", id: "Tentang Grammar Drill" })} title={t({ en: "About Grammar Drill", id: "Tentang Grammar Drill" })} aria-haspopup="dialog" onClick={event => { if (!isPlainLeftClick(event)) return; event.preventDefault(); setAboutOpen(true); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><circle cx="12" cy="7" r=".5" fill="currentColor" /></svg></a></span>

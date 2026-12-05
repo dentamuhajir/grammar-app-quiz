@@ -47,8 +47,8 @@ pertanyaan dapat dipulihkan melalui URL, termasuk ketika berganti bahasa atau
 memakai back/forward. Rincian ada di [catatan migrasi](docs/migrasi-topics-sentences.md).
 
 Selama tab aplikasi tetap terbuka, soal aktif, draft, hasil pemeriksaan, hint,
-dan pilihan pola dipulihkan saat berpindah topik atau Isian/Susun. Progres selesai
-dan streak dipakai bersama; membuka kembali soal selesai tidak menambah hitungan.
+dan pilihan pola dipulihkan saat berpindah topik atau Isian/Susun. Tampilan hitungan
+completed/streak dan kontrol musik latar sudah dihapus.
 Konteks dan Terjemahkan menyimpan draft masing-masing. Kembali dari Reading Lab atau
 Playbooks melalui menu Practice melanjutkan latihan terakhir. Sesi inline AI
 juga mengikuti soal asal. Memuat ulang halaman memulai sesi baru; preferensi

@@ -44,7 +44,7 @@ import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel
 import { ApplyPractice } from "./ApplyPractice";
 import { sentenceApplyFocus } from "../grammar/applyPractice";
 import type { BasicsFilter } from "../grammar/basics/engine";
-import { PracticeProgress, sentencePracticeKey, usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
+import { sentencePracticeKey, usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
 
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
@@ -274,7 +274,7 @@ export function SentencePractice({
   const [input, setInput] = usePracticeState(scope, "input", "");
   const [storedResult, setResult] = usePracticeState<CheckResult | null>(scope, "result", null);
   const [revealed, setRevealed] = usePracticeState(scope, "revealed", false);
-  const [session, recordSession] = usePracticeProgress();
+  const [, recordSession] = usePracticeProgress();
   const [confetti, setConfetti] = useState(0);
   const celebratedQuestion = useRef<Question | null>(null);
   const successAudio = useRef<HTMLAudioElement>(null);
@@ -541,7 +541,6 @@ export function SentencePractice({
         </span>
         <span className="filter-pill-action">{t({ en: "⚙ Edit", id: "⚙ Ubah" })}</span>
       </button>}
-        <PracticeProgress progress={session} />
       </div>
 
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>

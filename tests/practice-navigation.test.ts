@@ -201,6 +201,8 @@ test("desktop App connects canonical topic choices to existing exercises while k
     r = mountApp();
     const nav = byClass(r, "desktop-nav")[0];
     assert.deepEqual(nav.findAllByType("a").map(text), ["Practice", "Tenses", "Playbooks", "Reading Lab"]);
+    assert.equal(byClass(r, "background-music").length, 0);
+    assert.equal(byClass(r, "sentence-session-progress").length, 0);
     assert.ok(text(nav).includes("Reading Lab"));
     assert.doesNotMatch(text(nav), /Topics|Chat|Stories/);
     choose(r, "modals");
@@ -231,11 +233,10 @@ test("desktop App connects canonical topic choices to existing exercises while k
   } finally { if (r) act(() => r!.unmount()); env.restore(); }
 });
 
-const progress = (r: ReactTestRenderer) => text(byClass(r, "sentence-session-progress")[0]);
 const edit = (r: ReactTestRenderer, id: string, value: string) => act(() => r.root.findByProps({ id }).props.onChange({ target: { value } }));
 const submit = (r: ReactTestRenderer, kind: "sentence" | "basics") => act(() => byClass(r, kind === "sentence" ? "sentence-composer" : "basics-answer-form")[0].props.onSubmit({ preventDefault() {} }));
 
-test("one Sentence workspace restores both drafts, hints and completed questions without counting them twice", () => {
+test("one Sentence workspace restores both drafts, hints and completed questions across exercise switches", () => {
   const env = environment(true); let r: ReactTestRenderer | undefined;
   try {
     r = mountApp(); choose(r, "modals");
@@ -257,34 +258,28 @@ test("one Sentence workspace restores both drafts, hints and completed questions
     assert.equal(byClass(r, "is-collapsed").length, 0);
     click(r.root.findByProps({ id: "test-locale" }));
     edit(r, "basics-answer", resolveBasicsQuestion(q, "en").answer); submit(r, "basics");
-    assert.equal(progress(r), "1 completed1 streak");
+    assert.equal(byClass(r, "sentence-session-progress").length, 0);
     click(button(r, "Build sentences"));
-    assert.equal(progress(r), "1 completed1 streak");
     edit(r, "sentence-answer", "");
     click(byClass(r, "sentence-skip-action")[0]);
-    assert.equal(progress(r), "1 completed0 streak");
     edit(r, "sentence-answer", "wrong"); submit(r, "sentence");
     click(button(r, "Show example answer"));
-    assert.equal(progress(r), "2 completed0 streak");
     click(button(r, "Fill in"));
     assert.equal(byClass(r, "feedback-ok").length, 1);
-    assert.equal(progress(r), "2 completed0 streak");
     assert.equal(r.root.findByProps({ id: "basics-answer" }).props.readOnly, true);
     submit(r, "basics");
     assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "");
     assert.notEqual(text(byClass(r, "basics-prompt")[0]), prompt);
-    assert.equal(progress(r), "2 completed0 streak");
   } finally { if (r) act(() => r!.unmount()); env.restore(); }
 });
 
-test("Sentence progress, main-clause questions and custom focus settings survive topic switches", () => {
+test("Sentence answers, main-clause questions and custom focus settings survive topic switches", () => {
   const env = environment(true); let r: ReactTestRenderer | undefined;
   try {
     r = mountApp();
     click(byClass(r, "sentence-study-open")[0]);
     const q = r.root.findByType(SentenceMaterial).props.question;
     edit(r, "sentence-answer", q.answer); submit(r, "sentence");
-    assert.equal(progress(r), "1 selesai1 streak");
     choose(r, "modals");
     click(byClass(r, "sentence-sidebar-customize-btn")[0]);
     click(button(r, "Saran")); click(button(r, "Terapkan"));
@@ -297,7 +292,6 @@ test("Sentence progress, main-clause questions and custom focus settings survive
     assert.deepEqual(byClass(r, "cue-strip").map(text), cues);
     choose(r, "general");
     assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, q.answer);
-    assert.equal(progress(r), "1 selesai1 streak");
     assert.equal(byClass(r, "feedback-ok").length, 1);
   } finally { if (r) act(() => r!.unmount()); env.restore(); }
 });
@@ -404,6 +398,8 @@ test("mobile App uses the same picker, applies a focused draft and hides Chat/St
     const extra = byClass(r, "bottom-nav-item").find(node => node.type === "button")!;
     click(extra);
     const menu = byClass(r, "extra-mode-list")[0];
+    assert.equal(byClass(r, "background-music").length, 0);
+    assert.equal(byClass(r, "sentence-session-progress").length, 0);
     assert.deepEqual(menu.findAllByType("strong").map(text), ["Tenses", "Playbooks", "Reading Lab"]);
     assert.equal(menu.findAllByType("a").length, 3);
     assert.match(text(menu), /Reading Lab|Tenses|Playbooks/);

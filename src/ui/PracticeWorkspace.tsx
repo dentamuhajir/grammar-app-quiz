@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useState, useSyncExternalStore,
 import type { MultiQuizFilter } from "../grammar/generator";
 import type { SentencePracticeMode } from "../grammar/practiceMode";
 import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
-import { useLocale } from "../i18n/LocaleContext";
 
 type ProgressEvent = Parameters<typeof sentenceSessionReducer>[1];
 
@@ -87,14 +86,6 @@ export function usePracticeQuestionKey(question: object) {
   const shared = usePracticeWorkspace();
   const [local] = useState(() => new PracticeWorkspace());
   return (shared ?? local).questionKey(question);
-}
-
-export function PracticeProgress({ progress }: { progress: typeof INITIAL_SENTENCE_SESSION }) {
-  const { t } = useLocale();
-  return <div className="sentence-session-progress" role="status" aria-label={t({ en: "Practice session progress", id: "Progres sesi latihan" })} aria-atomic="true">
-    <span><strong>{progress.completed}</strong> {t({ en: "completed", id: "selesai" })}</span>
-    <span><strong>{progress.streak}</strong> streak</span>
-  </div>;
 }
 
 export function sentencePracticeKey(filter: MultiQuizFilter, mode: SentencePracticeMode): string {
