@@ -19,13 +19,13 @@
   --tenses-active: #efede8; --tenses-active-ink: #202124; --tenses-sage: #34473d;
   --timeline-line: #55565a; --timeline-activity: #f39047; --timeline-anchor: #b4b1ab;
 }
-:root[data-accent]:not([data-accent="indigo"]) .page.page-explorer {
+:root[data-accent] .page.page-explorer {
   --brand: var(--accent-brand); --brand-accent: var(--accent-brand);
   --brand-soft: var(--accent-soft); --focus-ring: var(--accent-brand);
-  --tenses-action: var(--accent-brand); --tenses-action-ink: #fff;
-  --timeline-activity: var(--accent-brand);
+  --tenses-action: var(--accent-action); --tenses-action-ink: var(--accent-action-ink);
+  --timeline-activity: var(--accent-action);
 }
-:root[data-theme="dark"][data-accent]:not([data-accent="indigo"]) .page.page-explorer {
+:root[data-theme="dark"][data-accent] .page.page-explorer {
   --brand-accent: var(--accent-highlight); --brand-soft: var(--accent-soft-dark);
   --focus-ring: var(--accent-highlight); --timeline-activity: var(--accent-highlight);
 }

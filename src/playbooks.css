@@ -17,12 +17,12 @@
   --focus-ring: #f4aa72; --pb-action: #f39047;
   --pb-active: #efede8; --pb-active-ink: #202124; --pb-sage: #34473d;
 }
-:root[data-accent]:not([data-accent="indigo"]) .page.page-playbooks {
+:root[data-accent] .page.page-playbooks {
   --brand: var(--accent-brand); --brand-accent: var(--accent-brand);
   --brand-soft: var(--accent-soft); --focus-ring: var(--accent-brand);
-  --pb-action: var(--accent-brand); --pb-action-ink: #fff;
+  --pb-action: var(--accent-action); --pb-action-ink: var(--accent-action-ink);
 }
-:root[data-theme="dark"][data-accent]:not([data-accent="indigo"]) .page.page-playbooks {
+:root[data-theme="dark"][data-accent] .page.page-playbooks {
   --brand-accent: var(--accent-highlight); --brand-soft: var(--accent-soft-dark);
   --focus-ring: var(--accent-highlight);
 }
@@ -89,10 +89,11 @@
 .page-playbooks .playbook-quiz-option { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: .8rem; color: var(--ink); font-size: .85rem; line-height: 1.7; box-shadow: none; }
 .page-playbooks .playbook-quiz-option:hover:not(:disabled) { background: var(--surface-alt); box-shadow: none; }
 .page-playbooks .playbook-quiz-option.is-correct { background: var(--pb-sage); color: var(--ink); border-color: var(--line); }
-.page-playbooks .playbook-quiz-option.is-wrong { background: var(--brand-soft); color: var(--ink); border-color: var(--focus-ring); }
+.page-playbooks .playbook-quiz-option.is-wrong { background: var(--bad-soft); color: var(--ink); border-color: var(--bad); }
 .page-playbooks .feedback { border: 0; border-radius: 13px; box-shadow: none; font-size: .85rem; align-items: flex-start; text-align: left; animation: none; }
 .page-playbooks .feedback-ok { background: var(--pb-sage); color: var(--ink); }
-.page-playbooks :is(.feedback-bad, .feedback-reveal) { background: var(--brand-soft); color: var(--ink); }
+.page-playbooks .feedback-bad { background: var(--bad-soft); color: var(--ink); }
+.page-playbooks .feedback-reveal { background: var(--notice-soft); color: var(--ink); }
 .page-playbooks .playbook-roleplay-intro { border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
 .page-playbooks .playbook-roleplay-desc { font-size: .8rem; line-height: 1.8; }
 .page.page-playbooks .playbook-roleplay-chip { background: var(--surface-alt); color: var(--ink); border: 0; border-radius: 999px; font-weight: 500; }
@@ -104,7 +105,7 @@
 .page.page-playbooks .playbook-bubble-ai { background: var(--brand-soft); }
 .page.page-playbooks .playbook-bubble-user { background: var(--pb-sage); }
 .page.page-playbooks .playbook-roleplay-feedback { background: var(--pb-sage); color: var(--ink); border: 0; border-radius: 12px; }
-.page.page-playbooks .playbook-roleplay-feedback.has-revision { background: var(--brand-soft); }
+.page.page-playbooks .playbook-roleplay-feedback.has-revision { background: var(--notice-soft); }
 .page-playbooks .apply-answer { background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; box-shadow: none; }
 .page-playbooks .sheet-panel { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 .page-playbooks .sheet-close { border: 0; border-radius: 50%; background: var(--surface-alt); color: var(--ink); box-shadow: none; }
