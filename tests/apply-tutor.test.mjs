@@ -8,7 +8,7 @@ const start = { mode: "apply", action: "start", locale: "id", focus, history: []
 const question = { question: "What have you been learning recently, and for how long?", hint: "Ceritakan kegiatan dan durasinya dengan have/has been + V-ing." };
 const turn = { ...start, action: "review", ...question, answer: "I have been learning English for three months." };
 const met = { outcome: "met", targetStatus: "met", feedback: "Durasi belajarmu jelas dan polanya tepat.",
-  evidence: "have been learning", hint: "", correction: "", nextQuestion: "What have you been doing to practise your English this week?", nextHint: "Ceritakan kegiatan latihanmu minggu ini." };
+  evidence: "have been learning", hint: "", correction: "" };
 
 async function submit(body, gemini = "apply-test", groq) {
   const req = { method: "POST", body, headers: { "content-type": "application/json" } };
@@ -40,8 +40,6 @@ test("valid language without the target invites development without inventing a 
     hint: "Tambahkan sejak kapan kamu belajar dengan have been + V-ing.", correction: "fabricated answer" });
   assert.equal(review.outcome, "develop");
   assert.equal(review.correction, "");
-  assert.equal(review.nextQuestion, "");
-  assert.equal(review.nextHint, "");
 });
 
 test("question-writing instructions preserve the question family and never claim to hear text intonation", () => {
@@ -72,10 +70,8 @@ test("the app fixes question-writing tasks and hints while AI supplies new situa
     assert.ok(prompt.hint);
     assert.throws(() => opening.parse({ situation: "Isn't she coming?" }));
     const exercise = prepareApplyPractice({ ...turn, focus: questionFocus, ...prompt });
-    const review = exercise.parse({ ...met, nextSituation: "Your friend explains they have already arranged a job in the new city." });
-    assert.match(review.nextQuestion, /job in the new city/);
-    assert.equal(review.nextHint, prompt.hint);
-    assert.throws(() => exercise.parse({ ...met, nextSituation: "Are you leaving?" }));
+    const review = exercise.parse(met);
+    assert.equal(review.outcome, "met");
     if (pattern === "confirmation") {
       assert.match(prompt.question, /Do not add a question tag/);
       assert.doesNotMatch(prompt.hint, /aren't you/);
@@ -98,26 +94,21 @@ test("the app fixes question-writing tasks and hints while AI supplies new situa
     { questionPattern: "direct", questionTagType: "amI" }]) assert.equal(prepareApplyPractice({ ...start, focus: { ...focus, ...change } }), null);
 });
 
-test("self-repair stays on the same question and success needs actual evidence", () => {
+test("single-question review validates evidence and revision fields", () => {
   const exercise = prepareApplyPractice(turn);
   assert.deepEqual(exercise.parse(met), met);
   const revise = exercise.parse({ ...met, outcome: "revise", targetStatus: "needsWork", evidence: "",
     hint: "Periksa bentuk kata kerja setelah been.", correction: "I have been learning English for three months." });
-  assert.equal(revise.nextQuestion, "");
   assert.ok(revise.correction);
   for (const change of [{ evidence: "has been working" }, { evidence: "" }, { targetStatus: "missing" },
-    { outcome: "revise", hint: "" }, { nextQuestion: question.question }, { nextHint: "" }, { feedback: 9 }]) {
+    { outcome: "revise", hint: "" }, { feedback: 9 }]) {
     assert.throws(() => exercise.parse({ ...met, ...change }));
   }
 });
 
-test("the third accepted reply ends the session and carries the full accepted context", () => {
-  const history = [{ question: "First question?", answer: "First answer." }, { question: "Second question?", answer: "Second answer." }];
-  const exercise = prepareApplyPractice({ ...turn, history });
-  assert.deepEqual(exercise.context.history, history);
-  assert.equal(exercise.context.finalQuestion, true);
-  assert.equal(exercise.parse(met).nextQuestion, "");
-  assert.equal(exercise.parse(met).nextHint, "");
+test("multi-turn history is rejected in single-question apply practice", () => {
+  const history = [{ question: "First question?", answer: "First answer." }];
+  assert.equal(prepareApplyPractice({ ...turn, history }), null);
 });
 
 test("invalid phases, context, oversized text and excess turns never reach a provider", async t => {

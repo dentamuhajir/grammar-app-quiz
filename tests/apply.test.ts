@@ -12,18 +12,19 @@ import { agreementSelections, generateAgreementQuestion } from "../src/grammar/b
 
 const focus = { label: "Present Perfect Continuous", guidance: "have/has been + V-ing", reference: "She has been studying for two hours." };
 const opening = { question: "What have you been learning recently?", hint: "Ceritakan kegiatan dan durasinya." };
-const success = { outcome: "met", targetStatus: "met", feedback: "Kegiatan dan durasimu sudah jelas.", evidence: "have been learning", hint: "", correction: "",
-  nextQuestion: "What have you been doing to practise this week?", nextHint: "Ceritakan kegiatan latihan minggu ini." };
+const success = { outcome: "met", targetStatus: "met", feedback: "Kegiatan dan durasimu sudah jelas.", evidence: "have been learning", hint: "", correction: "" };
 
 function environment() {
   const names = ["window", "document", "localStorage", "HTMLElement", "requestAnimationFrame"] as const;
   const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
   const events = new EventTarget();
+  const storage = new Map<string, string>();
   const globals = {
     window: { setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
-      addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events) },
+      addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
+      dispatchEvent: events.dispatchEvent.bind(events) },
     document: { body: { style: { overflow: "" } }, querySelector: () => null },
-    localStorage: { getItem: () => null, setItem() {} }, HTMLElement: class {},
+    localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => { storage.set(key, value); } }, HTMLElement: class {},
     requestAnimationFrame: (callback: () => void) => { callback(); return 0; },
   };
   for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: globals[name] });
@@ -58,15 +59,13 @@ test("Sentence and Topics carry the actual pattern and modal meaning into AI pra
   assert.ok(!topicApplyFocus(source).reference.includes("___"));
 });
 
-test("opening is AI-generated, revisions stay on the same question, then three successes complete the session", async t => {
+test("opening is AI-generated, review locks after one click, and new sessions respect the 60s cooldown", async t => {
   const restore = environment();
   let renderer: ReactTestRenderer | undefined;
+  let nextRenderer: ReactTestRenderer | undefined;
   const requests: Record<string, any>[] = [];
   const replies = [opening,
-    { ...success, outcome: "revise", targetStatus: "needsWork", evidence: "", feedback: "Periksa bentuk sesudah been.", hint: "Gunakan V-ing.", correction: "I have been learning English for three months.", nextQuestion: "", nextHint: "" },
-    success,
-    { ...success, nextQuestion: "How have you been practising speaking recently?" },
-    { ...success, nextQuestion: "", nextHint: "" },
+    { ...success, outcome: "revise", targetStatus: "needsWork", evidence: "", feedback: "Periksa bentuk sesudah been.", hint: "Gunakan V-ing.", correction: "I have been learning English for three months." },
   ];
   t.mock.method(globalThis, "fetch", async (_, options) => {
     requests.push(JSON.parse(options!.body as string));
@@ -82,31 +81,26 @@ test("opening is AI-generated, revisions stay on the same question, then three s
     type(r, "I have been learn English since three months."); await submit(r);
     assert.match(text(byClass(r, "feedback")[0]), /Perlu diperbaiki/);
     assert.equal(byClass(r, "apply-correction").length, 1);
-    assert.equal(button(r, "Pertanyaan berikutnya"), undefined);
     assert.equal(requests[1].history.length, 0);
-    const acceptedAnswer = "I have been learning English for three months.";
-    type(r, acceptedAnswer);
-    assert.match(text(byClass(r, "feedback")[0]), /Periksa lagi setelah revisi/);
-    assert.match(text(byClass(r, "feedback")[0]), /Gunakan V-ing/);
-    await submit(r);
-    assert.equal(requests[2].question, requests[1].question);
     assert.equal(r.root.findByType("textarea").props.readOnly, true);
-    await submit(r); // Enter on an accepted answer must not submit twice.
-    assert.equal(requests.length, 3);
-    await click(button(r, "Pertanyaan berikutnya"));
-    assert.equal(r.root.findByType("textarea").props.value, "");
-    assert.match(text(byClass(r, "apply-question")[0]), /Pertanyaan 2 \/ 3/);
-    type(r, acceptedAnswer); await submit(r);
-    assert.deepEqual(requests[3].history, [{ question: opening.question, answer: acceptedAnswer }]);
-    await click(button(r, "Pertanyaan berikutnya"));
-    type(r, acceptedAnswer); await submit(r);
-    assert.equal(requests[4].history.length, 2);
-    assert.match(text(byClass(r, "apply-summary")[0]), /Tiga jawaban selesai/);
+    assert.equal(button(r, "Sudah diperiksa").props.disabled, true);
+    await submit(r); // One check per question: repeat submits must not trigger another AI call.
+    assert.equal(requests.length, 2);
     await click(button(r, "Kembali ke latihan"));
     assert.equal(r.root.findAllByProps({ role: "dialog" }).length, 0);
     await click(button(r, "Coba pakai sendiri"));
-    assert.equal(requests.length, 5); // Reopening resumes, rather than charges another AI call.
-  } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
+    assert.equal(requests.length, 2); // Reopening resumes, rather than charges another AI call.
+    act(() => { nextRenderer = create(createElement(ApplyPractice, { focus, sessionKey: "next-question" })); });
+    const launchNext = button(nextRenderer!, "Coba pakai sendiri");
+    assert.equal(launchNext.props.disabled, true);
+    assert.match(text(launchNext), /\d+d/);
+    await click(launchNext);
+    assert.equal(requests.length, 2);
+  } finally {
+    if (nextRenderer) act(() => nextRenderer!.unmount());
+    if (renderer) act(() => renderer!.unmount());
+    restore();
+  }
 });
 
 test("AI errors preserve the draft and close ignores late responses without losing the current question", async t => {
@@ -150,6 +144,32 @@ test("missing configuration can be retried from the sheet", async t => {
     await click(button(r, "Coba lagi"));
     assert.equal(byClass(r, "apply-question").length, 1);
   } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
+});
+
+test("closing the popup before answering or while loading still enforces the 60s cooldown on another question", async t => {
+  const restore = environment();
+  let first: ReactTestRenderer | undefined;
+  let second: ReactTestRenderer | undefined;
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    return new Promise<Response>(() => {});
+  });
+  try {
+    act(() => { first = create(createElement(ApplyPractice, { focus, sessionKey: "modals-q1" })); });
+    await click(button(first!, "Coba pakai sendiri"));
+    await click(first!.root.findByProps({ className: "sheet-close" }));
+    act(() => { second = create(createElement(ApplyPractice, { focus, sessionKey: "tenses-q1" })); });
+    const launchSecond = button(second!, "Coba pakai sendiri");
+    assert.equal(launchSecond.props.disabled, true);
+    assert.match(text(launchSecond), /\d+d/);
+    await click(launchSecond);
+    assert.equal(calls, 1);
+  } finally {
+    if (second) act(() => second!.unmount());
+    if (first) act(() => first!.unmount());
+    restore();
+  }
 });
 
 test("opening and closing a Topics follow-up preserves its answer, active question and drill progress", async t => {

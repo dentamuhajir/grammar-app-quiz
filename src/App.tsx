@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { PRACTICE_LABELS } from "./grammar/labels";
 import { ArticlePractice } from "./ui/ArticlePractice";
-import { BottomSheet } from "./ui/BottomSheet";
 import { QAPractice } from "./ui/QAPractice";
 import { BasicsPractice } from "./ui/BasicsPractice";
 import { SentencePractice } from "./ui/SentencePractice";
@@ -18,7 +17,6 @@ import { AboutPage } from "./ui/AboutPage";
 import { ChangelogPage } from "./ui/ChangelogPage";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useLocale } from "./i18n/LocaleContext";
-import type { LocalizedText } from "./i18n";
 import { PracticeWorkspaceProvider } from "./ui/PracticeWorkspace";
 import {
   applyRouteMeta,
@@ -47,33 +45,12 @@ function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 }
 
 const NAV_LABELS = PRACTICE_LABELS;
+const NAV_MODES: readonly PracticeMode[] = ["sentences", "explorer", "playbooks", "articles"];
 
-const EXTRA_MODES: Array<{
-  mode: ExtraPracticeMode;
-  description: LocalizedText;
-}> = [
-  {
-    mode: "explorer",
-    description: {
-      en: "Compare verbal, nominal, passive, and question forms with verb changes and a visual timeline.",
-      id: "Bandingkan verbal, nominal, dan bentuk pertanyaan dengan perubahan kata kerja serta garis waktu.",
-    },
-  },
-  {
-    mode: "playbooks",
-    description: {
-      en: "Explore language patterns, common mistakes, and quizzes across 20 real-life scenarios.",
-      id: "Pelajari pola kalimat, kesalahan umum, dan kuis dalam 20 skenario kehidupan nyata.",
-    },
-  },
-  {
-    mode: "articles",
-    description: {
-      en: "Explore grammar in your English reading, or practice with built-in passages.",
-      id: "Bedah grammar dari bacaan bahasa Inggrismu, atau berlatih dengan teks bawaan.",
-    },
-  },
-];
+function getNavLabel(mode: PracticeMode, desktop: boolean): string {
+  if (!desktop && mode === "articles") return "Reading";
+  return NAV_LABELS[mode];
+}
 
 export default function App() {
   return <PracticeWorkspaceProvider><AppContent /></PracticeWorkspaceProvider>;
@@ -87,11 +64,6 @@ function AppContent() {
   const [routeDetail, setRouteDetail] = useState<RouteDetail | undefined>(() => readCurrentRoute(appBase).detail);
   const [routeOptions, setRouteOptions] = useState<PracticeRouteOptions | undefined>(() => readCurrentRoute(appBase).options);
   const [learningOrigin, setLearningOrigin] = useState<{ mode: "articles" | "playbooks"; detail?: RouteDetail; scrollY: number } | null>(null);
-  const [extraMode, setExtraMode] = useState<ExtraPracticeMode>(() => {
-    const initialMode = readCurrentRoute(appBase).mode;
-    return isExtraPracticeMode(initialMode) ? initialMode : "explorer";
-  });
-  const [extraOpen, setExtraOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; options?: PracticeRouteOptions; scrollY: number} | null>(null);
   const lastPractice = useRef<{ mode: "sentences" | "basics"; detail?: RouteDetail; options?: PracticeRouteOptions }>({ mode: "sentences" });
@@ -116,7 +88,6 @@ function AppContent() {
     }
     setExplorer(mode === "explorer" ? { from: practice, fromDetail: routeDetail, options: routeOptions, scrollY: window.scrollY } : null);
     setPractice(mode); setRouteDetail(detail); setRouteOptions(options);
-    if (mode === "explorer") setExtraMode(mode);
     navigateAppRoute(locale, mode, { detail, practice: options, base: appBase });
     window.scrollTo(0, 0);
   }
@@ -124,17 +95,10 @@ function AppContent() {
   function returnToLearningSource() {
     if (!learningOrigin) return;
     const { mode, detail, scrollY } = learningOrigin;
-    setPractice(mode); setRouteDetail(detail); setRouteOptions(undefined); setExtraMode(mode); setExplorer(null);
+    setPractice(mode); setRouteDetail(detail); setRouteOptions(undefined); setExplorer(null);
     navigateAppRoute(locale, mode, { detail, base: appBase });
     requestAnimationFrame(() => window.scrollTo(0, scrollY));
   }
-
-  const isExtraActive = isExtraPracticeMode(practice);
-  const navModes: PracticeMode[] = desktop
-    ? ["sentences", ...EXTRA_MODES.map(item => item.mode)]
-    : ["sentences"];
-
-  useEffect(() => { if (desktop) setExtraOpen(false); }, [desktop]);
 
   useEffect(() => {
     const initial = readCurrentRoute(appBase);
@@ -150,13 +114,9 @@ function AppContent() {
       setRouteDetail(next.detail);
       setRouteOptions(next.options);
       if (next.needsNormalize) navigateAppRoute(next.locale, next.mode, { detail: next.detail, practice: next.options, replace: true, base: appBase });
-      if (isExtraPracticeMode(next.mode)) {
-        setExtraMode(next.mode);
-      }
       if (next.mode !== "explorer") {
         setExplorer(null);
       }
-      setExtraOpen(false);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -168,7 +128,6 @@ function AppContent() {
 
   function openExplorer(source?: Question) {
     const nextDetail = source?.tense;
-    setExtraMode("explorer");
     setExplorer({
       source,
       from: practice === "explorer" || practice === "qa" || practice === "story" ? "sentences" : practice,
@@ -190,22 +149,14 @@ function AppContent() {
     setPractice(targetMode);
     setRouteDetail(targetDetail);
     setRouteOptions(previous?.options);
-    if (isExtraPracticeMode(targetMode)) {
-      setExtraMode(targetMode);
-    }
     setExplorer(null);
     navigateAppRoute(locale, targetMode, { detail: targetDetail, practice: previous?.options, base: appBase });
     requestAnimationFrame(() => window.scrollTo(0, previous?.scrollY ?? 0));
   }
 
-  function handleExtraNavClick() {
-    setExtraOpen(true);
-  }
-
   function selectExtraMode(mode: ExtraPracticeMode) {
     setLearningOrigin(null);
     setRouteOptions(undefined);
-    setExtraMode(mode);
     if (mode === "explorer") openExplorer();
     else {
       setPractice(mode);
@@ -213,7 +164,6 @@ function AppContent() {
       setExplorer(null);
       navigateAppRoute(locale, mode, { base: appBase });
     }
-    setExtraOpen(false);
   }
 
   function selectMode(mode: PracticeMode) {
@@ -241,7 +191,6 @@ function AppContent() {
 
   function openPlaybookFromChat(id: string) {
     if (!isPlaybookId(id)) return;
-    setExtraMode("playbooks");
     setPractice("playbooks");
     setRouteDetail(id);
     setExplorer(null);
@@ -250,19 +199,20 @@ function AppContent() {
   }
 
   function openChangelog() {
-    setAboutOpen(false); setExtraOpen(false);
+    setAboutOpen(false);
     selectMode("changelog");
     window.scrollTo(0, 0);
   }
 
   const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Main navigation", id: "Navigasi utama" })}>
     <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
-      {navModes.map((mode) => (
+      {NAV_MODES.map((mode) => (
         <a
           key={mode}
           href={buildAppHref(locale, mode, appBase)}
           className={desktop ? "desktop-nav-item" : "bottom-nav-item"}
           title={PRACTICE_LABELS[mode]}
+          aria-label={!desktop && mode === "articles" ? PRACTICE_LABELS[mode] : undefined}
           aria-current={practice === mode || mode === "sentences" && practice === "basics" ? "page" : undefined}
           onClick={(event) => {
             if (!isPlainLeftClick(event)) return;
@@ -271,27 +221,9 @@ function AppContent() {
           }}
         >
           <ModeIcon mode={mode} />
-          <span>{NAV_LABELS[mode]}</span>
+          <span>{getNavLabel(mode, desktop)}</span>
         </a>
       ))}
-      {!desktop && <button
-        type="button"
-        className="bottom-nav-item"
-        aria-pressed={isExtraActive}
-        aria-haspopup="dialog"
-        aria-expanded={extraOpen}
-        title={PRACTICE_LABELS[extraMode]}
-        onClick={handleExtraNavClick}
-      >
-        <ModeIcon mode={extraMode} />
-        <span className="bottom-nav-label-switch">
-          {NAV_LABELS[extraMode]}
-          <svg className="bottom-nav-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none"
-            stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m3 4.5 3 3 3-3" />
-          </svg>
-        </span>
-      </button>}
     </div>
   </nav>;
 
@@ -406,40 +338,6 @@ function AppContent() {
       <InstallPrompt showInstall={!desktop} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} onOpenChangelog={openChangelog} />
       {!desktop && navigation}
-
-      <BottomSheet
-        open={!desktop && extraOpen}
-        onClose={() => setExtraOpen(false)}
-        title={t({ en: "Explore more", id: "Jelajahi fitur lain" })}
-        footer={<a className="changelog-link" href={buildAppHref(locale, "changelog", appBase)} onClick={event => { if (!isPlainLeftClick(event)) return; event.preventDefault(); openChangelog(); }}>{t({ en: "What's new · Changelog", id: "Apa yang baru · Changelog" })} →</a>}
-      >
-        <div className="extra-mode-list">
-          {EXTRA_MODES.map((item) => {
-            const active = practice === item.mode;
-            return (
-              <a
-                key={item.mode}
-                href={buildAppHref(locale, item.mode, appBase)}
-                className={`extra-mode-card ${active ? "active" : ""}`}
-                aria-current={active ? "page" : undefined}
-                onClick={(event) => {
-                  if (!isPlainLeftClick(event)) return;
-                  event.preventDefault();
-                  selectExtraMode(item.mode);
-                }}
-              >
-                <span className="extra-mode-icon">
-                  <ModeIcon mode={item.mode} />
-                </span>
-                <span className="extra-mode-info">
-                  <strong>{PRACTICE_LABELS[item.mode]}</strong>
-                  <span>{t(item.description)}</span>
-                </span>
-              </a>
-            );
-          })}
-        </div>
-      </BottomSheet>
     </div>
   );
 }

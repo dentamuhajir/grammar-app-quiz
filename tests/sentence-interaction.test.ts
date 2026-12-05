@@ -66,7 +66,9 @@ test("context hides clue labels and remembers stable shuffled cues across typing
     assertHidden(r);
     assert.doesNotMatch(text(byClass(r, "sentence-sidebar-summary-text")[0]), /Present Simple|Verbal|Nominal|Passive/);
     const original = cues(r);
+    click(button(r, "Atur pola & filter"));
     click(r.root.findByProps({ role: "switch" }));
+    click(button(r, "Terapkan"));
     const shuffled = cues(r);
     assert.deepEqual([...shuffled].sort(), [...original].sort());
     if (original.length > 1) assert.notDeepEqual(shuffled, original);
@@ -78,6 +80,7 @@ test("context hides clue labels and remembers stable shuffled cues across typing
     assert.equal(input(r).props.value, "My unfinished answer");
     act(() => r.unmount()); renderer = mount();
     assertHidden(renderer);
+    click(button(renderer, "Atur pola & filter"));
     assert.equal(renderer.root.findByProps({ role: "switch" }).props["aria-checked"], true);
     assert.equal(loadSentenceSettings().practiceMode, "context");
   } finally { if (renderer) act(() => renderer!.unmount()); restore(); }

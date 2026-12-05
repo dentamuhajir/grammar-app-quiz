@@ -55,19 +55,17 @@ const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preven
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
 
-test("Changelog opens through About and the mobile feature menu and returns to the learner's draft", () => {
+test("Changelog opens through About on desktop and mobile and returns to the learner's draft", () => {
   for (const desktop of [true, false]) {
     const env = environment(desktop); let r: ReactTestRenderer | undefined;
     try {
       r = mountApp();
       edit(r, "sentence-answer", "Keep this practice draft");
-      if (desktop) click(byClass(r, "about-info-button")[0]);
-      else click(byClass(r, "bottom-nav-item").find(node => node.type === "button")!);
+      click(byClass(r, "about-info-button")[0]);
       click(byClass(r, "changelog-link")[0]);
       assert.equal(env.location.pathname, "/id/changelog");
       assert.equal(byClass(r, "changelog-page").length, 1);
       assert.equal(r.root.findAllByProps({ id: "sentence-answer" }).length, 0);
-      assert.equal(byClass(r, "extra-mode-list").length, 0);
       const back = byClass(r, "changelog-page-nav")[0].findAllByType("a")[0];
       click(back);
       assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "Keep this practice draft");
@@ -407,7 +405,7 @@ test("workspace counts each canonical occurrence once and keys filters by meanin
   assert.notEqual(sentencePracticeKey(STARTER_SENTENCE_FILTER, "arrange"), sentencePracticeKey(STARTER_SENTENCE_FILTER, "context"));
 });
 
-test("mobile App uses the same picker, applies a focused draft and hides Chat/Stories from the extra menu", () => {
+test("mobile App uses the same picker, applies a focused draft and exposes all 4 primary modes directly in bottom nav", () => {
   const env = environment(false); let r: ReactTestRenderer | undefined;
   try {
     r = mountApp(); click(byClass(r, "filter-pill-bar")[0]);
@@ -419,15 +417,18 @@ test("mobile App uses the same picker, applies a focused draft and hides Chat/St
     click(button(r, "Isian"));
     assert.equal(env.location.pathname, "/id/sentences/gerunds/fill-in");
     assert.equal(byClass(r, "sheet-backdrop").length, 0);
-    const extra = byClass(r, "bottom-nav-item").find(node => node.type === "button")!;
-    click(extra);
-    const menu = byClass(r, "extra-mode-list")[0];
+    const nav = byClass(r, "bottom-nav")[0];
+    assert.equal(nav.findAllByType("button").length, 0);
+    const links = nav.findAllByType("a");
+    assert.deepEqual(links.map(text), ["Practice", "Tenses", "Playbooks", "Reading"]);
+    assert.equal(links[3].props["aria-label"], "Reading Lab");
     assert.equal(byClass(r, "background-music").length, 0);
     assert.equal(byClass(r, "sentence-session-progress").length, 0);
-    assert.deepEqual(menu.findAllByType("strong").map(text), ["Tenses", "Playbooks", "Reading Lab"]);
-    assert.equal(menu.findAllByType("a").length, 3);
-    assert.match(text(menu), /Reading Lab|Tenses|Playbooks/);
-    assert.doesNotMatch(text(menu), /Chat|Stories|Story Challenge/);
+    assert.doesNotMatch(text(nav), /Topics|Chat|Stories|Story Challenge/);
+    click(links[2]);
+    assert.equal(env.location.pathname, "/id/playbooks");
+    click(byClass(r, "bottom-nav")[0].findAllByType("a")[3]);
+    assert.equal(env.location.pathname, "/id/articles");
   } finally { if (r) act(() => r!.unmount()); env.restore(); }
 });
 

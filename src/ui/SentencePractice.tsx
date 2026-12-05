@@ -473,7 +473,7 @@ export function SentencePractice({
     });
   }, [workspace, filter, practiceMode]);
 
-  function applyFilter(selected: MultiQuizFilter, mode: SentencePracticeMode, general?: MultiQuizFilter) {
+  function applyFilter(selected: MultiQuizFilter, mode: SentencePracticeMode, general?: MultiQuizFilter, nextShuffle?: boolean) {
     onBeforeSettingsChange?.({ filter, practiceMode });
     const activeFilter = mode === "arrange" ? selected : { ...selected, focus: undefined };
     if (!activeFilter.focus || activeFilter.focus === "relativeClause" && !usesStructureBank(activeFilter.focus, activeFilter.focusPattern)) generalFilter.current = { ...activeFilter, focus: undefined, focusPattern: undefined };
@@ -481,6 +481,7 @@ export function SentencePractice({
     saveSentenceSettings({ filter: activeFilter, generalFilter: generalFilter.current, practiceMode: mode });
     setFilter(activeFilter);
     selectPracticeMode(mode, !activeFilter.focus);
+    if (typeof nextShuffle === "boolean") changeShuffle(nextShuffle);
     onFocusChange?.(activeFilter.focus, { filter: activeFilter, practiceMode: mode });
     setGuideOpen(false);
     setMaterialOpen(false);
@@ -581,12 +582,6 @@ export function SentencePractice({
             )}
 
           </div>
-          {hasWordCues && <button type="button" className="cue-switch" role="switch"
-            aria-checked={shuffle} onClick={() => changeShuffle(!shuffle)}>
-            {t({ en: "Shuffle cues", id: "Acak bahan" })}
-            <span aria-hidden="true" className="cue-switch-track" />
-          </button>}
-
           </div>
 
           {activePracticeMode === "context" && (
@@ -775,6 +770,7 @@ export function SentencePractice({
         generalFilter={generalFilter.current}
         practiceMode={activePracticeMode}
         generalPracticeMode={generalPracticeMode.current}
+        shuffle={shuffle}
         variant="dialog"
         onClose={() => setFiltersOpen(false)}
         onApply={applyFilter}
@@ -784,6 +780,7 @@ export function SentencePractice({
       <BottomSheet
         open={!desktop && materialOpen}
         closeButtonOnly
+        panelClassName="sheet-panel-fullscreen"
         onClose={() => { setMaterialOpen(false); onGuideChange?.(false); }}
         title={t({ en: "Sentence guide", id: "Materi kalimat" })}
       >
@@ -793,6 +790,7 @@ export function SentencePractice({
       <BottomSheet
         open={!desktop && guideOpen}
         closeButtonOnly
+        panelClassName="sheet-panel-fullscreen"
         onClose={() => setGuideOpen(false)}
         title={solved
           ? t({ en: "Formula & Answer Explanation", id: "Rumus & Penjelasan Jawaban" })

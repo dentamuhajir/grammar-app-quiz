@@ -39,13 +39,14 @@ function FilterSection({ title, accordion, disabled, children }: {
   </details> : fields;
 }
 
-export function SentenceFilters({ filter, generalFilter, practiceMode, generalPracticeMode = practiceMode, onClose, onApply, onOpenTopic, variant = "dialog" }: {
+export function SentenceFilters({ filter, generalFilter, practiceMode, generalPracticeMode = practiceMode, shuffle = false, onClose, onApply, onOpenTopic, variant = "dialog" }: {
   filter: MultiQuizFilter;
   generalFilter: MultiQuizFilter;
   practiceMode: SentencePracticeMode;
   generalPracticeMode?: SentencePracticeMode;
+  shuffle?: boolean;
   onClose: () => void;
-  onApply: (filter: MultiQuizFilter, practiceMode: SentencePracticeMode, generalFilter: MultiQuizFilter) => void;
+  onApply: (filter: MultiQuizFilter, practiceMode: SentencePracticeMode, generalFilter: MultiQuizFilter, shuffle?: boolean) => void;
   variant?: "dialog" | "sidebar";
   onOpenTopic?: (topic: BasicsFilter) => void;
 }) {
@@ -56,6 +57,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
   const [draft, setDraft] = useState<MultiQuizFilter>(() => copySentenceFilter(filter));
   const [topicQuery, setTopicQuery] = useState("");
   const [mode, setMode] = useState(practiceMode);
+  const [shuffleDraft, setShuffleDraft] = useState(shuffle);
   const generalMode = useRef(generalPracticeMode);
   const presetGroup = useId();
   const desktop = useDesktopLayout();
@@ -66,6 +68,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
     setDraft(copySentenceFilter(STARTER_SENTENCE_FILTER));
     setGeneralDraft(copySentenceFilter(STARTER_SENTENCE_FILTER));
     setMode("arrange");
+    setShuffleDraft(false);
     generalMode.current = "arrange";
     setReasonTenses(undefined);
     setTenseExpanded(true);
@@ -168,14 +171,14 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
       : undefined;
 
   const nextGeneral = draft.focus ? generalDraft : { ...activeDraft, focus: undefined, focusPattern: undefined };
-  const selectionKey = JSON.stringify([activeDraft, mode, nextGeneral]);
+  const selectionKey = JSON.stringify([activeDraft, mode, nextGeneral, shuffleDraft]);
   const appliedSelection = useRef(selectionKey);
   useEffect(() => {
     // Keep incomplete selections editable without replacing the current exercise.
     if (variant !== "sidebar" || validationMessage || appliedSelection.current === selectionKey) return;
     appliedSelection.current = selectionKey;
-    onApply(activeDraft, mode, nextGeneral);
-  }, [variant, validationMessage, selectionKey, onApply, activeDraft, mode, nextGeneral]);
+    onApply(activeDraft, mode, nextGeneral, shuffleDraft);
+  }, [variant, validationMessage, selectionKey, onApply, activeDraft, mode, nextGeneral, shuffleDraft]);
 
   const feedback = <div id="sentence-filter-feedback" className="sentence-filter-feedback" aria-live="polite">
     {validationMessage && <p className="hint">{validationMessage}</p>}
@@ -184,7 +187,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
     {feedback}
     <button type="button" className="btn btn-primary" disabled={empty || !supported}
       aria-describedby={validationMessage ? "sentence-filter-feedback" : undefined}
-      onClick={() => onApply(activeDraft, mode, nextGeneral)}>{t({ en: "Apply", id: "Terapkan" })}</button>
+      onClick={() => onApply(activeDraft, mode, nextGeneral, shuffleDraft)}>{t({ en: "Apply", id: "Terapkan" })}</button>
   </>;
   const fields = <div className="sheet-form sentence-filter-layout">
       <div className="sentence-filter-column">
@@ -422,6 +425,15 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
         <summary>{t({ en: "Hints & practice modes", id: "Bantuan & latihan lainnya" })}</summary>
         <PracticeModePicker value={mode} onChange={setMode} compact={variant === "sidebar"} />
       </details>}
+      {mode !== "translate" && <fieldset className="sentence-filter-group">
+        <legend>{t({ en: "Word cues", id: "Bahan kata" })}</legend>
+        <button type="button" className="cue-switch cue-switch-setting" role="switch"
+          aria-checked={shuffleDraft} onClick={() => setShuffleDraft(value => !value)}>
+          <span>{t({ en: "Shuffle cues", id: "Acak bahan" })}</span>
+          <span aria-hidden="true" className="cue-switch-track" />
+        </button>
+        <small>{t({ en: "Randomize the order of word cues so you build sentences without relying on the shown sequence.", id: "Acak urutan bahan kata agar menyusun kalimat tidak bergantung pada urutan tampilan." })}</small>
+      </fieldset>}
       </div>
     </div>;
 
@@ -438,7 +450,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
   </aside>;
 
   return <BottomSheet open swipeToClose={false} onClose={onClose} title={t({ en: "Practice settings", id: "Pengaturan latihan" })}
-    panelClassName="sentence-settings-panel" footer={footer}>
+    panelClassName="sentence-settings-panel sheet-panel-fullscreen" footer={footer}>
     {fields}
   </BottomSheet>;
 }

@@ -328,6 +328,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
       <BottomSheet
         open={!desktop && hintOpen}
         closeButtonOnly
+        panelClassName="sheet-panel-fullscreen"
         onClose={() => setHintOpen(false)}
         title={t({ en: "Hint & Question Rule", id: "Hint & Aturan Soal" })}
       >
@@ -350,6 +351,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
       <BottomSheet
         open={!desktop && topicGuideOpen}
         closeButtonOnly
+        panelClassName="sheet-panel-fullscreen"
         onClose={() => { setTopicGuideOpen(false); onGuideChange?.(false); }}
         title={t({ en: `Guide: ${BASICS_LABELS[question.topic]}`, id: `Panduan: ${BASICS_LABELS[question.topic]}` })}
       >
@@ -531,6 +533,7 @@ export function BasicsPractice({
 
       <BottomSheet
         open={!desktop && filtersOpen}
+        panelClassName="sheet-panel-fullscreen"
         onClose={() => { setFiltersOpen(false); setSearch(""); }}
         title={t({ en: "Choose Grammar Topic", id: "Pilih Topik Grammar" })}
       >
