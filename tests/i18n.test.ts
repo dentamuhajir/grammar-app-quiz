@@ -1,3 +1,6 @@
+import { SENTENCE_TOPIC_BINDINGS } from "../src/grammar/topicCatalog";
+import { selectSentenceFocus, STARTER_SENTENCE_FILTER } from "../src/grammar/sentenceSettings";
+import { sentencePracticeKey } from "../src/ui/PracticeWorkspace";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
@@ -29,6 +32,62 @@ import {
   TOPIC_SLUGS,
   type PracticeMode,
 } from "../src/routing";
+
+test("legacy topic and sentence URLs retain their exercise intent and normalize to Sentences in both languages and bases", () => {
+  for (const base of ["/", "/grammar/"]) for (const locale of ["en", "id"] as const) {
+    const prefix = `${base === "/" ? "" : "/grammar"}${locale === "id" ? "/id" : ""}`;
+    for (const topic of Object.keys(TOPIC_SLUGS) as BasicsTopic[]) {
+      for (const entry of ["topics", "basics"]) {
+        const old = parseAppRoute(`${prefix}/${entry}/${topic}`, base);
+        assert.deepEqual(old, { locale, mode: "basics", detail: topic, needsNormalize: true });
+        const next = buildAppHref(locale, old.mode, base, old.detail);
+        assert.match(next, /\/sentences\/.+\/fill-in$/);
+        assert.equal(parseAppRoute(next, base).needsNormalize, false);
+      }
+    }
+    for (const focus of SENTENCE_FOCUSES) {
+      const old = parseAppRoute(`${prefix}/sentences/${FOCUS_SLUGS[focus]}`, base);
+      assert.deepEqual(old, { locale, mode: "sentences", detail: focus, needsNormalize: true });
+      assert.equal(parseAppRoute(buildAppHref(locale, old.mode, base, old.detail), base).detail, focus);
+    }
+  }
+  assert.equal(parseAppRoute("/sentences/articles/build").mode, "basics");
+  assert.equal(parseAppRoute("/sentences/prepositions/build/time-prepositions").detail, "timePrepositions");
+  assert.equal(parseAppRoute("/sentences/adjectives/build/frequency-adverbs").detail, "frequencyAdverbs");
+  assert.deepEqual(parseAppRoute("/__proto__"), { locale: "en", mode: "sentences", needsNormalize: true });
+});
+
+test("shareable Sentence configurations roundtrip supported engines, general modes and question patterns", () => {
+  for (const focus of [undefined, ...SENTENCE_FOCUSES]) {
+    const filter = selectSentenceFocus(STARTER_SENTENCE_FILTER, STARTER_SENTENCE_FILTER, focus);
+    for (const locale of ["en", "id"] as const) {
+      const href = buildAppHref(locale, "sentences", "/grammar/", focus, { view: "guide", filter, practiceMode: "arrange" });
+      const parsed = parseAppRoute(href, "/grammar/");
+      assert.equal(parsed.needsNormalize, false, href);
+      assert.equal(parsed.options?.view, "guide");
+      assert.ok(parsed.options?.filter);
+      assert.equal(sentencePracticeKey(parsed.options.filter, "arrange"), sentencePracticeKey(filter, "arrange"));
+    }
+  }
+  for (const practiceMode of ["context", "translate"] as const) {
+    const href = buildAppPath("id", "sentences", undefined, { filter: STARTER_SENTENCE_FILTER, practiceMode });
+    assert.equal(parseAppRoute(href).options?.practiceMode, practiceMode);
+  }
+  const question = parseAppRoute("/id/sentences/questions/fill-in?pattern=tags&view=guide");
+  assert.deepEqual(question.options, { view: "guide", pattern: "tags" });
+  assert.equal(question.needsNormalize, false);
+});
+
+test("invalid, stale and duplicate practice query values normalize without admitting unsupported filters", () => {
+  for (const suffix of ["pattern=tags&pattern=echo", "view=unknown", "tenses=bogus", "forms=bad", "practice=translate", "function=bogus", "rare=banana"]) {
+    const route = parseAppRoute(`/sentences/modals/build?${suffix}`);
+    assert.equal(route.needsNormalize, true, suffix);
+    const normalized = parseAppRoute(buildAppPath(route.locale, route.mode, route.detail, route.options));
+    assert.equal(normalized.needsNormalize, false, suffix);
+  }
+  assert.equal(parseAppRoute("/sentences/articles/fill-in?pattern=tags").options, undefined);
+  assert.equal(parseAppRoute("/articles?view=guide").needsNormalize, true);
+});
 
 test("About tells the creator's story in both languages with direct routes and no donation flow", () => {
   for (const locale of ["en", "id"] as const) {
@@ -399,7 +458,7 @@ test("Grammar Topics (all 28 guides, sublabels, 721 questions, mistakeHint & UI)
 test("URL routing maps default EN at root and ID under /id across all modes and bases", () => {
   assert.deepEqual(parseAppRoute("/"), { locale: "en", mode: "sentences", needsNormalize: false });
   assert.deepEqual(parseAppRoute("/sentences"), { locale: "en", mode: "sentences", needsNormalize: false });
-  assert.deepEqual(parseAppRoute("/topics"), { locale: "en", mode: "basics", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/topics"), { locale: "en", mode: "basics", needsNormalize: true });
   assert.deepEqual(parseAppRoute("/tenses"), { locale: "en", mode: "explorer", needsNormalize: false });
   assert.deepEqual(parseAppRoute("/playbooks"), { locale: "en", mode: "playbooks", needsNormalize: false });
   assert.deepEqual(parseAppRoute("/articles"), { locale: "en", mode: "articles", needsNormalize: false });
@@ -408,7 +467,7 @@ test("URL routing maps default EN at root and ID under /id across all modes and 
 
   assert.deepEqual(parseAppRoute("/id"), { locale: "id", mode: "sentences", needsNormalize: false });
   assert.deepEqual(parseAppRoute("/id/sentences"), { locale: "id", mode: "sentences", needsNormalize: false });
-  assert.deepEqual(parseAppRoute("/id/topics"), { locale: "id", mode: "basics", needsNormalize: false });
+  assert.deepEqual(parseAppRoute("/id/topics"), { locale: "id", mode: "basics", needsNormalize: true });
   assert.deepEqual(parseAppRoute("/id/tenses"), { locale: "id", mode: "explorer", needsNormalize: false });
   assert.deepEqual(parseAppRoute("/id/playbooks"), { locale: "id", mode: "playbooks", needsNormalize: false });
   assert.deepEqual(parseAppRoute("/id/articles"), { locale: "id", mode: "articles", needsNormalize: false });
@@ -428,10 +487,10 @@ test("URL routing maps default EN at root and ID under /id across all modes and 
   });
   assert.equal(buildAppHref("en", "sentences", "/"), "/");
   assert.equal(buildAppHref("id", "sentences", "/"), "/id");
-  assert.equal(buildAppHref("en", "basics", "/"), "/topics");
+  assert.equal(buildAppHref("en", "basics", "/"), "/sentences/mixed");
   assert.equal(buildAppHref("id", "explorer", "/"), "/id/tenses");
   assert.equal(buildAppHref("en", "sentences", "/grammar-app-quiz/"), "/grammar-app-quiz/");
-  assert.equal(buildAppHref("id", "basics", "/grammar-app-quiz/"), "/grammar-app-quiz/id/topics");
+  assert.equal(buildAppHref("id", "basics", "/grammar-app-quiz/"), "/grammar-app-quiz/id/sentences/mixed");
 
   // Every mode has distinct EN & ID titles/descriptions and round-trips through buildAppPath
   for (const mode of Object.keys(ROUTE_SEO) as PracticeMode[]) {
@@ -470,7 +529,7 @@ test("deep-link routing covers all 12 tenses, 28 topics, and 15 sentence focuses
     assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
     for (const locale of ["en", "id"] as const) {
       const path = buildAppPath(locale, "basics", topic);
-      assert.equal(path, `${locale === "id" ? "/id" : ""}/topics/${slug}`);
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/sentences/${slug}/fill-in`);
       assert.deepEqual(parseAppRoute(path), { locale, mode: "basics", detail: topic, needsNormalize: false });
       const meta = getRouteMeta(locale, "basics", topic);
       assert.ok(meta.title.includes(BASICS_LABELS[topic]));
@@ -487,7 +546,8 @@ test("deep-link routing covers all 12 tenses, 28 topics, and 15 sentence focuses
     assert.match(slug, /^[a-z]+(-[a-z]+)*$/);
     for (const locale of ["en", "id"] as const) {
       const path = buildAppPath(locale, "sentences", focus);
-      assert.equal(path, `${locale === "id" ? "/id" : ""}/sentences/${slug}`);
+      const binding = SENTENCE_TOPIC_BINDINGS[focus];
+      assert.equal(path, `${locale === "id" ? "/id" : ""}/sentences/${TOPIC_SLUGS[binding.topicId]}/build${binding.scope === "subtopic" ? `/${slug}` : ""}`);
       assert.deepEqual(parseAppRoute(path), { locale, mode: "sentences", detail: focus, needsNormalize: false });
       const meta = getRouteMeta(locale, "sentences", focus);
       assert.ok(meta.title.includes("Grammar Drill"));
@@ -606,7 +666,7 @@ test("all playbook language maps and quiz kinds render in EN and ID without tran
         }
         for (const link of situation.links!) {
           const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
-          assert.ok(html.includes(`href="${buildAppHref(locale, mode, "/", link.id)}"`));
+          assert.ok(html.includes(`href="${buildAppHref(locale, mode, "/", link.id, link.kind === "topic" ? { view: "guide" } : undefined)}"`));
         }
       }
       if (locale === "en") assert.doesNotMatch(html, /Kesalahan umum|Pelajari grammar ini|should \(saran\)|could \(opsi\)/);

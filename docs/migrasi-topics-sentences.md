@@ -2,8 +2,8 @@
 
 Keputusan produk dicatat pada 5 Desember 2026. Tahap 1 memetakan implementasi
 yang tersedia sebagai dasar penggabungan navigasi, materi, dan latihan berikutnya.
-Tahap 3 sudah menyatukan sesi dan menu utama Sentences. Migrasi URL dan intent
-tautan materi tetap menjadi tahap 4.
+Tahap 3 menyatukan sesi dan menu utama Sentences. Tahap 4 sudah memigrasikan URL
+serta intent tautan materi dari Articles dan Playbooks.
 
 ## Keputusan dan cakupan
 
@@ -201,6 +201,65 @@ TypeScript/build produksi berhasil, dan audit inventaris cocok dengan provider
 yang aktif. Enam tes baru pada suite navigasi menguji sesi bersama dan identitas
 soal di atas. Menu tunggal diuji pada kedua bahasa, desktop, dan mobile.
 
+## Hasil tahap 4
+
+Seluruh tautan baru dibuat melalui [routing.ts](../src/routing.ts) dan
+[practiceRoutes.ts](../src/practiceRoutes.ts), memakai pemilik topik pada katalog.
+Nama mode internal `basics`, ID topik/fokus, dan format preferensi v1 tetap sama.
+
+| Tujuan | Contoh URL EN |
+| --- | --- |
+| Latihan Tense | `/` (alias `/sentences` tetap diterima) |
+| Campuran Topik | `/sentences/mixed` |
+| Isian topik | `/sentences/articles/fill-in` |
+| Susun kalimat topik | `/sentences/modals/build` |
+| Susun dalam cakupan subtopik | `/sentences/prepositions/build/time-prepositions` |
+| Materi topik | `/sentences/articles/fill-in?view=guide` |
+
+Versi Indonesia memakai awalan `/id`. Base path GitHub Pages tetap didukung.
+`/topics/:topic`, `/basics/:topic`, dan `/sentences/:focus` lama dibuka sesuai
+jenis latihan asal, lalu alamat dinormalisasi dengan `history.replaceState`.
+Contoh: `/sentences/modals` lama tetap menuju Susun, sementara `/topics/modals`
+menuju Isian. Alias camelCase tetap dikenali. Topik tanpa provider Susun jatuh
+ke Isian topik yang sama. Normalisasi ini berlangsung di aplikasi, bukan HTTP
+redirect dari server.
+
+- **Pelajari** dari Articles/Playbooks membuka materi topik melalui `view=guide`:
+  panel pendamping di desktop, sheet di mobile. **Latihan** dari Playbooks
+  membuka provider Susun yang sesuai. Referensi tense tetap membuka Tenses
+  Explorer. Seluruhnya juga mempunyai `href` untuk dibuka di tab baru.
+- Tombol kembali ke Articles/Playbooks mempertahankan komponen sumber selama
+  kunjungan materi: teks, kalimat/frasa terpilih, pencarian, tab, dan posisi
+  sumber tidak diinisialisasi ulang. Membuka materi tidak meminta analisis AI
+  baru. Kembali dari Explorer juga membawa opsi latihan asal.
+- Filter yang diterapkan tersimpan pada query: tense, jenis/bentuk kalimat,
+  pola, keluarga gerund, fungsi/waktu modal, serta Konteks/Terjemahkan. Pilihan
+  pola pertanyaan Isian memakai `pattern`. URL yang berisi konfigurasi eksplisit
+  mengungguli preferensi browser. Query tidak sah dibersihkan; filter memakai
+  validator yang sama dengan preferensi.
+- Pergantian bahasa mempertahankan konfigurasi, intent materi, dan draft sesi.
+  Back/forward memulihkan konfigurasi beserta draft terkait. Parameter lain dan
+  hash dipertahankan, sedangkan parameter latihan lama dibersihkan saat pindah
+  fitur. Menutup materi atau memajukan soal menghapus `view=guide`.
+- Metadata canonical/hreflang mengikuti jalur Sentences baru, tanpa varian
+  query materi/filter. Referensi `topicIds`/`tenseIds` Articles dan jenis tautan
+  Playbooks tetap menggunakan ID lama yang valid; API/cache tidak dimigrasi atau
+  dianalisis ulang.
+
+Reload tetap memulai sesi soal baru. Konfigurasi pada URL dipulihkan, tetapi
+draft, closure generator, serta tombol kembali ke sumber hanya berlaku pada
+instance aplikasi yang masih hidup. Ini bukan penyimpanan riwayat lintas tab.
+
+Verifikasi tahap 4 pada 5 Desember 2026: seluruh `npm test` lulus (228 tes),
+TypeScript/build produksi berhasil, dan audit inventaris tetap cocok: 28 topik,
+15 fokus, 737 soal tersimpan. Tujuh tes baru mencakup alias lintas bahasa/base,
+roundtrip konfigurasi, query tidak sah, materi desktop/mobile, history/draft,
+return Playbooks, serta return Articles tanpa request AI. Chrome lokal terpisah
+pada 1440x1000 dan 390x844 memeriksa normalisasi, intent materi, locale/draft,
+history, reload pola pertanyaan, metadata dan koneksi sumber. Tidak ditemukan
+overflow horizontal atau exception runtime pada skenario tersebut. Tahap 5
+tetap mencakup pemeriksaan rilis yang lebih luas.
+
 ## Urutan tahap dan batas selesai
 
 | Tahap | Hasil | Status |
@@ -208,7 +267,7 @@ soal di atas. Menu tunggal diuji pada kedua bahasa, desktop, dan mobile.
 | 1. Katalog dan pemetaan | 28 topik, enam kategori, 15 fokus, materi/provider/filter, kaitan lintas fitur dan tes konsistensi | Selesai |
 | 2. Struktur Sentences | Sidebar terpadu, pengaturan relevan, label Latihan Tense; hide Chat/Stories diterapkan bersama navigasi | Selesai |
 | 3. Integrasi latihan | Sesi/draft/progres bersama, materi/checker/provider tetap sesuai, mode lama dipertahankan, menu Sentences tunggal | Selesai |
-| 4. Routing dan koneksi | Tautan Articles/Playbooks, alias URL lama, preferensi, panel materi dan bahasa | Belum dikerjakan |
+| 4. Routing dan koneksi | Tautan Articles/Playbooks, alias URL lama, preferensi, panel materi dan bahasa | Selesai |
 | 5. Verifikasi dan rilis | Verifikasi menyeluruh perilaku, link, desktop/mobile, keyboard, metadata dan build; menu Topics sudah disembunyikan pada tahap 3 | Belum dikerjakan |
 | 6. Perluasan dinamis | Generator konstruksi diperluas menurut kesiapan data/checker | Belum dikerjakan |
 

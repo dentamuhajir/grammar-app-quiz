@@ -48,6 +48,7 @@ import { PracticeProgress, sentencePracticeKey, usePracticeProgress, usePractice
 
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
+import type { PracticeRouteOptions } from "../practiceRoutes";
 
 const SHUFFLE_KEY = "grammar-drill.shuffle-sentence-cues.v1";
 type RememberedSettings = SentenceSettings & { generalPracticeMode: SentencePracticeMode };
@@ -204,23 +205,31 @@ export function SentencePractice({
   routeActive,
   onFocusChange,
   onOpenTopic,
+  routeOptions, onGuideChange, onBeforeSettingsChange,
 }: {
   onExplore: (question: Question) => void;
   initialFilter?: MultiQuizFilter;
   onBack?: () => void;
   routeFocus?: MultiQuizFilter["focus"];
   routeActive?: boolean;
-  onFocusChange?: (focus: MultiQuizFilter["focus"]) => void;
+  onFocusChange?: (focus: MultiQuizFilter["focus"], settings?: PracticeRouteOptions) => void;
   onOpenTopic?: (topic: BasicsFilter) => void;
+  routeOptions?: PracticeRouteOptions; onGuideChange?: (open: boolean) => void;
+  onBeforeSettingsChange?: (settings: PracticeRouteOptions) => void;
 }) {
   const { locale, t } = useLocale();
   const workspace = usePracticeWorkspace();
   const [initialSettings] = useState(() => {
     const saved = loadSentenceSettings();
     const generalPracticeMode = saved.filter.focus ? loadPracticeMode() : saved.practiceMode;
+    if (routeOptions?.filter) return {
+      filter: copySentenceFilter(routeOptions.filter), practiceMode: routeOptions.practiceMode ?? "arrange" as const,
+      generalFilter: routeOptions.filter.focus ? saved.generalFilter : copySentenceFilter(routeOptions.filter),
+      generalPracticeMode: routeOptions.filter.focus ? generalPracticeMode : routeOptions.practiceMode ?? "arrange" as const,
+    };
     const requestedFocus = routeActive !== undefined ? routeFocus : saved.filter.focus;
     const remembered = workspace?.read<RememberedSettings>(`settings:${requestedFocus ?? "general"}`);
-    if (!initialFilter && remembered) return { ...remembered, generalFilter: saved.generalFilter, generalPracticeMode };
+    if (!initialFilter && remembered) return { ...remembered, practiceMode: routeOptions?.practiceMode ?? remembered.practiceMode, generalFilter: saved.generalFilter, generalPracticeMode };
     if (initialFilter) {
       return {
         filter: copySentenceFilter(initialFilter),
@@ -244,7 +253,7 @@ export function SentencePractice({
       }
       return {
         filter: copySentenceFilter(saved.generalFilter),
-        practiceMode: generalPracticeMode,
+        practiceMode: routeOptions?.practiceMode ?? generalPracticeMode,
         generalPracticeMode,
         generalFilter: copySentenceFilter(saved.generalFilter),
       };
@@ -329,6 +338,7 @@ export function SentencePractice({
       ? { ...question, answer: result.normalizedAnswer } : question;
 
   const next = useCallback(() => {
+    onGuideChange?.(false);
     setSource(current => ({ ...current, question: current.next(), seed: Math.floor(Math.random() * 0x100000000) }));
     setInput("");
     setResult(null);
@@ -341,19 +351,29 @@ export function SentencePractice({
     setMaterialRequested(false);
     setShowWordHint(false);
     setHasIncorrectAttempt(false);
-  }, [setSource, setInput, setResult, setRevealed, setPraise, setStudyOpen, setStudyView, setMaterialRequested, setShowWordHint, setHasIncorrectAttempt]);
+  }, [onGuideChange, setSource, setInput, setResult, setRevealed, setPraise, setStudyOpen, setStudyView, setMaterialRequested, setShowWordHint, setHasIncorrectAttempt]);
 
   const solved = revealed || result?.correct === true;
   const showBadges = arrange || solved;
   const showFormBadges = activePracticeMode !== "translate" || solved;
 
   function openMaterial() {
+    onGuideChange?.(true);
     if (desktop) {
       setStudyOpen(true);
       setStudyView("material");
       setMaterialRequested(true);
     } else setMaterialOpen(true);
   }
+
+  const previousRouteGuide = useRef(false);
+  useEffect(() => {
+    if (routeOptions?.view === "guide") {
+      setStudyView("material"); setMaterialRequested(true);
+      setStudyOpen(desktop); setMaterialOpen(!desktop);
+    } else if (previousRouteGuide.current) { setStudyOpen(false); setMaterialOpen(false); }
+    previousRouteGuide.current = routeOptions?.view === "guide";
+  }, [routeOptions?.view, desktop, scope]);
 
   function openGuide() {
     if (desktop) {
@@ -431,20 +451,21 @@ export function SentencePractice({
 
   useEffect(() => {
     if (!routeActive) return;
-    if (filter.focus === routeFocus) return;
+    if (!routeOptions?.filter && filter.focus === routeFocus && !routeOptions?.practiceMode) return;
     const remembered = workspace?.read<RememberedSettings>(`settings:${routeFocus ?? "general"}`);
-    const nextFilter = remembered?.filter ?? (routeFocus
+    const nextFilter = routeOptions?.filter ?? remembered?.filter ?? (routeFocus
       ? selectSentenceFocus(filter, generalFilter.current, routeFocus)
       : copySentenceFilter(generalFilter.current));
-    const nextMode: SentencePracticeMode = remembered?.practiceMode ?? (routeFocus ? "arrange" : generalPracticeMode.current);
+    const nextMode: SentencePracticeMode = routeOptions?.practiceMode ?? (routeOptions?.filter ? "arrange" : remembered?.practiceMode ?? (routeFocus ? "arrange" : generalPracticeMode.current));
+    if (!nextFilter.focus) { generalFilter.current = copySentenceFilter(nextFilter); generalPracticeMode.current = nextMode; }
     setFilter(nextFilter);
     if (nextMode !== practiceMode) {
       setPracticeMode(nextMode);
     }
-    setMaterialOpen(false);
+    if (routeOptions?.view !== "guide") setMaterialOpen(false);
     setGuideOpen(false);
     setFiltersOpen(false);
-  }, [routeActive, routeFocus]);
+  }, [routeActive, routeFocus, routeOptions?.filter, routeOptions?.practiceMode]);
 
   useEffect(() => {
     workspace?.write<RememberedSettings>(`settings:${filter.focus ?? "general"}`, {
@@ -453,13 +474,14 @@ export function SentencePractice({
   }, [workspace, filter, practiceMode]);
 
   function applyFilter(selected: MultiQuizFilter, mode: SentencePracticeMode, general?: MultiQuizFilter) {
+    onBeforeSettingsChange?.({ filter, practiceMode });
     const activeFilter = mode === "arrange" ? selected : { ...selected, focus: undefined };
     if (!activeFilter.focus || activeFilter.focus === "relativeClause" && !usesStructureBank(activeFilter.focus, activeFilter.focusPattern)) generalFilter.current = { ...activeFilter, focus: undefined, focusPattern: undefined };
     else if (general && quizCombinations(general).length) generalFilter.current = general;
     saveSentenceSettings({ filter: activeFilter, generalFilter: generalFilter.current, practiceMode: mode });
     setFilter(activeFilter);
     selectPracticeMode(mode, !activeFilter.focus);
-    onFocusChange?.(activeFilter.focus);
+    onFocusChange?.(activeFilter.focus, { filter: activeFilter, practiceMode: mode });
     setGuideOpen(false);
     setMaterialOpen(false);
     setFiltersOpen(false);
@@ -735,7 +757,7 @@ export function SentencePractice({
       {desktop && <SentenceStudyPanel key={applicationKey} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
         view={studyView} onViewChange={setStudyView} solved={solved}
         supportsAnalysis={!question.focused || Boolean(question.focused.analysis)}
-        onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
+        onClose={() => { setStudyOpen(false); onGuideChange?.(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
         {studyView === "analysis" && solved ? explanation : hideStudyMaterial
           ? <div className="sentence-study-placeholder">
             <LightbulbIcon />
@@ -763,7 +785,7 @@ export function SentencePractice({
       <BottomSheet
         open={!desktop && materialOpen}
         closeButtonOnly
-        onClose={() => setMaterialOpen(false)}
+        onClose={() => { setMaterialOpen(false); onGuideChange?.(false); }}
         title={t({ en: "Sentence guide", id: "Materi kalimat" })}
       >
         {material}

@@ -12,7 +12,7 @@ import {
 } from "../grammar/playbooks";
 import { BASICS_LABELS, TENSE_LABELS } from "../grammar/labels";
 import { getSentenceFocusGroups } from "../grammar/sentenceSettings";
-import { buildAppHref, getAppBase, type RouteDetail } from "../routing";
+import { buildAppHref, getAppBase, type RouteDetail, type PracticeRouteOptions } from "../routing";
 import { useLocale } from "../i18n/LocaleContext";
 import { SpokenSentence } from "./SpokenSentence";
 import { useDesktopLayout } from "./useDesktopLayout";
@@ -20,7 +20,7 @@ import { useDesktopLayout } from "./useDesktopLayout";
 type PlaybookTab = "mapping" | "cheatsheet" | "quiz";
 type CompanionTab = "cheatsheet" | "quiz";
 type GrammarMode = "explorer" | "basics" | "sentences";
-type NavigateGrammar = (mode: GrammarMode, detail: RouteDetail) => void;
+type NavigateGrammar = (mode: GrammarMode, detail: RouteDetail, options?: PracticeRouteOptions) => void;
 
 function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
@@ -35,16 +35,17 @@ function GrammarLinks({ links, onNavigateRoute }: {
     <nav className="playbook-grammar-links" aria-label={t({ en: "Explore this grammar", id: "Pelajari grammar ini" })}>
       {links.map((link) => {
         const mode = link.kind === "tense" ? "explorer" : link.kind === "topic" ? "basics" : "sentences";
+        const options: PracticeRouteOptions | undefined = link.kind === "topic" ? { view: "guide" } : undefined;
         const name = link.label ? t(link.label) : link.kind === "tense" ? TENSE_LABELS[link.id]
           : link.kind === "topic" ? BASICS_LABELS[link.id]
           : getSentenceFocusGroups(locale).flatMap((group) => group.items).find((item) => item.value === link.id)?.label;
         const action = link.kind === "sentence" ? t({ en: "Practice", id: "Latihan" }) : t({ en: "Study", id: "Pelajari" });
         return (
-          <a key={`${link.kind}-${link.id}`} href={buildAppHref(locale, mode, getAppBase(), link.id)}
+          <a key={`${link.kind}-${link.id}`} href={buildAppHref(locale, mode, getAppBase(), link.id, options)}
             onClick={(event) => {
               if (!onNavigateRoute || !isPlainLeftClick(event)) return;
               event.preventDefault();
-              onNavigateRoute(mode, link.id);
+              onNavigateRoute(mode, link.id, options);
             }}>
             {action}: {name}
           </a>

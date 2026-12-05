@@ -32,6 +32,15 @@ Passive Voice dan Question Formation juga menyediakan pintasan ke Latihan Tense
 dengan filter terkait. Menu utama memakai satu **Sentences**; alamat Topics lama
 tetap dikenali untuk tautan yang sudah ada.
 
+URL topik kini berada di Sentences: `/sentences/articles/fill-in` untuk Isian,
+`/sentences/modals/build` untuk Susun, dan `/sentences/mixed` untuk Campuran
+Topik. Versi Indonesia memakai awalan `/id`. Tautan Topics/fokus lama otomatis
+dinormalisasi ke jalur baru. **Pelajari** dari Articles/Playbooks membuka materi
+melalui `view=guide`; **Latihan** membuka soal terkait. Tombol kembali menjaga
+bacaan atau Playbook asal selama sesi aplikasi. Filter yang diterapkan dan pola
+pertanyaan dapat dipulihkan melalui URL, termasuk ketika berganti bahasa atau
+memakai back/forward. Rincian ada di [catatan migrasi](docs/migrasi-topics-sentences.md).
+
 Selama tab aplikasi tetap terbuka, soal aktif, draft, hasil pemeriksaan, hint,
 dan pilihan pola dipulihkan saat berpindah topik atau Isian/Susun. Progres selesai
 dan streak dipakai bersama; membuka kembali soal selesai tidak menambah hitungan.

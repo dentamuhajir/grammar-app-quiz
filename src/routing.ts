@@ -13,6 +13,8 @@ import type { Tense } from "./grammar/types";
 import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
 import { aboutStructuredData, getAboutMeta } from "./aboutContent";
+import { parsePracticePath, parsePracticeQuery, practicePath, practiceQuery, PRACTICE_QUERY_KEYS, type PracticeRouteOptions } from "./practiceRoutes";
+export type { PracticeRouteOptions } from "./practiceRoutes";
 
 export type PracticeMode = keyof typeof PRACTICE_LABELS;
 export type SentenceFocus = NonNullable<MultiQuizFilter["focus"]>;
@@ -100,15 +102,15 @@ export function isPlaybookId(value: unknown): value is PlaybookId {
 }
 
 export function isTenseId(value: unknown): value is Tense {
-  return typeof value === "string" && value in TENSE_SLUGS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TENSE_SLUGS, value);
 }
 
 export function isBasicsTopicId(value: unknown): value is BasicsTopic {
-  return typeof value === "string" && value in TOPIC_SLUGS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TOPIC_SLUGS, value);
 }
 
 export function isSentenceFocusId(value: unknown): value is SentenceFocus {
-  return typeof value === "string" && value in FOCUS_SLUGS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(FOCUS_SLUGS, value);
 }
 
 export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description: LocalizedText }> = {
@@ -128,8 +130,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   basics: {
     title: {
-      en: "Grammar Topics — Rules, Guides & Interactive Quizzes | Grammar Drill",
-      id: "Grammar Topics — Panduan Materi & Kuis Grammar Inggris | Grammar Drill",
+      en: "Mixed Grammar Fill-in Practice | Sentences | Grammar Drill",
+      id: "Latihan Isian Grammar Campuran | Sentences | Grammar Drill",
     },
     description: {
       en: "Study 28 essential English grammar topics with visual guides and interactive quizzes, from articles and prepositions to conditionals and inversion.",
@@ -193,6 +195,7 @@ export interface ParsedRoute {
   mode: PracticeMode;
   detail?: RouteDetail;
   needsNormalize: boolean;
+  options?: PracticeRouteOptions;
 }
 
 export function normalizeBase(base = "/"): string {
@@ -242,12 +245,13 @@ function matchDetail(
 
 /**
  * Parse a pathname into `{ locale, mode, detail, needsNormalize }`.
- * - Default English lives at root: `/`, `/topics/passive-voice`, `/tenses/present-perfect`, `/sentences/modals`, `/playbooks/shared-living`
+ * - English examples: `/`, `/sentences/articles/fill-in`, `/sentences/modals/build`, `/tenses/present-perfect`.
  * - Indonesian lives under `/id`, including `/id/playbooks/shared-living`.
  * - Explicit `/en/...`, camelCase detail aliases, trailing slashes, or unknown segments mark `needsNormalize: true`.
  */
-export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
-  const relative = stripBase(pathname, base);
+export function parseAppRoute(pathname: string, base = "/", search = ""): ParsedRoute {
+  const [path, inlineSearch = ""] = pathname.split("?");
+  const relative = stripBase(path.split("#")[0], base);
   const rawSegments = relative.split("/").filter(Boolean).map((segment) => segment.toLowerCase());
 
   let locale: Locale = "en";
@@ -264,19 +268,25 @@ export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
   }
 
   const modeSegment = rawSegments[index] ?? "";
-  const matchedMode = SLUG_TO_MODE[modeSegment];
-  const mode: PracticeMode = matchedMode ?? DEFAULT_PRACTICE_MODE;
+  const matchedMode = Object.prototype.hasOwnProperty.call(SLUG_TO_MODE, modeSegment) ? SLUG_TO_MODE[modeSegment] : undefined;
+  let mode: PracticeMode = matchedMode ?? DEFAULT_PRACTICE_MODE;
 
   if (!matchedMode && modeSegment !== "") {
     needsNormalize = true;
   }
 
   const detailSegment = matchedMode ? rawSegments[index + 1] : undefined;
-  const { detail, invalidOrAlias } = matchDetail(mode, detailSegment);
+  let { detail, invalidOrAlias } = matchDetail(mode, detailSegment);
+  if (matchedMode && (mode === "sentences" || mode === "basics")) {
+    const target = parsePracticePath(rawSegments.slice(index));
+    mode = target.mode;
+    detail = target.detail;
+    invalidOrAlias = false;
+  }
   if (invalidOrAlias) {
     needsNormalize = true;
   }
-  if (rawSegments.length > index + (detail ? 2 : 1)) {
+  if (mode !== "sentences" && mode !== "basics" && rawSegments.length > index + (detail ? 2 : 1)) {
     needsNormalize = true;
   }
 
@@ -291,28 +301,25 @@ export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
     }
   }
 
-  return detail ? { locale, mode, detail, needsNormalize } : { locale, mode, needsNormalize };
+  const query = parsePracticeQuery(mode, detail, new URLSearchParams(search || inlineSearch.split("#")[0]));
+  needsNormalize ||= query.invalid;
+  const route: ParsedRoute = detail ? { locale, mode, detail, needsNormalize } : { locale, mode, needsNormalize };
+  if (query.options) route.options = query.options;
+  return route;
 }
 
 /** Build the app-relative canonical path (without Vite `base`). */
-export function buildAppPath(locale: Locale, mode: PracticeMode, detail?: RouteDetail): string {
+export function buildAppPath(locale: Locale, mode: PracticeMode, detail?: RouteDetail, options?: PracticeRouteOptions): string {
   const localePrefix = locale === "id" ? "/id" : "";
-  if (mode === "sentences") {
-    if (isSentenceFocusId(detail)) {
-      return `${localePrefix}/sentences/${FOCUS_SLUGS[detail]}`;
-    }
-    return localePrefix || "/";
-  }
-  if (mode === "basics" && isBasicsTopicId(detail)) {
-    return `${localePrefix}/topics/${TOPIC_SLUGS[detail]}`;
-  }
-  if (mode === "explorer" && isTenseId(detail)) {
-    return `${localePrefix}/tenses/${TENSE_SLUGS[detail]}`;
-  }
-  if (mode === "playbooks" && isPlaybookId(detail)) {
-    return `${localePrefix}/playbooks/${PLAYBOOK_SLUGS[detail]}`;
-  }
-  return `${localePrefix}/${MODE_SLUGS[mode]}`;
+  let path: string;
+  if (mode === "sentences" || mode === "basics") {
+    const target = practicePath(mode, detail);
+    path = target === "/" ? localePrefix || "/" : `${localePrefix}${target}`;
+  } else if (mode === "explorer" && isTenseId(detail)) path = `${localePrefix}/tenses/${TENSE_SLUGS[detail]}`;
+  else if (mode === "playbooks" && isPlaybookId(detail)) path = `${localePrefix}/playbooks/${PLAYBOOK_SLUGS[detail]}`;
+  else path = `${localePrefix}/${MODE_SLUGS[mode]}`;
+  const query = mode === "sentences" || mode === "basics" ? practiceQuery(options).toString() : "";
+  return path + (query ? `?${query}` : "");
 }
 
 /** Build a browser-ready `href` including Vite `base`. */
@@ -321,9 +328,10 @@ export function buildAppHref(
   mode: PracticeMode,
   base = "/",
   detail?: RouteDetail,
+  options?: PracticeRouteOptions,
 ): string {
   const normalizedBase = normalizeBase(base);
-  const appPath = buildAppPath(locale, mode, detail);
+  const appPath = buildAppPath(locale, mode, detail, options);
   if (normalizedBase === "/") return appPath;
   return appPath === "/" ? normalizedBase : `${normalizedBase}${appPath.slice(1)}`;
 }
@@ -337,24 +345,28 @@ export function readCurrentRoute(base = getAppBase()): ParsedRoute {
   if (typeof window === "undefined") {
     return { locale: "en", mode: DEFAULT_PRACTICE_MODE, needsNormalize: false };
   }
-  return parseAppRoute(window.location.pathname, base);
+  return parseAppRoute(window.location.pathname, base, window.location.search);
 }
 
 export function navigateAppRoute(
   locale: Locale,
   mode: PracticeMode,
-  options?: { detail?: RouteDetail; replace?: boolean; base?: string },
+  options?: { detail?: RouteDetail; replace?: boolean; base?: string; practice?: PracticeRouteOptions; historyState?: unknown },
 ): string {
   const base = options?.base ?? getAppBase();
-  const nextHref = buildAppHref(locale, mode, base, options?.detail);
+  const nextHref = buildAppHref(locale, mode, base, options?.detail, options?.practice);
   if (typeof window !== "undefined") {
-    const current = window.location.pathname;
-    if (current !== nextHref) {
-      const nextUrl = `${nextHref}${window.location.search}${window.location.hash}`;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const [path, query = ""] = nextHref.split("?");
+    const params = new URLSearchParams(window.location.search);
+    PRACTICE_QUERY_KEYS.forEach(key => params.delete(key));
+    new URLSearchParams(query).forEach((value, key) => params.set(key, value));
+    const nextUrl = `${path}${params.size ? `?${params}` : ""}${window.location.hash}`;
+    if (current !== nextUrl) {
       if (options?.replace) {
-        window.history.replaceState(null, "", nextUrl);
+        window.history.replaceState(options.historyState ?? window.history.state ?? null, "", nextUrl);
       } else {
-        window.history.pushState(null, "", nextUrl);
+        window.history.pushState(options?.historyState ?? null, "", nextUrl);
       }
     }
   }
@@ -392,11 +404,11 @@ export function getRouteMeta(
     const sublabel = getBasicsSublabel(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} — Rules, Guide & Quiz | Grammar Drill`,
+          title: `${label} — Fill-in Practice & Guide | Sentences | Grammar Drill`,
           description: `Learn ${label} (${sublabel}) with visual grammar rules and interactive practice quizzes.`,
         }
       : {
-          title: `${label} — Materi & Kuis Grammar | Grammar Drill`,
+          title: `${label} — Isian & Materi | Sentences | Grammar Drill`,
           description: `Pelajari ${label} (${sublabel}) dengan panduan visual dan kuis latihan interaktif.`,
         };
   }

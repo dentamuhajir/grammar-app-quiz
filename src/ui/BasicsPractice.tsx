@@ -42,17 +42,28 @@ export function getTopicGroups(locale: Locale = "id") {
   return locale === "en" ? TOPIC_GROUPS_EN : TOPIC_GROUPS;
 }
 
-export function BasicsSession({ filter }: { filter: BasicsFilter }) {
+export function BasicsSession({ filter, routePattern, routeGuide, onPatternRoute, onGuideChange }: {
+  filter: BasicsFilter; routePattern?: QuestionPatternFilter; routeGuide?: boolean;
+  onPatternRoute?: (pattern: QuestionPatternFilter, replace?: boolean) => void; onGuideChange?: (open: boolean) => void;
+}) {
   const [pattern, setPattern] = usePracticeState<QuestionPatternFilter>(`cloze:${filter}`, "pattern", "all");
+  const previousPattern = useRef(routePattern);
+  useEffect(() => {
+    if (routePattern !== undefined || previousPattern.current !== routePattern) setPattern(routePattern ?? "all");
+    else if (filter === "questions" && pattern !== "all") onPatternRoute?.(pattern, true);
+    previousPattern.current = routePattern;
+  }, [routePattern]);
   const restorePatternFocus = useRef(false);
   return <BasicsSessionContent key={`${filter}:${pattern}`} filter={filter} pattern={pattern}
     restorePatternFocus={restorePatternFocus.current}
-    onPatternChange={value => { restorePatternFocus.current = true; setPattern(value); }} />;
+    routeGuide={routeGuide} onGuideChange={onGuideChange}
+    onPatternChange={value => { restorePatternFocus.current = true; setPattern(value); onPatternRoute?.(value); }} />;
 }
 
-function BasicsSessionContent({ filter, pattern, onPatternChange, restorePatternFocus }: {
+function BasicsSessionContent({ filter, pattern, onPatternChange, restorePatternFocus, routeGuide, onGuideChange }: {
   filter: BasicsFilter; pattern: QuestionPatternFilter; onPatternChange: (pattern: QuestionPatternFilter) => void;
   restorePatternFocus: boolean;
+  routeGuide?: boolean; onGuideChange?: (open: boolean) => void;
 }) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
@@ -95,11 +106,22 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   }
 
   function openMaterial() {
+    onGuideChange?.(true);
     if (desktop) {
       setStudyOpen(true);
       setStudyView("material");
     } else setTopicGuideOpen(true);
   }
+
+  const previousGuide = useRef(false);
+  useEffect(() => {
+    if (routeGuide) {
+      setStudyView("material");
+      setStudyOpen(desktop);
+      setTopicGuideOpen(!desktop);
+    } else if (previousGuide.current) { setStudyOpen(false); setTopicGuideOpen(false); }
+    previousGuide.current = !!routeGuide;
+  }, [routeGuide, desktop]);
 
   useEffect(() => {
     if (!desktop || (!hintOpen && !topicGuideOpen)) return;
@@ -110,6 +132,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   }, [desktop, hintOpen, topicGuideOpen, finished]);
 
   function next() {
+    onGuideChange?.(false);
     setSource({ next: source.next, question: source.next() });
     setInput("");
     setStatus(null);
@@ -285,7 +308,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
         title={t({ en: "Topic guide", id: "Materi topik" })}
         emptyTitle={t({ en: "Study this topic", id: "Pelajari topik ini" })}
         emptyDescription={t({ en: "View rules, explanations, and examples for this topic.", id: "Lihat aturan, penjelasan, dan contoh untuk topik pada soal ini." })}
-        onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
+        onClose={() => { setStudyOpen(false); onGuideChange?.(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
         <div className="sheet-content-stack">
           <div className="tags"><span className="tag tag-tense">{BASICS_LABELS[question.topic]}</span></div>
           {studyView === "analysis" && finished ? <div className="topics-answer-analysis">
@@ -328,7 +351,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
       <BottomSheet
         open={!desktop && topicGuideOpen}
         closeButtonOnly
-        onClose={() => setTopicGuideOpen(false)}
+        onClose={() => { setTopicGuideOpen(false); onGuideChange?.(false); }}
         title={t({ en: `Guide: ${BASICS_LABELS[question.topic]}`, id: `Panduan: ${BASICS_LABELS[question.topic]}` })}
       >
         <TopicGuide guide={topicGuide} />
@@ -420,10 +443,13 @@ export function BasicsPractice({
   routeTopic,
   onTopicChange,
   onOpenSentences,
+  routePattern, routeGuide, onPatternRoute, onGuideChange,
 }: {
   routeTopic?: BasicsFilter;
   onTopicChange?: (topic: BasicsFilter) => void;
   onOpenSentences?: (focus?: LegacySentenceFocus) => void;
+  routePattern?: QuestionPatternFilter; routeGuide?: boolean;
+  onPatternRoute?: (pattern: QuestionPatternFilter, replace?: boolean) => void; onGuideChange?: (open: boolean) => void;
 } = {}) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
@@ -501,7 +527,7 @@ export function BasicsPractice({
             {picker}
           </div>
         </aside>}
-        <BasicsSession key={filter} filter={filter} />
+        <BasicsSession key={filter} filter={filter} routePattern={routePattern} routeGuide={routeGuide} onPatternRoute={onPatternRoute} onGuideChange={onGuideChange} />
       </section>
 
       <BottomSheet

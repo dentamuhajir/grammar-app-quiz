@@ -3,7 +3,7 @@ import type { LegacySentenceFocus } from "../grammar/topicCatalog";
 import type { Locale } from "../i18n";
 import { buildAppHref, getAppBase } from "../routing";
 
-/** Legacy URL fallback for standalone practice components; App supplies SPA callbacks. */
+/** Canonical URL fallback for standalone practice components; App supplies SPA callbacks. */
 export function openClozePractice(locale: Locale, topic: BasicsFilter) {
   window.location.assign(buildAppHref(locale, "basics", getAppBase(), topic === "all" ? undefined : topic));
 }
