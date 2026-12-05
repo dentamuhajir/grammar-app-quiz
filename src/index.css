@@ -6105,7 +6105,7 @@ button:focus-visible {
   .tense-signal-chip,
   .explorer-verb-form,
   .swipe-feedback
-):not(.practice-redesign *, .page-explorer *) {
+):not(.practice-redesign *, .page-explorer *, .page-playbooks *) {
   --paper: #fbf6ea;
   --card: #f8f3e6;
   --surface: #ffffff;
@@ -6241,7 +6241,7 @@ button:focus-visible {
   .tenses-guide-disclosure,
   .tense-guide-card,
   .explorer-verb-form
-):not(.practice-redesign *, .page-explorer *) {
+):not(.practice-redesign *, .page-explorer *, .page-playbooks *) {
   color: var(--ink);
 }
 

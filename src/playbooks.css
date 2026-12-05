@@ -1,0 +1,155 @@
+/* Playbooks: the same quiet palette and surfaces as Practice and Tenses. */
+.page.page-playbooks {
+  --paper: #f4f3f0; --surface: #fff; --card: #fff; --surface-alt: #edebe7;
+  --ink: #202124; --ink-navy: #202124; --ink-soft: #4d4e50; --muted: #666661;
+  --line: #dedbd5; --border: #cfcbc3; --shadow: #0000001c;
+  --brand: #a84b12; --brand-accent: #a84b12; --brand-soft: #efe8dd;
+  --focus-ring: #a84b12; --pb-action: #ef862f; --pb-action-ink: #241509;
+  --pb-active: #252527; --pb-active-ink: #fff; --pb-sage: #dce7df;
+  --pb-panel-shadow: 0 8px 24px -14px #00000035;
+  background: var(--paper);
+}
+:root[data-theme="dark"] .page.page-playbooks {
+  --paper: #1b1c1f; --surface: #25262a; --card: #25262a; --surface-alt: #333438;
+  --ink: #f0efed; --ink-navy: #f0efed; --ink-soft: #d0cdc7; --muted: #b4b1ab;
+  --line: #3d3e42; --border: #55565a; --shadow: #00000038;
+  --brand: #f4aa72; --brand-accent: #f4aa72; --brand-soft: #453d33;
+  --focus-ring: #f4aa72; --pb-action: #f39047;
+  --pb-active: #efede8; --pb-active-ink: #202124; --pb-sage: #34473d;
+}
+:root[data-accent]:not([data-accent="indigo"]) .page.page-playbooks {
+  --brand: var(--accent-brand); --brand-accent: var(--accent-brand);
+  --brand-soft: var(--accent-soft); --focus-ring: var(--accent-brand);
+  --pb-action: var(--accent-brand); --pb-action-ink: #fff;
+}
+:root[data-theme="dark"][data-accent]:not([data-accent="indigo"]) .page.page-playbooks {
+  --brand-accent: var(--accent-highlight); --brand-soft: var(--accent-soft-dark);
+  --focus-ring: var(--accent-highlight);
+}
+.page-playbooks .brand-accent { background: none; color: var(--brand-accent); -webkit-text-fill-color: currentColor; }
+.page-playbooks .desktop-nav-item { border: 0; box-shadow: none; border-radius: 13px; font-weight: 600; }
+.page-playbooks :is(.desktop-nav-item, .bottom-nav-item)[aria-current="page"] { background: var(--pb-active); color: var(--pb-active-ink); border-color: transparent; box-shadow: none; }
+.page-playbooks .bottom-nav { background: var(--surface); border-color: var(--line); }
+.page-playbooks :is(.playbooks-nav-icon, .apply-launch-icon),
+.page-playbooks :is(.playbooks-category-title, .playbook-layer, .playbook-pill, .custom-pill-select, .playbook-quiz-option, .playbook-mistake-box) > span[aria-hidden="true"] { display: none; }
+.page-playbooks .playbook-mistake-box span[aria-hidden="true"] { display: none; }
+.page-playbooks .tag { border: 0; border-radius: 999px; padding: .4rem .7rem; font-size: .75rem; font-weight: 600; box-shadow: none; background: var(--surface-alt); color: var(--ink); }
+.page-playbooks :is(.tag-tense, .playbook-layer) { background: var(--brand-soft); color: var(--ink); }
+.page-playbooks .tag-form { background: var(--pb-sage); }
+.page.page-playbooks .btn { border: 1px solid var(--line); border-radius: 12px; box-shadow: none; font-weight: 600; }
+.page.page-playbooks .btn-primary { background: var(--pb-action); color: var(--pb-action-ink); border-color: transparent; }
+.page.page-playbooks .btn-ghost { background: transparent; color: var(--ink-soft); }
+.page.page-playbooks .apply-launch { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.page.page-playbooks .apply-launch-badge { background: var(--brand-soft); color: var(--ink); box-shadow: none; }
+.page.page-playbooks .custom-scenario-trigger { margin-block: .8rem 0; padding: .65rem .75rem; justify-content: space-between; }
+.page-playbooks .playbooks-search { color: var(--muted); font-size: .72rem; font-weight: 500; }
+.page-playbooks .playbooks-search input { border: 1px solid transparent; border-radius: 999px; background: var(--surface-alt); color: var(--ink); padding: .75rem .9rem; }
+.page-playbooks .playbooks-category-title { font-weight: 600; font-size: .72rem; letter-spacing: .02em; }
+.page.page-playbooks .playbook-hero { padding: .4rem 0 .7rem; border: 0; background: transparent; border-radius: 0; box-shadow: none; }
+.page-playbooks .playbook-hero-text { gap: .85rem; min-width: 0; }
+.page-playbooks .playbook-hero h2 { font-size: clamp(1.6rem, 2.2vw, 2rem); line-height: 1.4; letter-spacing: -.035em; font-weight: 650; }
+.page-playbooks .playbook-hero p { font-size: .85rem; line-height: 1.85; }
+.page-playbooks :is(.playbook-situation-card, .playbook-cheatsheet-disclosure) { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--pb-panel-shadow); }
+.page-playbooks .playbook-cheatsheet-disclosure { border-radius: 15px; }
+.page-playbooks .playbook-cheatsheet-disclosure > summary { font-size: .85rem; font-weight: 600; padding: 1rem 1.2rem; }
+.page-playbooks .playbook-situation-card { gap: 1rem; padding: 1.4rem; scroll-margin-block: 1rem; }
+.page.page-playbooks .playbook-situation-card.is-highlighted { border-color: var(--focus-ring); box-shadow: var(--pb-panel-shadow); outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.page-playbooks .playbook-step-num { border: 0; background: var(--surface-alt); color: var(--ink-soft); font-size: .8rem; font-weight: 500; }
+.page-playbooks .playbook-situation-title { font-size: 1.08rem; font-weight: 600; line-height: 1.6; letter-spacing: -.02em; }
+.page-playbooks .playbook-main-tense-row { gap: .5rem; }
+.page-playbooks .playbook-formula-inline { background: var(--surface-alt); border: 0; font-family: inherit; font-weight: 500; font-size: .8rem; padding: .45rem .65rem; overflow-wrap: anywhere; max-width: 100%; }
+.page-playbooks .playbook-formula-mini { font-family: inherit; overflow-wrap: anywhere; }
+.page-playbooks .playbook-purpose { font-size: .85rem; line-height: 1.85; }
+.page-playbooks .playbook-support-box { background: var(--surface-alt); border: 0; border-radius: 12px; padding: .9rem; }
+.page-playbooks .playbook-support-list { font-size: .8rem; line-height: 1.75; }
+.page-playbooks .playbook-sub-label { font-size: .65rem; font-weight: 500; }
+.page-playbooks .playbook-example-box { background: var(--pb-sage); border: 0; border-radius: 14px; padding: 1.1rem; gap: .85rem; }
+.page-playbooks .playbook-example-text { font-size: 1.05rem; line-height: 1.9; }
+.page-playbooks :is(.playbook-hl, .playbook-legend-pill) { background: var(--surface); color: var(--ink); font-weight: 500; border: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.page-playbooks :is(.playbook-hl, .playbook-legend-pill).tone-secondary { background: var(--brand-soft); }
+.page-playbooks :is(.playbook-hl, .playbook-legend-pill).tone-tertiary { background: var(--surface-alt); }
+.page-playbooks .playbook-example-translation { font-size: .8rem; line-height: 1.7; color: var(--ink-soft); }
+.page-playbooks .playbook-mistake-box { background: var(--brand-soft); border: 0; border-radius: 13px; padding: 1rem; font-size: .8rem; line-height: 1.8; }
+.page-playbooks .playbook-mistake-wrong { color: var(--ink-soft); }
+.page-playbooks .playbook-mistake-right { color: var(--ink); font-weight: 600; }
+.page-playbooks .playbook-grammar-links a { padding: .3rem 0; background: transparent; border: 0; border-radius: 0; color: var(--ink-soft); font-size: .75rem; text-decoration: underline; text-underline-offset: 4px; box-shadow: none; }
+.page-playbooks .playbook-grammar-links a:hover { background: transparent; color: var(--ink); }
+.page-playbooks :is(.playbook-cheat-row-card, .playbook-mental-card, .playbook-tip-card, .playbook-section-box) { background: var(--surface-alt); color: var(--ink); border: 0; border-radius: 12px; box-shadow: none; }
+.page-playbooks .playbook-cheat-table th { background: var(--surface-alt); color: var(--ink-soft); font-weight: 600; }
+.page-playbooks .playbook-cheat-table { font-size: .8rem; }
+.page-playbooks .playbook-cheat-table :is(th, td) { border-color: var(--line); }
+.page-playbooks .speech-pill { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; box-shadow: none; font-weight: 500; }
+.page-playbooks .speech-pill svg { display: none; }
+.page-playbooks .speech-pill[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--focus-ring); }
+.page-playbooks .playbook-quiz-card { border: 0; background: transparent; padding: 0; box-shadow: none; }
+.page-playbooks .playbook-quiz-instruction { font-size: .8rem; line-height: 1.8; }
+.page-playbooks .playbook-quiz-prompt { font-size: 1rem; line-height: 1.8; font-weight: 600; background: transparent; border: 0; padding: .25rem 0; }
+.page-playbooks .playbook-quiz-prompt .spoken-sentence-block { align-items: flex-start; }
+.page-playbooks .playbook-quiz-prompt .feedback-answer { font-size: 1rem; font-weight: 600; }
+.page-playbooks .playbook-quiz-option { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: .8rem; color: var(--ink); font-size: .85rem; line-height: 1.7; box-shadow: none; }
+.page-playbooks .playbook-quiz-option:hover:not(:disabled) { background: var(--surface-alt); box-shadow: none; }
+.page-playbooks .playbook-quiz-option.is-correct { background: var(--pb-sage); color: var(--ink); border-color: var(--line); }
+.page-playbooks .playbook-quiz-option.is-wrong { background: var(--brand-soft); color: var(--ink); border-color: var(--focus-ring); }
+.page-playbooks .feedback { border: 0; border-radius: 13px; box-shadow: none; font-size: .85rem; align-items: flex-start; text-align: left; animation: none; }
+.page-playbooks .feedback-ok { background: var(--pb-sage); color: var(--ink); }
+.page-playbooks :is(.feedback-bad, .feedback-reveal) { background: var(--brand-soft); color: var(--ink); }
+.page-playbooks .playbook-roleplay-intro { border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
+.page-playbooks .playbook-roleplay-desc { font-size: .8rem; line-height: 1.8; }
+.page.page-playbooks .playbook-roleplay-chip { background: var(--surface-alt); color: var(--ink); border: 0; border-radius: 999px; font-weight: 500; }
+.page-playbooks .playbook-roleplay-bar { border: 1px solid var(--line); background: var(--surface); }
+.page-playbooks .playbook-bubble { border: 0; border-radius: 14px; padding: 1rem; box-shadow: none; }
+.page-playbooks .playbook-bubble-ai .spoken-sentence-block { align-items: flex-start; }
+.page-playbooks .playbook-bubble-ai .feedback-answer { font-size: .95rem; font-weight: 600; text-align: left; line-height: 1.7; }
+.page-playbooks .playbook-bubble-ai .speech-controls { justify-content: flex-start; }
+.page.page-playbooks .playbook-bubble-ai { background: var(--brand-soft); }
+.page.page-playbooks .playbook-bubble-user { background: var(--pb-sage); }
+.page.page-playbooks .playbook-roleplay-feedback { background: var(--pb-sage); color: var(--ink); border: 0; border-radius: 12px; }
+.page.page-playbooks .playbook-roleplay-feedback.has-revision { background: var(--brand-soft); }
+.page-playbooks .apply-answer { background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; box-shadow: none; }
+.page-playbooks .sheet-panel { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.page-playbooks .sheet-close { border: 0; border-radius: 50%; background: var(--surface-alt); color: var(--ink); box-shadow: none; }
+.page-playbooks .custom-scenario-idea-chip { border: 1px solid var(--line); background: var(--brand-soft); font-weight: 500; border-radius: 12px; line-height: 1.8; }
+.page-playbooks .playbooks-companion-view[hidden] { display: none; }
+.page-playbooks .sentence-study-views { border: 0; border-radius: 999px; background: var(--surface-alt); padding: .25rem; margin: 0 1.1rem .35rem; }
+.page-playbooks .sentence-study-views button { border: 0; border-radius: 999px; font-size: .8rem; font-weight: 500; }
+.page-playbooks .sentence-study-views button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px #0002; }
+.page-playbooks .playbook-pill { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: none; font-weight: 500; white-space: normal; }
+.page-playbooks .playbook-pill.active { background: var(--brand-soft); color: var(--ink); border-color: var(--line); }
+.page-playbooks .playbooks-mobile-heading h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.04em; }
+.page-playbooks .playbooks-mobile-heading p { color: var(--muted); font-size: .85rem; line-height: 1.8; }
+@media (min-width: 1024px) {
+  .page.page-playbooks .playbooks-workspace { grid-template-columns: clamp(250px, 20vw, 300px) minmax(0, 1fr) clamp(310px, 25vw, 370px); gap: 22px; padding: 20px; }
+  .page.page-playbooks :is(.playbooks-sidebar, .playbooks-companion-panel) { background: var(--surface); border: 1px solid var(--line); border-radius: 21px; box-shadow: var(--pb-panel-shadow); overflow: hidden; }
+  .page.page-playbooks .sentence-settings-header { padding: 1.25rem 1.15rem 1rem; }
+  .page.page-playbooks .sentence-settings-header h2 { font-size: 1.2rem; letter-spacing: -.03em; }
+  .page.page-playbooks .sentence-settings-header p { font-size: .8rem; line-height: 1.85; color: var(--muted); }
+  .page.page-playbooks .sentence-settings-body { padding: 0 1.1rem 1.1rem; }
+  .page.page-playbooks .playbooks-nav-item { border: 0; border-radius: 12px; padding: .85rem .65rem; box-shadow: none; }
+  .page.page-playbooks .playbooks-nav-item.active { background: var(--brand-soft); box-shadow: none; }
+  .page.page-playbooks .playbooks-nav-item.active strong { color: var(--ink); }
+  .page.page-playbooks .playbooks-nav-text strong { font-size: .8rem; font-weight: 600; line-height: 1.6; }
+  .page.page-playbooks .playbooks-nav-text small { font-size: .68rem; line-height: 1.6; }
+  .page.page-playbooks .playbooks-jump-num { border: 0; background: var(--surface-alt); color: var(--ink-soft); }
+  .page.page-playbooks .playbooks-jump-item.active { background: var(--brand-soft); }
+  .page.page-playbooks .playbooks-main-column { padding: .4rem .25rem 1.4rem; }
+  .page.page-playbooks .playbooks-main-inner { max-width: none; gap: 1.4rem; }
+  .page.page-playbooks .sentence-study-header { padding: 1.25rem 1.15rem 1rem; }
+  .page.page-playbooks .sentence-study-header h2 { font-size: 1.05rem; letter-spacing: -.02em; }
+  .page.page-playbooks .sentence-study-body { padding: 1.1rem; }
+  .page.page-playbooks .playbooks-companion-panel .playbook-quiz-card { border: 0; padding: 0; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .page.page-playbooks .playbooks-workspace { grid-template-columns: 235px minmax(0, 1fr) 300px; padding: 14px; gap: 13px; }
+  .page-playbooks .playbook-situation-card { padding: 1rem; }
+}
+@media (max-width: 1023px) {
+  .page.page-playbooks > .playbook-page { padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .page-playbooks .playbook-picker-grouped { padding: 1rem; max-height: 19rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .page-playbooks .playbook-tabs { flex-wrap: nowrap; background: var(--surface-alt); padding: .25rem; border-radius: 999px; gap: .2rem; }
+  .page.page-playbooks .playbook-tabs .btn { flex: 1 1 0; min-width: 0; font-size: .73rem; padding: .7rem .3rem; border: 0; border-radius: 999px; margin: 0; background: transparent; color: var(--ink-soft); }
+  .page.page-playbooks .playbook-tabs .btn[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px #0002; }
+  .page-playbooks .playbook-situation-card { padding: 1.1rem; }
+  .page-playbooks .playbook-main-tense-row .playbook-formula-inline { flex-basis: 100%; }
+  .page-playbooks .playbook-quiz-card { background: var(--surface); padding: 1.1rem; border: 1px solid var(--line); border-radius: 18px; }
+  .page-playbooks .playbook-roleplay-intro { background: var(--surface); padding: 1.1rem; border: 1px solid var(--line); border-radius: 18px; }
+}

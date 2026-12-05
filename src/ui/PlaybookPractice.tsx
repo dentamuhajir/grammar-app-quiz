@@ -440,13 +440,13 @@ export function PlaybookPractice({
   const playbook: Playbook = activeCustom ?? getPlaybookById(selectedId) ?? PLAYBOOKS[0];
   const query = search.trim().toLocaleLowerCase();
   const filteredCustom = customPlaybooks.filter(item =>
-    !desktop || !query || [t(item.title), t(item.subtitle), ...item.situations.map(sit => sit.mainTense)]
+    !query || [t(item.title), t(item.subtitle), ...item.situations.map(sit => sit.mainTense)]
       .join(" ").toLocaleLowerCase().includes(query),
   );
   const categories = PLAYBOOK_CATEGORIES.map((category) => ({
     ...category,
     items: PLAYBOOKS.filter((item) => item.category === category.id &&
-      (!desktop || !query || [t(item.title), t(item.subtitle), t(item.badge), t(category.label),
+      (!query || [t(item.title), t(item.subtitle), t(item.badge), t(category.label),
         ...item.situations.flatMap((situation) => [t(situation.title), situation.mainTense])]
         .join(" ").toLocaleLowerCase().includes(query))),
   })).filter((category) => category.items.length > 0);
@@ -488,7 +488,7 @@ export function PlaybookPractice({
       <div className="playbook-hero-text">
         <div className="playbook-hero-badges">
           <span className="tag tag-tense">
-            {playbook.icon} {t(playbook.badge)}
+            {t(playbook.badge)}
           </span>
           <span className="tag tag-form">
             {playbook.situations.length}{" "}
@@ -513,7 +513,7 @@ export function PlaybookPractice({
   const cheatSheetDisclosure = (
     <details key={`cheatsheet-${playbook.id}`} className="playbook-cheatsheet-disclosure">
       <summary>
-        <span>⚡ {t({ en: "Quick Cheat Sheet & Tips", id: "Ringkasan Cepat & Tips" })}</span>
+        <span>{t({ en: "Quick Cheat Sheet & Tips", id: "Ringkasan Cepat & Tips" })}</span>
         <span className="playbook-cheatsheet-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div className="playbook-cheatsheet-disclosure-body">
@@ -557,7 +557,7 @@ export function PlaybookPractice({
               onClick={() => setCustomOpen(true)}
             >
               <span className="apply-launch-icon" aria-hidden="true">✨</span>
-              <span>{t({ en: "Custom Scenario", id: "Skenario Custom" })}</span>
+              <span>{t({ en: "Generate Playbook", id: "Buat Playbook" })}</span>
               <span className="apply-launch-badge">AI</span>
             </button>
           </div>
@@ -698,7 +698,7 @@ export function PlaybookPractice({
         >
           <div className="sentence-study-header">
             <h2 id="playbooks-companion-title">
-              ✨ {t({ en: "AI Roleplay", id: "AI Roleplay" })}
+              {t({ en: "Conversation practice", id: "Latihan percakapan" })}
             </h2>
           </div>
           <div className="sentence-study-body">
@@ -712,16 +712,21 @@ export function PlaybookPractice({
 
   return <>
     <main className="card playbook-page" aria-label={t({ en: "Real-Life Playbooks", id: "Playbook Situasi Nyata" })}>
+      <header className="playbooks-mobile-heading"><h1>Playbooks</h1><p>{t({ en: "Find useful language patterns for real-life situations.", id: "Temukan pola bahasa untuk situasi sehari-hari." })}</p></header>
       <button
         type="button"
         className="btn apply-launch custom-scenario-trigger"
         onClick={() => setCustomOpen(true)}
       >
         <span className="apply-launch-icon" aria-hidden="true">✨</span>
-        <span>{t({ en: "Custom Scenario", id: "Skenario Custom" })}</span>
+        <span>{t({ en: "Generate Playbook", id: "Buat Playbook" })}</span>
         <span className="apply-launch-badge">AI</span>
       </button>
 
+      <label className="playbooks-search"><span>{t({ en: "Search playbooks", id: "Cari playbook" })}</span>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t({ en: "Scenario or grammar…", id: "Skenario atau grammar…" })} />
+      </label>
+      {categories.length === 0 && filteredCustom.length === 0 && <p role="status">{t({ en: "No playbooks found. Try another search.", id: "Playbook tidak ditemukan. Coba pencarian lain." })}</p>}
       <div className="playbook-picker playbook-picker-grouped" role="group" aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}>
         {customPlaybooks.length > 0 && (
           <div className="playbooks-category" role="group" aria-label={t({ en: "My Custom Scenarios", id: "Skenario Custom Saya" })}>
@@ -797,7 +802,7 @@ export function PlaybookPractice({
           className={`btn ${tab === "mapping" ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setTab("mapping")}
         >
-          🗺️ {t({ en: "Language Map", id: "Peta Pola Kalimat" })}
+          {t({ en: "Language Map", id: "Peta Pola Kalimat" })}
         </button>
         <button
           type="button"
@@ -806,7 +811,7 @@ export function PlaybookPractice({
           className={`btn ${tab === "roleplay" ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setTab("roleplay")}
         >
-          ✨ {t({ en: "AI Roleplay", id: "AI Roleplay" })}
+          {t({ en: "Conversation practice", id: "Latihan percakapan" })}
         </button>
       </div>
 
@@ -819,7 +824,7 @@ export function PlaybookPractice({
         </div>
       </>}
 
-      {tab === "roleplay" && <PlaybookRoleplay key={playbook.id} playbook={playbook} />}
+      <div className="playbooks-companion-view" hidden={tab !== "roleplay"}><PlaybookRoleplay key={playbook.id} playbook={playbook} /></div>
     </main>
     {customModal}
   </>;

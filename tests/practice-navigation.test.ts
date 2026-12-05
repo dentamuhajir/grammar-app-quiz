@@ -16,6 +16,40 @@ import { ApplyPractice } from "../src/ui/ApplyPractice";
 import { PracticeWorkspace, sentencePracticeKey } from "../src/ui/PracticeWorkspace";
 import { parseAppRoute } from "../src/routing";
 
+test("Playbooks shows only roleplay alongside the material and searches scenarios on both layouts", () => {
+  for (const desktop of [true, false]) {
+    const env = environment(desktop, "/id/playbooks/job-interview"); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      assert.equal(byClass(r, "playbook-quiz-card").length, 0);
+      assert.equal(byClass(r, "playbooks-companion-views").length, 0);
+      assert.equal(byClass(r, "playbook-roleplay-intro").length, 1);
+      const initialRoleplay = text(byClass(r, "playbook-roleplay-intro")[0]);
+      if (!desktop) {
+        const tabs = byClass(r, "playbook-tabs")[0].findAllByType("button");
+        assert.equal(tabs.length, 2);
+        click(tabs[1]);
+        assert.equal(byClass(r, "playbook-tabs")[0].findAllByType("button")[1].props["aria-selected"], true);
+      }
+      const search = byClass(r, "playbooks-search")[0].findByType("input");
+      act(() => search.props.onChange({ target: { value: "no-such-playbook-xxxxx" } }));
+      assert.equal(byClass(r, desktop ? "playbooks-nav-item" : "playbook-pill").length, 0);
+      assert.equal(text(byClass(r, "playbook-roleplay-intro")[0]), initialRoleplay);
+      act(() => search.props.onChange({ target: { value: "" } }));
+      const next = byClass(r, desktop ? "playbooks-nav-item" : "playbook-pill").find(node => node.props.href?.includes("holiday-stories"))!;
+      click(next);
+      assert.equal(env.location.pathname, "/id/playbooks/holiday-stories");
+      assert.equal(byClass(r, "feedback-ok").length, 0);
+      assert.equal(byClass(r, "playbook-quiz-card").length, 0);
+      assert.notEqual(text(byClass(r, "playbook-roleplay-intro")[0]), initialRoleplay);
+      click(byClass(r, "custom-scenario-trigger")[0]);
+      assert.equal(byClass(r, "custom-scenario-body").length, 1);
+      click(byClass(r, "sheet-close")[0]);
+      assert.equal(byClass(r, "custom-scenario-body").length, 0);
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
 // Real React handlers; environment stubs do not verify browser layout/native focus.
 function environment(desktop: boolean, pathname = "/id") {
   const names = ["window", "document", "localStorage", "navigator", "HTMLElement", "requestAnimationFrame"] as const;
