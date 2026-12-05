@@ -22,6 +22,8 @@ import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel
 import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
+import { ApplyPractice } from "./ApplyPractice";
+import { topicApplyFocus } from "../grammar/applyPractice";
 
 export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
@@ -257,6 +259,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
               </button>
             </div>}
           </form>
+          {finished && <div className="actions"><ApplyPractice key={question.id} focus={topicApplyFocus(source.question)} /></div>}
         </main>
         {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>

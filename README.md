@@ -111,6 +111,17 @@ Setelah jawaban yang belum tepat, pengguna dapat membuka petunjuk atau contoh ja
 Jawaban yang benar atau dibuka contohnya dapat ditelaah melalui pembahasan pola
 dan fungsi bagian kalimat, lalu dilanjutkan dengan **Soal berikutnya**.
 
+Setelah menyelesaikan soal Sentence Practice atau Grammar Topics, tombol
+**Coba pakai sendiri · AI** membuka percakapan terpandu tiga pertanyaan di dalam
+aplikasi. Pertanyaan pertama dibuat AI dari pola soal aktif; pertanyaan berikutnya
+menanggapi isi jawaban sambil mempertahankan fokus grammar. Pengguna menulis
+1–2 kalimat, menerima penilaian target dan petunjuk, lalu memperbaiki jawaban
+sebelum melanjutkan. Jawaban yang benar tetapi belum memakai target dibedakan
+dari kesalahan bahasa. Contoh koreksi tersedia atas permintaan. Sesi ini memakai
+endpoint roleplay dan konfigurasi Groq/Gemini yang sama, memerlukan koneksi,
+dan tidak mengubah skor latihan utama. Menutup lalu membuka panel mempertahankan
+sesi selama soal asal masih aktif; berpindah soal memulai sesi baru.
+
 ### Grammar Topics
 
 Latihan isian untuk mengenali aturan sebelum menerapkannya dalam kalimat.

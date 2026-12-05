@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
+import { ApplyPractice } from "../src/ui/ApplyPractice";
+import { BasicsSession } from "../src/ui/BasicsPractice";
+import { sentenceApplyFocus, topicApplyFocus } from "../src/grammar/applyPractice";
+import { generateQuestion } from "../src/grammar/generator";
+import { buildModalQuestion } from "../src/grammar/modalSentences";
+import { BASICS_POOL } from "../src/grammar/basics/engine";
+import { agreementSelections, generateAgreementQuestion } from "../src/grammar/basics/agreementGenerator";
+
+const focus = { label: "Present Perfect Continuous", guidance: "have/has been + V-ing", reference: "She has been studying for two hours." };
+const opening = { question: "What have you been learning recently?", hint: "Ceritakan kegiatan dan durasinya." };
+const success = { outcome: "met", targetStatus: "met", feedback: "Kegiatan dan durasimu sudah jelas.", evidence: "have been learning", hint: "", correction: "",
+  nextQuestion: "What have you been doing to practise this week?", nextHint: "Ceritakan kegiatan latihan minggu ini." };
+
+function environment() {
+  const names = ["window", "document", "localStorage", "HTMLElement", "requestAnimationFrame"] as const;
+  const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  const events = new EventTarget();
+  const globals = {
+    window: { setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+      addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events) },
+    document: { body: { style: { overflow: "" } }, querySelector: () => null },
+    localStorage: { getItem: () => null, setItem() {} }, HTMLElement: class {},
+    requestAnimationFrame: (callback: () => void) => { callback(); return 0; },
+  };
+  for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: globals[name] });
+  return () => { for (const [name, descriptor] of saved) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name);
+  } };
+}
+const text = (node: ReactTestInstance | string): string => typeof node === "string" ? node : node.children.map(text).join("");
+const byClass = (r: ReactTestRenderer, token: string) => r.root.findAll(node => typeof node.type === "string" && String(node.props.className ?? "").split(" ").includes(token));
+const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
+const click = async (node: ReactTestInstance) => { assert.ok(node); await act(async () => { node.props.onClick(); }); };
+const type = (r: ReactTestRenderer, value: string) => act(() => r.root.findByType("textarea").props.onChange({ target: { value } }));
+const submit = async (r: ReactTestRenderer) => { await act(async () => { r.root.findByType("textarea").parent!.props.onSubmit({ preventDefault() {} }); }); };
+function mount() {
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(createElement(ApplyPractice, { focus })); });
+  return renderer;
+}
+
+test("Sentence and Topics carry the actual pattern and modal meaning into AI practice", () => {
+  const q = generateQuestion({ tense: "presentPerfectContinuous", mode: "verbal", form: "positive" });
+  assert.match(sentenceApplyFocus(q).label, /Present Perfect Continuous/);
+  assert.equal(sentenceApplyFocus(q).reference, q.answer);
+  const modal = buildModalQuestion("positive", "shouldHave");
+  const modalFocus = sentenceApplyFocus(modal);
+  assert.match(modalFocus.reference, /should have/);
+  assert.match(modalFocus.guidance, /should|saran|advice/i);
+  assert.doesNotMatch(modalFocus.label, /Present Simple/);
+  const source = BASICS_POOL.find(q => q.topic === "relatives")!;
+  assert.match(topicApplyFocus(source).label, /Relative Clauses/);
+  assert.ok(topicApplyFocus(source).guidance);
+  assert.ok(!topicApplyFocus(source).reference.includes("___"));
+});
+
+test("opening is AI-generated, revisions stay on the same question, then three successes complete the session", async t => {
+  const restore = environment();
+  let renderer: ReactTestRenderer | undefined;
+  const requests: Record<string, any>[] = [];
+  const replies = [opening,
+    { ...success, outcome: "revise", targetStatus: "needsWork", evidence: "", feedback: "Periksa bentuk sesudah been.", hint: "Gunakan V-ing.", correction: "I have been learning English for three months.", nextQuestion: "", nextHint: "" },
+    success,
+    { ...success, nextQuestion: "How have you been practising speaking recently?" },
+    { ...success, nextQuestion: "", nextHint: "" },
+  ];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    requests.push(JSON.parse(options!.body as string));
+    return Response.json(replies.shift());
+  });
+  try {
+    renderer = mount(); const r = renderer;
+    await click(button(r, "Coba pakai sendiri"));
+    assert.equal(requests[0].action, "start");
+    assert.deepEqual(requests[0].focus, focus);
+    assert.match(text(byClass(r, "apply-question")[0]), /What have you been learning/);
+    assert.equal(button(r, "Periksa jawaban").props.disabled, true);
+    type(r, "I have been learn English since three months."); await submit(r);
+    assert.match(text(byClass(r, "feedback")[0]), /Perlu diperbaiki/);
+    assert.equal(byClass(r, "apply-correction").length, 1);
+    assert.equal(button(r, "Pertanyaan berikutnya"), undefined);
+    assert.equal(requests[1].history.length, 0);
+    const acceptedAnswer = "I have been learning English for three months.";
+    type(r, acceptedAnswer);
+    assert.match(text(byClass(r, "feedback")[0]), /Periksa lagi setelah revisi/);
+    assert.match(text(byClass(r, "feedback")[0]), /Gunakan V-ing/);
+    await submit(r);
+    assert.equal(requests[2].question, requests[1].question);
+    assert.equal(r.root.findByType("textarea").props.readOnly, true);
+    await submit(r); // Enter on an accepted answer must not submit twice.
+    assert.equal(requests.length, 3);
+    await click(button(r, "Pertanyaan berikutnya"));
+    assert.equal(r.root.findByType("textarea").props.value, "");
+    assert.match(text(byClass(r, "apply-question")[0]), /Pertanyaan 2 \/ 3/);
+    type(r, acceptedAnswer); await submit(r);
+    assert.deepEqual(requests[3].history, [{ question: opening.question, answer: acceptedAnswer }]);
+    await click(button(r, "Pertanyaan berikutnya"));
+    type(r, acceptedAnswer); await submit(r);
+    assert.equal(requests[4].history.length, 2);
+    assert.match(text(byClass(r, "apply-summary")[0]), /Tiga jawaban selesai/);
+    await click(button(r, "Kembali ke latihan"));
+    assert.equal(r.root.findAllByProps({ role: "dialog" }).length, 0);
+    await click(button(r, "Coba pakai sendiri"));
+    assert.equal(requests.length, 5); // Reopening resumes, rather than charges another AI call.
+  } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
+});
+
+test("AI errors preserve the draft and close ignores late responses without losing the current question", async t => {
+  const restore = environment();
+  let renderer: ReactTestRenderer | undefined;
+  let resolveLate!: (response: Response) => void;
+  let calls = 0;
+  let lateSignal: AbortSignal | undefined;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    calls++;
+    if (calls === 1) return Response.json(opening);
+    if (calls === 2) return Response.json({ error: "unavailable" }, { status: 503 });
+    lateSignal = options?.signal as AbortSignal;
+    return new Promise<Response>(resolve => { resolveLate = resolve; });
+  });
+  try {
+    renderer = mount(); const r = renderer;
+    await click(button(r, "Coba pakai sendiri"));
+    type(r, "My own answer."); await submit(r);
+    assert.equal(r.root.findByType("textarea").props.value, "My own answer.");
+    assert.match(text(r.root.findByProps({ role: "alert" })), /tidak tersedia/);
+    await submit(r);
+    await click(r.root.findByProps({ className: "sheet-close" }));
+    assert.equal(lateSignal?.aborted, true);
+    await act(async () => { resolveLate(Response.json(success)); });
+    await click(button(r, "Coba pakai sendiri"));
+    assert.equal(r.root.findByType("textarea").props.value, "My own answer.");
+    assert.equal(byClass(r, "feedback").length, 0);
+    assert.equal(calls, 3);
+  } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
+});
+
+test("missing configuration can be retried from the sheet", async t => {
+  const restore = environment(); let renderer: ReactTestRenderer | undefined; let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => ++calls === 1
+    ? Response.json({ error: "unconfigured" }, { status: 503 }) : Response.json(opening));
+  try {
+    renderer = mount(); const r = renderer;
+    await click(button(r, "Coba pakai sendiri"));
+    assert.match(text(r.root.findByProps({ role: "alert" })), /belum diaktifkan/);
+    await click(button(r, "Coba lagi"));
+    assert.equal(byClass(r, "apply-question").length, 1);
+  } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
+});
+
+test("opening and closing a Topics follow-up preserves its answer, active question and drill progress", async t => {
+  const restore = environment(); let renderer: ReactTestRenderer | undefined;
+  t.mock.method(globalThis, "fetch", async () => Response.json(opening));
+  try {
+    act(() => { renderer = create(createElement(BasicsSession, { filter: "agreement" })); });
+    const r = renderer!;
+    const originalPrompt = text(byClass(r, "basics-prompt")[0]);
+    const q = agreementSelections({ form: "all" }).map(s => generateAgreementQuestion(s)).find(q => q.prompt === originalPrompt)!;
+    act(() => r.root.findByProps({ id: "basics-answer" }).props.onChange({ target: { value: q.answer } }));
+    act(() => byClass(r, "basics-answer-form")[0].props.onSubmit({ preventDefault() {} }));
+    const progress = text(byClass(r, "sentence-session-progress")[0]);
+    await click(button(r, "Coba pakai sendiri"));
+    await click(r.root.findByProps({ className: "sheet-close" }));
+    assert.equal(text(byClass(r, "basics-prompt")[0]), originalPrompt);
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, q.answer);
+    assert.equal(text(byClass(r, "sentence-session-progress")[0]), progress);
+  } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
+});

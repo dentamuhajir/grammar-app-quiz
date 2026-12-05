@@ -41,6 +41,8 @@ import { gerundFamilyInfo, gerundGuide, gerundPatternLabel } from "../grammar/ge
 import { resolveFocused } from "../grammar/focusedLocale";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
+import { ApplyPractice } from "./ApplyPractice";
+import { sentenceApplyFocus } from "../grammar/applyPractice";
 
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
@@ -691,6 +693,7 @@ export function SentencePractice({
             onClick={() => setRevealed(true)}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
           {solved && <div className="actions">
             <button type="button" className="btn btn-primary" onClick={next}>{t({ en: "Next exercise →", id: "Soal berikutnya →" })}</button>
+            <ApplyPractice key={question.answer} focus={sentenceApplyFocus(question)} />
           </div>}
 
         </main>
