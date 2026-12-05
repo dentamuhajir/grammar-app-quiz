@@ -46,28 +46,12 @@ function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-const NAV_LABELS: Record<PracticeMode, string> = {
-  sentences: "Sentences",
-  basics: "Topics",
-  playbooks: "Playbooks",
-  articles: "Articles",
-  story: "Stories",
-  qa: "Chat",
-  explorer: "Tenses",
-  about: "About",
-};
+const NAV_LABELS = PRACTICE_LABELS;
 
 const EXTRA_MODES: Array<{
   mode: ExtraPracticeMode;
   description: LocalizedText;
 }> = [
-  {
-    mode: "playbooks",
-    description: {
-      en: "Explore language patterns, common mistakes, and quizzes across 20 real-life scenarios.",
-      id: "Pelajari pola kalimat, kesalahan umum, dan kuis dalam 20 skenario kehidupan nyata.",
-    },
-  },
   {
     mode: "explorer",
     description: {
@@ -76,10 +60,17 @@ const EXTRA_MODES: Array<{
     },
   },
   {
+    mode: "playbooks",
+    description: {
+      en: "Explore language patterns, common mistakes, and quizzes across 20 real-life scenarios.",
+      id: "Pelajari pola kalimat, kesalahan umum, dan kuis dalam 20 skenario kehidupan nyata.",
+    },
+  },
+  {
     mode: "articles",
     description: {
-      en: "Paste an English article to analyze each sentence's grammar, or take an article quiz.",
-      id: "Tempel artikel bahasa Inggris untuk memahami grammar tiap kalimat, atau pilih kuis artikel.",
+      en: "Explore grammar in your English reading, or practice with built-in passages.",
+      id: "Bedah grammar dari bacaan bahasa Inggrismu, atau berlatih dengan teks bawaan.",
     },
   },
 ];
@@ -98,7 +89,7 @@ function AppContent() {
   const [learningOrigin, setLearningOrigin] = useState<{ mode: "articles" | "playbooks"; detail?: RouteDetail; scrollY: number } | null>(null);
   const [extraMode, setExtraMode] = useState<ExtraPracticeMode>(() => {
     const initialMode = readCurrentRoute(appBase).mode;
-    return isExtraPracticeMode(initialMode) ? initialMode : "playbooks";
+    return isExtraPracticeMode(initialMode) ? initialMode : "explorer";
   });
   const [extraOpen, setExtraOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -257,7 +248,7 @@ function AppContent() {
     window.scrollTo(0, 0);
   }
 
-  const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Practice modes", id: "Mode latihan" })}>
+  const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Main navigation", id: "Navigasi utama" })}>
     <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
       {navModes.map((mode) => (
         <a
@@ -413,7 +404,7 @@ function AppContent() {
       <BottomSheet
         open={!desktop && extraOpen}
         onClose={() => setExtraOpen(false)}
-        title={t({ en: "Choose Practice Mode", id: "Pilih Mode Latihan" })}
+        title={t({ en: "Explore more", id: "Jelajahi fitur lain" })}
       >
         <div className="extra-mode-list">
           {EXTRA_MODES.map((item) => {

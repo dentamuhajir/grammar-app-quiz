@@ -174,7 +174,7 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
     </aside>
 
     <main className="article-reading-pane">
-      <header className="article-reading-heading"><div><span className="article-eyebrow">ARTICLE LAB</span><h1>{sentences.length ? t({ en: "Read in context", id: "Baca dalam konteks" }) : t({ en: "Learn grammar from your reading", id: "Pahami grammar dari bacaanmu" })}</h1></div>
+      <header className="article-reading-heading"><div><span className="article-eyebrow">READING LAB</span><h1>{sentences.length ? t({ en: "Read in context", id: "Baca dalam konteks" }) : t({ en: "Learn grammar from your reading", id: "Pahami grammar dari bacaanmu" })}</h1></div>
         {sentences.length > 0 && <span className="tag">{example ? t({ en: "Offline example", id: "Contoh offline" }) : t({ en: "Your text", id: "Teks kamu" })}</span>}
       </header>
       {sentences.length ? <>

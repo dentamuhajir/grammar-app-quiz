@@ -9,8 +9,13 @@ dan menulis kalimat berdasarkan situasi baru.
 ## Fitur utama
 
 Chat dan Stories sementara disembunyikan dari navigasi, termasuk tombol menuju
-Chat dari Playbooks. Articles tetap tersedia. Latihan inline **Coba pakai sendiri · AI**
+Chat dari Playbooks. Reading Lab (sebelumnya Articles) tetap tersedia. Latihan inline **Coba pakai sendiri · AI**
 tetap dapat digunakan setelah menyelesaikan soal.
+
+Urutan menu utama: **Practice → Tenses → Playbooks → Reading Lab**. Pada mobile,
+Practice berada di navigasi bawah dan tiga fitur lain tersedia melalui pemilih
+fitur. Reading Lab memakai ikon dokumen dengan kaca pembesar. Nama baru tetap
+memakai URL `/sentences/...` dan `/articles`; tautan lama tetap berlaku.
 
 ### Tema tampilan
 
@@ -18,7 +23,7 @@ Ikon di kanan logo menyediakan pilihan **Ikuti perangkat**, **Terang**, dan
 **Gelap**. Tema awal mengikuti perangkat dan pilihan terakhir disimpan secara lokal.
 Tema berlaku pada seluruh fitur, kartu soal, kotak jawaban, modal, dan navigasi.
 
-### Sentence Practice
+### Practice
 
 Pusat latihan untuk isian dan penulisan kalimat lengkap. Generator mencakup 12 tense,
 jenis verbal/nominal/passive, serta bentuk positif, negatif, Yes/No, dan WH-question.
@@ -29,13 +34,13 @@ Sidebar dan panel mobile memisahkan **Latihan Tense** (General Practice lama),
 **Campuran Topik**, dan 28 topik dalam enam kategori grammar. Jenis latihan
 **Isian** atau **Susun kalimat** mengikuti dukungan topik yang dipilih. Topik
 Passive Voice dan Question Formation juga menyediakan pintasan ke Latihan Tense
-dengan filter terkait. Menu utama memakai satu **Sentences**; alamat Topics lama
+dengan filter terkait. Menu utama memakai satu **Practice**; alamat Topics lama
 tetap dikenali untuk tautan yang sudah ada.
 
-URL topik kini berada di Sentences: `/sentences/articles/fill-in` untuk Isian,
+URL topik tetap memakai jalur `/sentences`: `/sentences/articles/fill-in` untuk Isian,
 `/sentences/modals/build` untuk Susun, dan `/sentences/mixed` untuk Campuran
 Topik. Versi Indonesia memakai awalan `/id`. Tautan Topics/fokus lama otomatis
-dinormalisasi ke jalur baru. **Pelajari** dari Articles/Playbooks membuka materi
+dinormalisasi ke jalur baru. **Pelajari** dari Reading Lab/Playbooks membuka materi
 melalui `view=guide`; **Latihan** membuka soal terkait. Tombol kembali menjaga
 bacaan atau Playbook asal selama sesi aplikasi. Filter yang diterapkan dan pola
 pertanyaan dapat dipulihkan melalui URL, termasuk ketika berganti bahasa atau
@@ -44,8 +49,8 @@ memakai back/forward. Rincian ada di [catatan migrasi](docs/migrasi-topics-sente
 Selama tab aplikasi tetap terbuka, soal aktif, draft, hasil pemeriksaan, hint,
 dan pilihan pola dipulihkan saat berpindah topik atau Isian/Susun. Progres selesai
 dan streak dipakai bersama; membuka kembali soal selesai tidak menambah hitungan.
-Konteks dan Terjemahkan menyimpan draft masing-masing. Kembali dari Articles atau
-Playbooks melalui menu Sentences melanjutkan latihan terakhir. Sesi inline AI
+Konteks dan Terjemahkan menyimpan draft masing-masing. Kembali dari Reading Lab atau
+Playbooks melalui menu Practice melanjutkan latihan terakhir. Sesi inline AI
 juga mengikuti soal asal. Memuat ulang halaman memulai sesi baru; preferensi
 latihan tetap disimpan di browser.
 
@@ -261,9 +266,9 @@ belajar. Misalnya, skenario kelompok belajar dimulai dengan
 Tutor AI menggunakan Groq untuk memberi koreksi dan pertanyaan lanjutan. Jika
 Groq tidak tersedia, server mencoba Gemini dengan konteks percakapan yang sama.
 
-### Article Lab
+### Reading Lab
 
-**Bedah teks sendiri** membuka Article Lab. Tempel artikel bahasa Inggris, pilih
+**Bedah teks sendiri** membuka Reading Lab. Tempel artikel bahasa Inggris, pilih
 kalimat, lalu ketuk frasa yang disorot untuk membaca penjelasannya dalam bahasa
 Indonesia. Analisis memakai endpoint `/api/article` dan `GROQ_API_KEY` di server.
 Teks contoh memiliki penjelasan bawaan dan bisa dicoba secara offline.
@@ -329,6 +334,11 @@ Buka alamat lokal yang ditampilkan Vite.
 | `npm test` | Menjalankan tes grammar, pemeriksaan jawaban, dan generator soal |
 | `npm run build` | Memeriksa TypeScript dan membuat build produksi di `dist/` |
 | `npm run preview` | Membuka build produksi secara lokal |
+
+Build GitHub Pages memakai `DEPLOY_TARGET=ghpages`. Build ini menghasilkan
+`404.html` untuk membuka ulang tautan langsung melalui root aplikasi dan
+memulihkan path, query, serta hash sebelum render pertama. Tujuan pemulihan
+dibatasi pada origin dan base aplikasi. Vercel memakai rewrite pada `vercel.json`.
 
 ## Offline, suara, dan tutor AI
 

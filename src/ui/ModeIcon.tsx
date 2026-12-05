@@ -84,11 +84,10 @@ export function ModeIcon({ mode }: { mode: keyof typeof PRACTICE_LABELS }) {
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        <rect x="4" y="4" width="20" height="20" rx="4" fill="#fde48c" />
-        <path d="M8.5 9.5H19.5" />
-        <path d="M8.5 14H19.5" />
-        <path d="M8.5 18.5H14.5" />
-        <circle cx="19" cy="18.5" r="2.2" fill="#5ad494" />
+        <rect x="3.5" y="3" width="17" height="21" rx="3" fill="#fde48c" />
+        <path d="M7.5 8H16.5M7.5 12H13M7.5 16H11" />
+        <path d="M22 21.5L25 24.5" />
+        <circle cx="18.5" cy="18" r="5" fill="#a5e8fc" />
       </svg>
     );
   }

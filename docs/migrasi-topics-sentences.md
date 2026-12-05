@@ -3,7 +3,8 @@
 Keputusan produk dicatat pada 5 Desember 2026. Tahap 1 memetakan implementasi
 yang tersedia sebagai dasar penggabungan navigasi, materi, dan latihan berikutnya.
 Tahap 3 menyatukan sesi dan menu utama Sentences. Tahap 4 sudah memigrasikan URL
-serta intent tautan materi dari Articles dan Playbooks.
+serta intent tautan materi dari Articles dan Playbooks. Tahap 5 memfinalkan nama
+menu menjadi Practice dan Reading Lab serta menuntaskan verifikasi lokal rilis.
 
 ## Keputusan dan cakupan
 
@@ -260,6 +261,53 @@ history, reload pola pertanyaan, metadata dan koneksi sumber. Tidak ditemukan
 overflow horizontal atau exception runtime pada skenario tersebut. Tahap 5
 tetap mencakup pemeriksaan rilis yang lebih luas.
 
+## Hasil tahap 5
+
+Nama menu akhir adalah **Practice → Tenses → Playbooks → Reading Lab**. Desktop
+memakai urutan tersebut; menu fitur tambahan mobile memakai Tenses, Playbooks,
+Reading Lab. Label tooltip, panel pilihan, tombol kembali, judul Reading Lab,
+metadata, dan deskripsi PWA disesuaikan. Materi grammar Articles (a/an/the) tetap
+bernama Articles. URL `/sentences/...` dan `/articles` tetap berlaku.
+
+Hanya ikon Reading Lab yang diganti menjadi dokumen dengan kaca pembesar. Ikon
+pensil Practice, jam Tenses, dan buku Playbooks dipertahankan.
+
+Temuan pemeriksaan yang diperbaiki:
+
+- BottomSheet memindahkan fokus ke kontrol pertama, menjaga Tab/Shift+Tab di
+  dialog teratas, menutup dengan Escape, dan mengembalikan fokus ke pembuka yang
+  masih tersedia. Ini juga berlaku pada materi dengan `closeButtonOnly`;
+  pembatasan backdrop/gestur tetap mengikuti pilihan komponen.
+- Build GitHub Pages menghasilkan fallback `404.html` yang mengarahkan ke root
+  dan memulihkan URL sebelum aplikasi dirender. Path, query dan hash dipertahankan;
+  origin dan base diperiksa sehingga tujuan eksternal/di luar base tidak diterima.
+  Vercel tetap memakai rewrite yang sudah ada.
+
+Verifikasi lokal pada 5 Desember 2026:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Seluruh tes otomatis | 229 lulus; mencakup pemulihan URL statis dan urutan/nama menu |
+| Audit materi | Cocok: 28 topik, 15 fokus, 737 soal tersimpan |
+| Build | TypeScript dan build produksi root/GitHub Pages berhasil |
+| Seluruh rute latihan | 28 Isian + 15 Susun dalam EN/ID dirender dari aset produksi |
+| Tampilan | Lebar 320, 390, 768, 1024, 1440; empat fitur utama; tanpa overflow horizontal pada sampel |
+| Keyboard | Radio dengan tombol panah, aktivasi Enter, Tab/Shift+Tab dialog, Escape dan pemulihan fokus lulus |
+| Bahasa, tema, sumber | Draft setelah ganti bahasa; kembali dari materi ke sumber; history; terang/gelap lulus |
+| Metadata | Canonical dan hreflang pada 56 halaman Isian mengikuti bahasa/jalur baru |
+| Deep link | Alias lama, query/hash, reload pola pertanyaan dan fallback static hosting lulus |
+| Offline | Service worker dari build membuka deep link Isian dengan materi tanpa jaringan |
+
+Pemeriksaan Chrome memakai profil sementara terpisah dan server lokal untuk build
+root serta simulasi static hosting dengan base `/grammar-app-quiz/`. Tercatat 121
+pemeriksaan halaman, tanpa exception runtime atau request API AI. Peninjauan
+screenshot mencakup menu baru, Reading Lab terang/gelap dan latihan mobile.
+
+Implementasi dan verifikasi lokal tahap 5 selesai; deployment produksi belum
+dijalankan. Tahap 6 merupakan pengembangan generator lanjutan dan tidak menghalangi
+rilis migrasi ini. Draft/closure soal tetap hanya bertahan selama instance App hidup,
+sesuai batas penyimpanan sesi pada tahap 3–4.
+
 ## Urutan tahap dan batas selesai
 
 | Tahap | Hasil | Status |
@@ -268,7 +316,7 @@ tetap mencakup pemeriksaan rilis yang lebih luas.
 | 2. Struktur Sentences | Sidebar terpadu, pengaturan relevan, label Latihan Tense; hide Chat/Stories diterapkan bersama navigasi | Selesai |
 | 3. Integrasi latihan | Sesi/draft/progres bersama, materi/checker/provider tetap sesuai, mode lama dipertahankan, menu Sentences tunggal | Selesai |
 | 4. Routing dan koneksi | Tautan Articles/Playbooks, alias URL lama, preferensi, panel materi dan bahasa | Selesai |
-| 5. Verifikasi dan rilis | Verifikasi menyeluruh perilaku, link, desktop/mobile, keyboard, metadata dan build; menu Topics sudah disembunyikan pada tahap 3 | Belum dikerjakan |
+| 5. Verifikasi dan rilis | Nama/urutan menu, ikon Reading Lab, perilaku/link, desktop/mobile, keyboard, metadata, build dan static fallback | Verifikasi lokal selesai; siap rilis, belum deploy produksi |
 | 6. Perluasan dinamis | Generator konstruksi diperluas menurut kesiapan data/checker | Belum dikerjakan |
 
 Tahap 1 hanya menambahkan katalog dan inventaris. Pada tahap 2, kategori katalog

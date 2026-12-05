@@ -142,7 +142,7 @@ test("Article lesson navigation retains the selected reading, phrase and draft w
     const selected = items[1].props["aria-current"];
     click(topic);
     assert.equal(env.location.search, "?view=guide");
-    click(button(r, "Kembali ke Articles"));
+    click(button(r, "Kembali ke Reading Lab"));
     assert.equal(env.location.pathname, "/id/articles");
     assert.equal(byClass(r, "article-workspace")[0], source);
     assert.equal(byClass(r, "article-sentence-item")[1].props["aria-current"], selected);
@@ -200,7 +200,8 @@ test("desktop App connects canonical topic choices to existing exercises while k
   try {
     r = mountApp();
     const nav = byClass(r, "desktop-nav")[0];
-    assert.ok(text(nav).includes("Articles"));
+    assert.deepEqual(nav.findAllByType("a").map(text), ["Practice", "Tenses", "Playbooks", "Reading Lab"]);
+    assert.ok(text(nav).includes("Reading Lab"));
     assert.doesNotMatch(text(nav), /Topics|Chat|Stories/);
     choose(r, "modals");
     assert.equal(env.location.pathname, "/id/sentences/modals/build");
@@ -211,7 +212,7 @@ test("desktop App connects canonical topic choices to existing exercises while k
     click(button(r, "Fill in"));
     assert.equal(env.location.pathname, "/sentences/modals/fill-in");
     assert.ok(r.root.findByProps({ id: "basics-answer" }));
-    assert.equal(byClass(r, "desktop-nav")[0].findAllByType("a").find(node => text(node) === "Sentences")!.props["aria-current"], "page");
+    assert.equal(byClass(r, "desktop-nav")[0].findAllByType("a").find(node => text(node) === "Practice")!.props["aria-current"], "page");
     click(button(r, "Build sentences"));
     assert.equal(env.location.pathname, "/sentences/modals/build");
     assert.equal(loadSentenceSettings().filter.focus, "modals");
@@ -314,7 +315,7 @@ test("cloze patterns, drafts and the last exercise resume after visiting Playboo
     assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "My tag draft");
     assert.equal(text(byClass(r, "basics-prompt")[0]), prompt);
     const navLink = (label: string) => byClass(r!, "desktop-nav")[0].findAllByType("a").find(node => text(node) === label)!;
-    click(navLink("Playbooks")); click(navLink("Sentences"));
+    click(navLink("Playbooks")); click(navLink("Practice"));
     assert.equal(env.location.pathname, "/id/sentences/questions/fill-in");
     assert.equal(picker().props.value, "tags");
     assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "My tag draft");
@@ -403,8 +404,9 @@ test("mobile App uses the same picker, applies a focused draft and hides Chat/St
     const extra = byClass(r, "bottom-nav-item").find(node => node.type === "button")!;
     click(extra);
     const menu = byClass(r, "extra-mode-list")[0];
+    assert.deepEqual(menu.findAllByType("strong").map(text), ["Tenses", "Playbooks", "Reading Lab"]);
     assert.equal(menu.findAllByType("a").length, 3);
-    assert.match(text(menu), /Article Lab|Tenses Explorer|Playbooks/);
+    assert.match(text(menu), /Reading Lab|Tenses|Playbooks/);
     assert.doesNotMatch(text(menu), /Chat|Stories|Story Challenge/);
   } finally { if (r) act(() => r!.unmount()); env.restore(); }
 });

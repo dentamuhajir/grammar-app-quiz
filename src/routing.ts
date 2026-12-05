@@ -120,18 +120,18 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   sentences: {
     title: {
-      en: "Grammar Drill — Interactive English Sentence Practice",
-      id: "Grammar Drill — Latihan Menyusun Kalimat Bahasa Inggris",
+      en: "Grammar Drill — English Grammar Practice",
+      id: "Grammar Drill — Latihan Grammar Bahasa Inggris",
     },
     description: {
-      en: "Free English sentence practice across 12 tenses and connected grammar patterns. A non-profit learning project by Denta Muhajir.",
-      id: "Latihan menyusun kalimat bahasa Inggris gratis untuk 12 tenses dan pola grammar yang terhubung. Proyek pembelajaran non-profit karya Denta Muhajir.",
+      en: "Free English grammar practice with fill-in exercises, sentence building, 12 tenses, and connected patterns. A non-profit learning project by Denta Muhajir.",
+      id: "Latihan grammar bahasa Inggris gratis dengan isian, susun kalimat, 12 tenses, dan pola yang terhubung. Proyek pembelajaran non-profit karya Denta Muhajir.",
     },
   },
   basics: {
     title: {
-      en: "Mixed Grammar Fill-in Practice | Sentences | Grammar Drill",
-      id: "Latihan Isian Grammar Campuran | Sentences | Grammar Drill",
+      en: "Mixed Grammar Fill-in Practice | Practice | Grammar Drill",
+      id: "Latihan Isian Grammar Campuran | Practice | Grammar Drill",
     },
     description: {
       en: "Study 28 essential English grammar topics with visual guides and interactive quizzes, from articles and prepositions to conditionals and inversion.",
@@ -160,8 +160,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   articles: {
     title: {
-      en: "Article Lab — English Sentence Grammar Analyzer | Grammar Drill",
-      id: "Article Lab — Bedah Grammar Artikel Bahasa Inggris | Grammar Drill",
+      en: "Reading Lab — English Sentence Grammar Analyzer | Grammar Drill",
+      id: "Reading Lab — Bedah Grammar Bacaan Bahasa Inggris | Grammar Drill",
     },
     description: {
       en: "Paste an English article to analyze each sentence's grammar structure, or practice with curated article quizzes.",
@@ -341,6 +341,19 @@ export function getAppBase(): string {
   return normalizeBase(env?.BASE_URL ?? "/");
 }
 
+/** Restore a deep link after GitHub Pages' 404 fallback has loaded the app root. */
+export function restoreStaticRoute(base = getAppBase()): void {
+  if (typeof window === "undefined") return;
+  const target = new URLSearchParams(window.location.search).get("__grammar_route");
+  if (!target || !target.startsWith("/") || target.startsWith("//")) return;
+  try {
+    const url = new URL(target, window.location.origin);
+    const scope = normalizeBase(base);
+    if (url.origin !== window.location.origin || !(url.pathname.startsWith(scope) || url.pathname === scope.slice(0, -1))) return;
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch { /* An invalid fallback URL must never stop the application loading. */ }
+}
+
 export function readCurrentRoute(base = getAppBase()): ParsedRoute {
   if (typeof window === "undefined") {
     return { locale: "en", mode: DEFAULT_PRACTICE_MODE, needsNormalize: false };
@@ -404,11 +417,11 @@ export function getRouteMeta(
     const sublabel = getBasicsSublabel(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} — Fill-in Practice & Guide | Sentences | Grammar Drill`,
+          title: `${label} — Fill-in Practice & Guide | Practice | Grammar Drill`,
           description: `Learn ${label} (${sublabel}) with visual grammar rules and interactive practice quizzes.`,
         }
       : {
-          title: `${label} — Isian & Materi | Sentences | Grammar Drill`,
+          title: `${label} — Isian & Materi | Practice | Grammar Drill`,
           description: `Pelajari ${label} (${sublabel}) dengan panduan visual dan kuis latihan interaktif.`,
         };
   }

@@ -26,12 +26,40 @@ import {
   isPlaybookId,
   navigateAppRoute,
   readCurrentRoute,
+  restoreStaticRoute,
   ROUTE_SEO,
   SENTENCE_FOCUSES,
   TENSE_SLUGS,
   TOPIC_SLUGS,
   type PracticeMode,
 } from "../src/routing";
+
+test("static hosting restores deep routes before startup while refusing external or out-of-base destinations", () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const restored: string[] = [];
+  const location = { origin: "https://example.test", search: "" };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { location,
+    history: { state: null, replaceState(_state: unknown, _title: string, path: string) { restored.push(path); } },
+  } });
+  try {
+    for (const base of ["/", "/grammar-app-quiz/"]) {
+      const target = `${base}id/sentences/questions/fill-in?pattern=tags&view=guide#lesson`;
+      location.search = `?__grammar_route=${encodeURIComponent(target)}`;
+      restoreStaticRoute(base);
+      assert.equal(restored.pop(), target);
+    }
+    for (const target of ["//other.test/", "/\\other.test/", "https://other.test/", "javascript:alert(1)", "/other/sentences", "/grammar-app-quiz/../outside"]) {
+      location.search = `?__grammar_route=${encodeURIComponent(target)}`;
+      restoreStaticRoute("/grammar-app-quiz/");
+      assert.equal(restored.length, 0, target);
+    }
+    location.search = "?ref=normal";
+    restoreStaticRoute();
+    assert.equal(restored.length, 0);
+  } finally {
+    if (saved) Object.defineProperty(globalThis, "window", saved); else Reflect.deleteProperty(globalThis, "window");
+  }
+});
 
 test("legacy topic and sentence URLs retain their exercise intent and normalize to Sentences in both languages and bases", () => {
   for (const base of ["/", "/grammar/"]) for (const locale of ["en", "id"] as const) {

@@ -5,9 +5,10 @@ import "./index.css";
 import "./appearance.css";
 import "./about.css";
 import { applyAppearance, loadAppearance } from "./ui/theme";
-import { applyRouteMeta, getAppBase, readCurrentRoute } from "./routing";
+import { applyRouteMeta, getAppBase, readCurrentRoute, restoreStaticRoute } from "./routing";
 import { LocaleProvider } from "./i18n/LocaleContext";
 
+restoreStaticRoute();
 applyAppearance(loadAppearance());
 const initialRoute = readCurrentRoute();
 applyRouteMeta(initialRoute.locale, initialRoute.mode, initialRoute.detail);

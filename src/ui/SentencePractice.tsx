@@ -515,7 +515,7 @@ export function SentencePractice({
       <audio ref={successAudio} src={new URL("../assets/sentence-success.mp3", import.meta.url).href} preload="auto" />
       <audio ref={incorrectAudio} src={new URL("../assets/sentence-incorrect.mp3", import.meta.url).href} preload="auto" />
       <Confetti fire={confetti} />
-      {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>{t({ en: "← Back to Sentences", id: "← Kembali ke Sentences" })}</button>}
+      {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>{t({ en: "← Back to Practice", id: "← Kembali ke Practice" })}</button>}
 
       <section className="sentence-workspace" aria-label={t({ en: "Sentence practice", id: "Latihan kalimat" })}>
       {desktop && <SentenceSidebar

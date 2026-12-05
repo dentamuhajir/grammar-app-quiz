@@ -210,7 +210,7 @@ const manifest = {
   name: "Grammar Drill",
   short_name: "Grammar Drill",
   description:
-    "Latihan grammar bahasa Inggris interaktif: 12 Tenses, Grammar Basics, dan Question & Answer.",
+    "Latihan grammar bahasa Inggris, panduan 12 tense, Playbooks situasi nyata, dan Reading Lab.",
   start_url: base,
   scope: base,
   display: "standalone",

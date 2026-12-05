@@ -497,7 +497,7 @@ export function BasicsPractice({
         onClick={() => setFiltersOpen(true)}
       >
         <span className="filter-toggle-text">
-          <span className="filter-toggle-label">Sentences · {t({ en: "Fill in", id: "Isian" })}</span>
+          <span className="filter-toggle-label">Practice · {t({ en: "Fill in", id: "Isian" })}</span>
           <span className="filter-toggle-summary">{summary}</span>
         </span>
         <span className="filter-pill-action">{t({ en: "⚙ Choose Topic", id: "⚙ Pilih Topik" })}</span>

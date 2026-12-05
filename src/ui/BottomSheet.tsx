@@ -24,20 +24,55 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { t } = useLocale();
   const startY = useRef<number | null>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
-    if (!open || closeButtonOnly) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const element = backdrop.current;
+    if (!open || !element) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const visible = (node: HTMLElement) => node.getClientRects().length > 0 && !node.closest("[inert]");
+    const topDialog = () => {
+      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]')).filter(visible);
+      return dialogs[dialogs.length - 1];
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, closeButtonOnly]);
+    const focusable = () => Array.from(element.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'))
+      .filter(node => node.tabIndex >= 0 && visible(node));
+    const focusFirst = () => (focusable()[0] ?? element).focus();
+    focusFirst();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (topDialog() !== element) return;
+      if (event.key === "Escape") {
+        event.preventDefault(); event.stopPropagation(); close.current();
+      } else if (event.key === "Tab") {
+        const items = focusable();
+        const first = items[0], last = items[items.length - 1];
+        if (!first) { event.preventDefault(); element.focus(); }
+        else if (event.shiftKey && (document.activeElement === first || !element.contains(document.activeElement))) {
+          event.preventDefault(); last!.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !element.contains(document.activeElement))) {
+          event.preventDefault(); first.focus();
+        }
+      }
+    };
+    const onFocusIn = () => { if (topDialog() === element && !element.contains(document.activeElement)) focusFirst(); };
+    window.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("focusin", onFocusIn);
+      const remaining = topDialog();
+      if (opener?.isConnected && visible(opener) && (!remaining || remaining === element || remaining.contains(opener))) opener.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
+      ref={backdrop}
+      tabIndex={-1}
       className="sheet-backdrop"
       role="dialog"
       aria-modal="true"
