@@ -15,6 +15,48 @@ import { SentenceMaterial } from "../src/ui/SentenceMaterial";
 import { ApplyPractice } from "../src/ui/ApplyPractice";
 import { PracticeWorkspace, sentencePracticeKey } from "../src/ui/PracticeWorkspace";
 import { parseAppRoute } from "../src/routing";
+import { ArticleReader } from "../src/ui/ArticleReader";
+import { sampleArticle } from "../src/grammar/articles/reader";
+
+test("Analyze text opens the pasted source and analyzes its first sentence once, including after replacing a document", async t => {
+  const memoryStorage = () => { const values = new Map<string, string>(); return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } }; };
+  const names = ["window", "document", "sessionStorage", "localStorage"] as const;
+  const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout, clearTimeout,
+    addEventListener() {}, removeEventListener() {}, location: { pathname: "/articles", search: "", hash: "" } } });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { documentElement: { lang: "en" }, querySelector: () => null } });
+  for (const name of ["sessionStorage", "localStorage"]) Object.defineProperty(globalThis, name, { configurable: true, value: memoryStorage() });
+  const requests: { paragraph: string; start: number; end: number }[] = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    requests.push(JSON.parse(options!.body as string));
+    return Response.json({ highlights: requests.length === 1 ? [{ start: 3, end: 16, label: "Present Perfect", explanation: "A completed action linked to now.", tenseIds: ["presentPerfect"], topicIds: [] }] : [] });
+  });
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    act(() => { renderer = create(createElement(LocaleProvider, { initialLocale: "en" }, createElement(ArticleReader))); });
+    const button = () => renderer!.root.findAllByType("button").find(n => n.props.type === "submit")!;
+    assert.equal(button().props.disabled, true);
+    const change = (value: string) => act(() => renderer!.root.findByProps({ id: "reader-draft" }).props.onChange({ target: { value } }));
+    const submit = () => act(async () => renderer!.root.findByType("form").props.onSubmit({ preventDefault() {} }));
+    const first = "We have finished our work. We study every day.";
+    change(first); await submit();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].paragraph.slice(requests[0].start, requests[0].end), "We have finished our work.");
+    assert.equal(renderer.root.findByProps({ id: "reader-draft" }).props.value, first);
+    const sentenceButtons = () => renderer!.root.findAllByType("button").filter(n => String(n.props.className).includes("article-sentence-item"));
+    assert.equal(sentenceButtons()[0].props["aria-current"], "true");
+    await act(async () => sentenceButtons()[0].props.onClick());
+    assert.equal(requests.length, 1, "saved analysis is reused");
+    change("They are reading now."); await submit();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].paragraph.slice(requests[1].start, requests[1].end), "They are reading now.", "replacing a text must not analyze the old document");
+  } finally {
+    if (renderer) act(() => renderer!.unmount());
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name);
+    }
+  }
+});
 
 test("Playbooks shows only roleplay alongside the material and searches scenarios on both layouts", () => {
   for (const desktop of [true, false]) {
@@ -211,7 +253,9 @@ test("Article lesson navigation retains the selected reading, phrase and draft w
   let calls = 0;
   globalThis.fetch = async () => { calls++; throw new Error("Example must stay offline"); };
   try {
-    r = mountApp(); click(button(r, "Coba teks contoh"));
+    r = mountApp();
+    edit(r, "reader-draft", sampleArticle);
+    await act(async () => r!.root.findByType("form").props.onSubmit({ preventDefault() {} }));
     const items = byClass(r, "article-sentence-item");
     await act(async () => { await items[1].props.onClick(); });
     const links = byClass(r, "reader-material-links").flatMap(node => node.findAllByType("a"));
