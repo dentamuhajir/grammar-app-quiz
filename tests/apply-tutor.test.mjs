@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareApplyPractice } from "../server/applyPractice.js";
 import { preparePlaybookRoleplay } from "../server/playbookRoleplay.js";
+import { prepareCustomPlaybook } from "../server/customPlaybook.js";
 import { handleRoleplay } from "../api/roleplay.js";
 
 const focus = { label: "Present Perfect Continuous", guidance: "An activity continuing until now; have/has been + V-ing.", reference: "She has been studying for two hours." };
@@ -161,4 +162,52 @@ test("playbook-roleplay validates 3-turn scenario input and clears nextQuestion 
   const res = await submit(base);
   assert.equal(res.status, 200);
   assert.equal(res.body.nextQuestion, "What did you learn?");
+});
+
+test("custom-playbook validates user prompt and parses structured scenarios cleanly", async t => {
+  assert.equal(prepareCustomPlaybook({ mode: "custom-playbook", locale: "en", prompt: "hi" }), null);
+  assert.equal(prepareCustomPlaybook({ mode: "custom-playbook", locale: "fr", prompt: "Apologizing for being late" }), null);
+  const exercise = prepareCustomPlaybook({ mode: "custom-playbook", locale: "en", prompt: "Apologizing for a past mistake" });
+  const sample = {
+    title: "Apologizing for a Past Mistake",
+    subtitle: "Own up to what happened and express regret politely.",
+    openingQuestion: "Hey, I noticed the report wasn't sent yesterday. What happened?",
+    situations: [
+      {
+        title: "Expressing regret",
+        layer: "modal",
+        mainTense: "Modal Perfect (should have)",
+        mainFormula: "I should have + V3",
+        purpose: "Show you wish you had acted differently.",
+        example: "I'm sorry I missed the deadline. I should have checked the file earlier.",
+        translation: "",
+        wrong: "I should checked the file earlier.",
+        right: "I should have checked the file earlier.",
+        mistakeNote: "Use have + V3 after should for past regrets.",
+      },
+      {
+        title: "Offering a fix",
+        layer: "tense",
+        mainTense: "Future Simple (will)",
+        mainFormula: "I'll + V1",
+        purpose: "Make a clear promise to resolve the issue.",
+        example: "I'll send the updated report by noon today.",
+        translation: "",
+        wrong: "I'll sending it by noon.",
+        right: "I'll send it by noon.",
+        mistakeNote: "Use the base verb (V1) after will.",
+      },
+    ],
+    tips: [{ title: "Keep it brief", detail: "Apologize clearly and focus on the next step." }],
+  };
+  const parsed = exercise.parse(sample);
+  assert.equal(parsed.title, sample.title);
+  assert.equal(parsed.situations.length, 2);
+  assert.throws(() => exercise.parse({ ...sample, situations: [] }));
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(sample) }] } }],
+  }));
+  const res = await submit({ mode: "custom-playbook", locale: "en", prompt: "Apologizing for a past mistake" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.openingQuestion, sample.openingQuestion);
 });

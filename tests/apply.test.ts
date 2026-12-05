@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { ApplyPractice } from "../src/ui/ApplyPractice";
 import { PlaybookRoleplay } from "../src/ui/PlaybookRoleplay";
+import { CustomScenarioDialog } from "../src/ui/CustomScenarioDialog";
+import { loadCustomPlaybooks, toPlaybook } from "../src/grammar/customPlaybooks";
 import { PLAYBOOKS } from "../src/grammar/playbooks";
 import { BasicsSession } from "../src/ui/BasicsPractice";
 import { sentenceApplyFocus, topicApplyFocus } from "../src/grammar/applyPractice";
@@ -205,6 +207,68 @@ test("PlaybookRoleplay runs 3 turns without mid-chat cooldown and shares the 60s
   } finally {
     if (apply) act(() => apply!.unmount());
     if (rp) act(() => rp!.unmount());
+    restore();
+  }
+});
+
+test("CustomScenarioDialog generates, persists locally, triggers shared cooldown, and feeds PlaybookRoleplay", async t => {
+  const restore = environment();
+  let dialog: ReactTestRenderer | undefined;
+  let rp: ReactTestRenderer | undefined;
+  let createdId = "";
+  const generated = {
+    title: "Minta Maaf ke Atasan",
+    subtitle: "Akui kesalahan dan tawarkan solusi dengan sopan.",
+    openingQuestion: "Hi, I didn't see the report in my inbox this morning. What happened?",
+    situations: [
+      {
+        title: "Menyesali kesalahan",
+        layer: "modal",
+        mainTense: "Modal Perfect (should have)",
+        mainFormula: "I should have + V3",
+        purpose: "Mengungkapkan penyesalan atas hal yang terlewat.",
+        example: "I should have double-checked the attachment before sending.",
+        translation: "Seharusnya saya mengecek ulang lampirannya sebelum mengirim.",
+        wrong: "I should double-checked it.",
+        right: "I should have double-checked it.",
+        mistakeNote: "Gunakan should have + V3 untuk penyesalan masa lalu.",
+      },
+      {
+        title: "Menawarkan perbaikan",
+        layer: "tense",
+        mainTense: "Future Simple (will)",
+        mainFormula: "I'll + V1",
+        purpose: "Menjanjikan tindakan perbaikan segera.",
+        example: "I'll send the final version within an hour.",
+        translation: "Saya akan kirim versi final dalam satu jam.",
+        wrong: "I will sent it soon.",
+        right: "I will send it soon.",
+        mistakeNote: "Setelah will gunakan kata kerja dasar (V1).",
+      },
+    ],
+    tips: [{ title: "Fokus solusi", detail: "Sampaikan permintaan maaf singkat lalu jelaskan langkah perbaikan." }],
+  };
+  t.mock.method(globalThis, "fetch", async () => Response.json(generated));
+  try {
+    act(() => {
+      dialog = create(createElement(CustomScenarioDialog, {
+        open: true,
+        onClose() {},
+        onCreated(_items, id) { createdId = id; },
+      }));
+    });
+    type(dialog!, "Minta maaf ke atasan karena telat kirim laporan");
+    await click(button(dialog!, "Buat Playbook"));
+    assert.ok(createdId.startsWith("custom-"));
+    const saved = loadCustomPlaybooks();
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, "Minta Maaf ke Atasan");
+    const customPlaybook = toPlaybook(saved[0]);
+    act(() => { rp = create(createElement(PlaybookRoleplay, { playbook: customPlaybook })); });
+    assert.equal(button(rp!, "Mulai AI Roleplay").props.disabled, true); // Shared 60s cooldown active.
+  } finally {
+    if (rp) act(() => rp!.unmount());
+    if (dialog) act(() => dialog!.unmount());
     restore();
   }
 });

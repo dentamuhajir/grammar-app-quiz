@@ -16,6 +16,8 @@ import { buildAppHref, getAppBase, type RouteDetail, type PracticeRouteOptions }
 import { useLocale } from "../i18n/LocaleContext";
 import { SpokenSentence } from "./SpokenSentence";
 import { PlaybookRoleplay } from "./PlaybookRoleplay";
+import { CustomScenarioDialog } from "./CustomScenarioDialog";
+import { deleteCustomPlaybook, loadCustomPlaybooks, toPlaybook, type CustomPlaybookData } from "../grammar/customPlaybooks";
 import { useDesktopLayout } from "./useDesktopLayout";
 
 type PlaybookTab = "mapping" | "roleplay";
@@ -413,7 +415,9 @@ export function PlaybookPractice({
 }) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
-  const [selectedId, setSelectedId] = useState(
+  const [customItems, setCustomItems] = useState<CustomPlaybookData[]>(() => loadCustomPlaybooks());
+  const [customOpen, setCustomOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string>(
     () => (initialPlaybookId && getPlaybookById(initialPlaybookId)?.id) || PLAYBOOKS[0].id,
   );
   const [tab, setTab] = useState<PlaybookTab>("mapping");
@@ -422,13 +426,23 @@ export function PlaybookPractice({
   const mainScrollRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setSelectedId(getPlaybookById(initialPlaybookId ?? "")?.id ?? PLAYBOOKS[0].id);
-    setTab("mapping");
-    setActiveSituationId(null);
+    if (!initialPlaybookId) return;
+    const builtIn = getPlaybookById(initialPlaybookId);
+    if (builtIn) {
+      setSelectedId(builtIn.id);
+      setTab("mapping");
+      setActiveSituationId(null);
+    }
   }, [initialPlaybookId]);
 
-  const playbook = getPlaybookById(selectedId) ?? PLAYBOOKS[0];
+  const customPlaybooks = customItems.map(toPlaybook);
+  const activeCustom = customPlaybooks.find(item => item.customId === selectedId);
+  const playbook: Playbook = activeCustom ?? getPlaybookById(selectedId) ?? PLAYBOOKS[0];
   const query = search.trim().toLocaleLowerCase();
+  const filteredCustom = customPlaybooks.filter(item =>
+    !desktop || !query || [t(item.title), t(item.subtitle), ...item.situations.map(sit => sit.mainTense)]
+      .join(" ").toLocaleLowerCase().includes(query),
+  );
   const categories = PLAYBOOK_CATEGORIES.map((category) => ({
     ...category,
     items: PLAYBOOKS.filter((item) => item.category === category.id &&
@@ -443,6 +457,23 @@ export function PlaybookPractice({
     setTab("mapping");
     setActiveSituationId(null);
     mainScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function selectCustomPlaybook(customId: string) {
+    setSelectedId(customId);
+    setTab("mapping");
+    setActiveSituationId(null);
+    mainScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function removeCustomPlaybook(customId: string) {
+    const next = deleteCustomPlaybook(customId);
+    setCustomItems(next);
+    if (selectedId === customId) {
+      setSelectedId(next[0]?.id ?? PLAYBOOKS[0].id);
+      setTab("mapping");
+      setActiveSituationId(null);
+    }
   }
 
   function jumpToSituation(situationId: string) {
@@ -491,8 +522,19 @@ export function PlaybookPractice({
     </details>
   );
 
+  const customModal = (
+    <CustomScenarioDialog
+      open={customOpen}
+      onClose={() => setCustomOpen(false)}
+      onCreated={(items, createdId) => {
+        setCustomItems(items);
+        selectCustomPlaybook(createdId);
+      }}
+    />
+  );
+
   if (desktop) {
-    return (
+    return <>
       <section
         className="sentence-workspace playbooks-workspace"
         aria-label={t({ en: "Real-Life Playbooks", id: "Playbook Situasi Nyata" })}
@@ -509,6 +551,15 @@ export function PlaybookPractice({
                 id: "Pilih skenario percakapan nyata untuk mempelajari pola kalimat.",
               })}
             </p>
+            <button
+              type="button"
+              className="btn apply-launch custom-scenario-trigger"
+              onClick={() => setCustomOpen(true)}
+            >
+              <span className="apply-launch-icon" aria-hidden="true">✨</span>
+              <span>{t({ en: "Custom Scenario", id: "Skenario Custom" })}</span>
+              <span className="apply-launch-badge">AI</span>
+            </button>
           </div>
           <div className="sentence-settings-body">
             <label className="playbooks-search">
@@ -516,12 +567,52 @@ export function PlaybookPractice({
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
                 placeholder={t({ en: "Scenario or grammar…", id: "Skenario atau grammar…" })} />
             </label>
-            {categories.length === 0 && <p role="status">{t({ en: "No playbooks found. Try another search.", id: "Playbook tidak ditemukan. Coba pencarian lain." })}</p>}
+            {categories.length === 0 && filteredCustom.length === 0 && <p role="status">{t({ en: "No playbooks found. Try another search.", id: "Playbook tidak ditemukan. Coba pencarian lain." })}</p>}
             <div
               className="playbooks-sidebar-list"
               role="group"
               aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}
             >
+              {filteredCustom.length > 0 && (
+                <div className="playbooks-category" role="group" aria-label={t({ en: "My Custom Scenarios", id: "Skenario Custom Saya" })}>
+                  <h3 className="playbooks-category-title"><span aria-hidden="true">✨</span> {t({ en: "My Custom Scenarios", id: "Skenario Custom Saya" })}</h3>
+                  {filteredCustom.map(item => {
+                    const active = item.customId === selectedId;
+                    return (
+                      <div key={item.customId} className={`custom-nav-row${active ? " active" : ""}`}>
+                        <button
+                          type="button"
+                          aria-current={active ? "page" : undefined}
+                          className={`playbooks-nav-item ${active ? "active" : ""}`}
+                          onClick={() => selectCustomPlaybook(item.customId)}
+                        >
+                          <span className="playbooks-nav-icon" aria-hidden="true">✨</span>
+                          <span className="playbooks-nav-text">
+                            <strong>{t(item.title)}</strong>
+                            <small>
+                              {t(item.badge)} · {item.situations.length}{" "}
+                              {t({ en: "situations", id: "situasi" })}
+                            </small>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="custom-item-delete"
+                          aria-label={t({ en: `Delete ${t(item.title)}`, id: `Hapus ${t(item.title)}` })}
+                          title={t({ en: "Delete scenario", id: "Hapus skenario" })}
+                          onClick={() => removeCustomPlaybook(item.customId)}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                          </svg>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               {categories.map((category) => (
                 <div key={category.id} className="playbooks-category" role="group" aria-label={t(category.label)}>
                   <h3 className="playbooks-category-title"><span aria-hidden="true">{category.icon}</span> {t(category.label)}</h3>
@@ -615,12 +706,59 @@ export function PlaybookPractice({
           </div>
         </aside>
       </section>
-    );
+      {customModal}
+    </>;
   }
 
-  return (
+  return <>
     <main className="card playbook-page" aria-label={t({ en: "Real-Life Playbooks", id: "Playbook Situasi Nyata" })}>
+      <button
+        type="button"
+        className="btn apply-launch custom-scenario-trigger"
+        onClick={() => setCustomOpen(true)}
+      >
+        <span className="apply-launch-icon" aria-hidden="true">✨</span>
+        <span>{t({ en: "Custom Scenario", id: "Skenario Custom" })}</span>
+        <span className="apply-launch-badge">AI</span>
+      </button>
+
       <div className="playbook-picker playbook-picker-grouped" role="group" aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}>
+        {customPlaybooks.length > 0 && (
+          <div className="playbooks-category" role="group" aria-label={t({ en: "My Custom Scenarios", id: "Skenario Custom Saya" })}>
+            <h3 className="playbooks-category-title"><span aria-hidden="true">✨</span> {t({ en: "My Custom Scenarios", id: "Skenario Custom Saya" })}</h3>
+            <div className="playbook-category-pills">
+              {customPlaybooks.map(item => {
+                const active = item.customId === selectedId;
+                return (
+                  <span key={item.customId} className={`custom-pill-wrap${active ? " active" : ""}`}>
+                    <button
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      className={`playbook-pill custom-pill-select ${active ? "active" : ""}`}
+                      onClick={() => selectCustomPlaybook(item.customId)}
+                    >
+                      <span aria-hidden="true">✨</span>
+                      <span>{t(item.title)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="custom-pill-delete"
+                      aria-label={t({ en: `Delete ${t(item.title)}`, id: `Hapus ${t(item.title)}` })}
+                      title={t({ en: "Delete scenario", id: "Hapus skenario" })}
+                      onClick={() => removeCustomPlaybook(item.customId)}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                      </svg>
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {categories.map((category) => (
           <div key={category.id} className="playbooks-category" role="group" aria-label={t(category.label)}>
             <h3 className="playbooks-category-title"><span aria-hidden="true">{category.icon}</span> {t(category.label)}</h3>
@@ -683,5 +821,6 @@ export function PlaybookPractice({
 
       {tab === "roleplay" && <PlaybookRoleplay key={playbook.id} playbook={playbook} />}
     </main>
-  );
+    {customModal}
+  </>;
 }
