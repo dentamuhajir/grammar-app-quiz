@@ -111,7 +111,7 @@ test("desktop Topics preserves active exercises and feedback across input, hints
     assert.equal(input(r).props.value, "wrong");
     submit(r);
     assert.equal(byClass(r, "feedback-bad").length, 1);
-    click(byClass(r, "tag-hint-btn")[0]);
+    assert.equal(byClass(r, "tag-hint-btn").length, 0);
     assert.equal(byClass(r, "topics-question-hint").length, 1);
     click(r.root.findByProps({ id: "test-locale" }));
     assert.equal(prompt(r), first);
@@ -203,7 +203,8 @@ test("mobile Topics keeps the question through sheets and locale changes and res
     click(r.root.findByProps({ id: "test-locale" }));
     assert.equal(prompt(r), first);
     type(r, "wrong"); submit(r);
-    click(byClass(r, "tag-hint-btn")[0]);
+    assert.equal(byClass(r, "tag-hint-btn").length, 0);
+    click(byClass(r, "tag-clickable")[0]);
     assert.equal(byClass(r, "sheet-backdrop").length, 1);
     assert.equal(prompt(r), first);
     click(byClass(r, "sheet-close")[0]);

@@ -55,6 +55,25 @@ const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preven
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
 
+test("Practice guide opens from the side panel on desktop and toolbar on mobile without changing the draft", () => {
+  for (const desktop of [true, false]) for (const pathname of ["/id", "/id/sentences/articles/fill-in"]) {
+    const env = environment(desktop, pathname); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      const id = pathname.includes("fill-in") ? "basics-answer" : "sentence-answer";
+      edit(r, id, "Keep this draft");
+      assert.equal(byClass(r, "practice-guide-trigger").length, desktop ? 0 : 1);
+      const trigger = byClass(r, desktop ? "sentence-study-open" : "practice-guide-trigger")[0];
+      assert.equal(String(trigger.props["aria-expanded"]), "false");
+      click(trigger);
+      if (!desktop) assert.equal(byClass(r, "practice-guide-trigger")[0].props["aria-expanded"], true);
+      assert.equal(r.root.findByProps({ id }).props.value, "Keep this draft");
+      assert.equal(parseAppRoute(env.location.pathname + env.location.search).options?.view, "guide");
+      assert.ok(byClass(r, desktop ? "sentence-study-body" : "sheet-backdrop").length);
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
 test("About dialog hides Changelog while direct /changelog URL visits remain accessible in both locales", () => {
   for (const desktop of [true, false]) {
     const env = environment(desktop); let r: ReactTestRenderer | undefined;
@@ -272,7 +291,8 @@ test("one Sentence workspace restores both drafts, hints and completed questions
     const q = BASICS_POOL.find(q => q.prompt === prompt)!;
     assert.ok(q);
     edit(r, "basics-answer", "wrong"); submit(r, "basics");
-    click(byClass(r, "tag-hint-btn")[0]);
+    assert.equal(byClass(r, "tag-hint-btn").length, 0);
+    click(byClass(r, "tag-clickable")[0]);
     click(button(r, "Susun kalimat"));
     assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My unfinished sentence");
     assert.deepEqual(byClass(r, "cue-strip").map(text), cues);

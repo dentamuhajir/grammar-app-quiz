@@ -5,6 +5,7 @@ import "./index.css";
 import "./appearance.css";
 import "./about.css";
 import "./changelog.css";
+import "./practice.css";
 import { applyAppearance, loadAppearance } from "./ui/theme";
 import { applyRouteMeta, getAppBase, readCurrentRoute, restoreStaticRoute } from "./routing";
 import { LocaleProvider } from "./i18n/LocaleContext";

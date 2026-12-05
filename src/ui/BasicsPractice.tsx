@@ -12,12 +12,13 @@ import { getBasicsTopicGuide } from "../grammar/basics/topicGuidesEn";
 import { resolveBasicsQuestion } from "../grammar/basics/questionsEn";
 import { createTopicQuestionCycle } from "../grammar/basics/topicCycle";
 import { BottomSheet } from "./BottomSheet";
-import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
+import { SuccessBadge } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
 import { SwipeGuide } from "./SwipeGuide";
 import { TopicGuide } from "./TopicGuide";
 import { useDesktopLayout } from "./useDesktopLayout";
+import { useFeedbackScroll } from "./useFeedbackScroll";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
 import { usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
 import { useLocale } from "../i18n/LocaleContext";
@@ -79,7 +80,6 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   const [status, setStatus] = usePracticeState<
     "empty" | "correct" | "incorrect" | "revealed" | null
   >(scope, "status", null);
-  const [hintOpen, setHintOpen] = useState(false);
   const [topicGuideOpen, setTopicGuideOpen] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = usePracticeState(scope, "attempted", false);
   const [studyOpen, setStudyOpen] = usePracticeState(scope, "studyOpen", false);
@@ -90,19 +90,13 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   const question = useMemo(() => resolveBasicsQuestion(source.question, locale), [source.question, locale]);
   const topicGuide = getBasicsTopicGuide(question.topic, locale);
   const finished = status === "correct" || status === "revealed";
+  const { feedbackRef, scrollToFeedback } = useFeedbackScroll();
 
   function record(outcome: "correct" | "incorrect" | "revealed") {
     setStatus(outcome);
+    if (outcome !== "revealed") scrollToFeedback();
     recordSession({ type: outcome, question: source.question });
     if (outcome === "incorrect") setHasIncorrectAttempt(true);
-  }
-
-  function openHint() {
-    if (!hasIncorrectAttempt && !finished) return;
-    if (desktop) {
-      setStudyOpen(true);
-      setStudyView(finished ? "analysis" : "material");
-    } else setHintOpen(true);
   }
 
   function openMaterial() {
@@ -124,19 +118,17 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   }, [routeGuide, desktop]);
 
   useEffect(() => {
-    if (!desktop || (!hintOpen && !topicGuideOpen)) return;
+    if (!desktop || !topicGuideOpen) return;
     setStudyOpen(true);
-    setStudyView(hintOpen && finished ? "analysis" : "material");
-    setHintOpen(false);
+    setStudyView("material");
     setTopicGuideOpen(false);
-  }, [desktop, hintOpen, topicGuideOpen, finished]);
+  }, [desktop, topicGuideOpen]);
 
   function next() {
     onGuideChange?.(false);
     setSource({ next: source.next, question: source.next() });
     setInput("");
     setStatus(null);
-    setHintOpen(false);
     setTopicGuideOpen(false);
     setStudyOpen(false);
     setStudyView("material");
@@ -172,9 +164,11 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
         </select>
         <p className="note">{t({ en: "Practise one way of asking, then use “Try it yourself” to write your own question.", id: "Latih satu cara bertanya, lalu gunakan “Coba pakai sendiri” untuk merangkai pertanyaanmu." })}</p>
       </div>}
-      {desktop && <div className="sentence-workspace-toolbar">
+      <div className="sentence-workspace-toolbar">
         <h2 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h2>
-      </div>}
+        {!desktop && <button type="button" className="practice-guide-trigger" onClick={openMaterial}
+          aria-expanded={topicGuideOpen}>{t({ en: "Guide", id: "Materi" })}</button>}
+      </div>
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main
           className={`card basics-card ${cardClass}`}
@@ -192,14 +186,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
                 ⓘ
               </span>
             </button>
-            {(hasIncorrectAttempt || finished) && <button
-              type="button"
-              className="tag tag-hint-btn"
-              onClick={openHint}
-              title={t({ en: "View hint for this question", id: "Lihat petunjuk soal ini" })}
-            >
-              💡 Hint
-            </button>}
+
           </div>
 
           {question.context && (
@@ -249,7 +236,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
                   {desktop && <button type="button" className="sentence-skip-action" disabled={Boolean(input.trim())}
                     onClick={skip}>{t({ en: "Skip", id: "Lewati soal" })}</button>}
                   <button className="btn btn-primary qa-send" type="submit" title={t({ en: "Check answer", id: "Periksa jawaban" })}>
-                    <CheckIcon /><span lang="en">Check</span>
+                    <span lang="en">Check</span>
                   </button>
                 </div>}
               </div>
@@ -261,7 +248,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
                 </p>
               )}
               {status === "incorrect" && (
-                <div className="feedback feedback-bad basics-feedback">
+                <div ref={feedbackRef} className="feedback feedback-bad basics-feedback">
                   <strong>{t({ en: "Not quite — try again.", id: "Belum tepat — coba lagi." })}</strong>
                   <p className="hint">{mistakeHint(question, input, locale)}</p>
                   <p className="basics-explanation">{question.explanation}</p>
@@ -269,6 +256,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
               )}
               {finished && (
                 <div
+                  ref={feedbackRef}
                   className={`feedback basics-feedback ${
                     status === "correct" ? "feedback-ok" : "feedback-reveal"
                   }`}
@@ -291,13 +279,13 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
             </div>
             {!finished && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
               onClick={() => record("revealed")}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
-            {finished && <div className="actions basics-actions">
-              <button className="btn btn-primary" type="submit">
+          </form>
+          {finished && <div className="actions basics-actions">
+              <button className="btn btn-primary" type="button" onClick={next}>
                 {t({ en: "Next exercise →", id: "Soal berikutnya →" })}
               </button>
+              <ApplyPractice key={applicationKey} sessionKey={applicationKey} focus={topicApplyFocus(source.question)} />
             </div>}
-          </form>
-          {finished && <div className="actions"><ApplyPractice key={applicationKey} sessionKey={applicationKey} focus={topicApplyFocus(source.question)} /></div>}
         </main>
         {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>
@@ -324,29 +312,6 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
           </>}
         </div>
       </SentenceStudyPanel>}
-
-      <BottomSheet
-        open={!desktop && hintOpen}
-        closeButtonOnly
-        panelClassName="sheet-panel-fullscreen"
-        onClose={() => setHintOpen(false)}
-        title={t({ en: "Hint & Question Rule", id: "Hint & Aturan Soal" })}
-      >
-        <div className="sheet-content-stack">
-          <div className="tags">
-            <span className="tag tag-tense">{BASICS_LABELS[question.topic]}</span>
-            <span className="tag">{question.rule}</span>
-          </div>
-          <p className="note">💡 {question.hint}</p>
-          {!finished && <button type="button" className="inline-popup-link" onClick={() => {
-            record("revealed");
-            setHintOpen(false);
-          }}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
-          {finished && (
-            <p className="basics-explanation">{question.explanation}</p>
-          )}
-        </div>
-      </BottomSheet>
 
       <BottomSheet
         open={!desktop && topicGuideOpen}
@@ -501,7 +466,7 @@ export function BasicsPractice({
           <span className="filter-toggle-label">Practice · {t({ en: "Fill in", id: "Isian" })}</span>
           <span className="filter-toggle-summary">{summary}</span>
         </span>
-        <span className="filter-pill-action">{t({ en: "⚙ Choose Topic", id: "⚙ Pilih Topik" })}</span>
+        <span className="filter-pill-action">{t({ en: "Choose Topic", id: "Pilih Topik" })}</span>
       </button>}
       <section className="sentence-workspace topics-workspace" aria-label={t({ en: "Sentence practice: fill in", id: "Latihan kalimat: isian" })}>
         {desktop && <aside className="sentence-settings-sidebar topics-settings-sidebar" aria-labelledby="topics-settings-title">

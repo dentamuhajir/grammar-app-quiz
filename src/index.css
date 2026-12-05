@@ -428,21 +428,6 @@ textarea::placeholder {
   color: transparent;
 }
 
-.brand-i {
-  display: inline-block;
-  background: linear-gradient(
-    180deg,
-    var(--logo-orange) 0%,
-    var(--logo-orange) 36%,
-    var(--logo-purple) 36%,
-    var(--logo-purple) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
 /* ---- filter pill bar (opens filter bottom sheet) ---- */
 .filter-pill-bar {
   display: flex;
@@ -6049,7 +6034,7 @@ button:focus-visible {
   color: var(--ink-soft);
 }
 
-/* Dark page with the original paper cards and colorful controls. */
+/* Legacy dark pages retain paper cards; redesigned Practice owns its palette. */
 
 :root[data-theme="dark"] :is(
   .filter-pill-bar,
@@ -6120,7 +6105,7 @@ button:focus-visible {
   .tense-signal-chip,
   .explorer-verb-form,
   .swipe-feedback
-) {
+):not(.practice-redesign *) {
   --paper: #fbf6ea;
   --card: #f8f3e6;
   --surface: #ffffff;
@@ -6256,7 +6241,7 @@ button:focus-visible {
   .tenses-guide-disclosure,
   .tense-guide-card,
   .explorer-verb-form
-) {
+):not(.practice-redesign *) {
   color: var(--ink);
 }
 

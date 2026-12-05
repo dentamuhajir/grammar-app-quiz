@@ -11,7 +11,6 @@ import { TensesExplorer } from "./ui/TensesExplorer";
 import type { Question } from "./grammar/types";
 import { ThemePicker } from "./ui/ThemePicker";
 import { LanguageToggle } from "./ui/LanguageToggle";
-import { ModeIcon } from "./ui/ModeIcon";
 import { AboutDialog } from "./ui/AboutDialog";
 import { AboutPage } from "./ui/AboutPage";
 import { ChangelogPage } from "./ui/ChangelogPage";
@@ -214,7 +213,6 @@ function AppContent() {
             selectMode(mode);
           }}
         >
-          <ModeIcon mode={mode} />
           <span>{getNavLabel(mode, desktop)}</span>
         </a>
       ))}
@@ -222,7 +220,7 @@ function AppContent() {
   </nav>;
 
   return (
-    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : practice === "about" ? " page-about" : practice === "changelog" ? " page-changelog" : ""}`}>
+    <div className={`page${practice === "sentences" || practice === "basics" ? " practice-redesign" : ""}${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : practice === "about" ? " page-about" : practice === "changelog" ? " page-changelog" : ""}`}>
       <header className="header">
         <a
           className="brand"
@@ -239,7 +237,7 @@ function AppContent() {
         >
           Grammar{" "}
           <span className="brand-accent">
-            Dr<span className="brand-i">i</span>ll
+            Drill
           </span>
         </a>
         {desktop && navigation}
