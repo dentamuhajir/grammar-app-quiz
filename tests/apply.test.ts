@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { ApplyPractice } from "../src/ui/ApplyPractice";
 import { PlaybookRoleplay } from "../src/ui/PlaybookRoleplay";
+import { SpokenSentence } from "../src/ui/SpokenSentence";
 import { CustomScenarioDialog } from "../src/ui/CustomScenarioDialog";
 import { loadCustomPlaybooks, toPlaybook } from "../src/grammar/customPlaybooks";
 import { PLAYBOOKS } from "../src/grammar/playbooks";
@@ -192,7 +193,8 @@ test("PlaybookRoleplay runs 3 turns without mid-chat cooldown and shares the 60s
   });
   try {
     act(() => { rp = create(createElement(PlaybookRoleplay, { playbook: PLAYBOOKS[0] })); });
-    await click(button(rp!, "Mulai AI Roleplay"));
+    await click(button(rp!, "Mulai percakapan"));
+    assert.equal(rp!.root.findAllByType(SpokenSentence).length, 1, "opening question supports speech playback");
     assert.equal(requests.length, 0); // Local opening uses 0 AI calls.
     act(() => { apply = create(createElement(ApplyPractice, { focus, sessionKey: "shared-cd" })); });
     assert.equal(button(apply!, "Coba pakai sendiri").props.disabled, true);
@@ -202,8 +204,9 @@ test("PlaybookRoleplay runs 3 turns without mid-chat cooldown and shares the 60s
     }
     assert.equal(requests.length, 3);
     assert.equal(requests[2].history.length, 2);
+    assert.deepEqual(rp!.root.findAllByType(SpokenSentence).map(node => node.props.text), requests.map(request => request.question), "each completed AI question keeps its own playback text");
     assert.match(text(byClass(rp!, "playbook-roleplay-done")[0]), /Roleplay selesai/);
-    assert.equal(button(rp!, "AI Roleplay baru").props.disabled, true);
+    assert.equal(button(rp!, "Percakapan baru").props.disabled, true);
   } finally {
     if (apply) act(() => apply!.unmount());
     if (rp) act(() => rp!.unmount());
@@ -265,7 +268,7 @@ test("CustomScenarioDialog generates, persists locally, triggers shared cooldown
     assert.equal(saved[0].title, "Minta Maaf ke Atasan");
     const customPlaybook = toPlaybook(saved[0]);
     act(() => { rp = create(createElement(PlaybookRoleplay, { playbook: customPlaybook })); });
-    assert.equal(button(rp!, "Mulai AI Roleplay").props.disabled, true); // Shared 60s cooldown active.
+    assert.equal(button(rp!, "Mulai percakapan").props.disabled, true); // Shared 60s cooldown active.
   } finally {
     if (rp) act(() => rp!.unmount());
     if (dialog) act(() => dialog!.unmount());

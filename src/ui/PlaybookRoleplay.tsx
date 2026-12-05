@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Playbook } from "../grammar/playbooks";
 import { useLocale } from "../i18n/LocaleContext";
+import { SpokenSentence } from "./SpokenSentence";
 import { readAiCooldownSeconds, useAiCooldown } from "./aiCooldown";
 import "./playbookRoleplay.css";
 
@@ -136,9 +137,9 @@ export function PlaybookRoleplay({ playbook }: { playbook: Playbook }) {
 
   if (!started) {
     return (
-      <section className="playbook-roleplay-intro" aria-label={t({ en: "AI Roleplay", id: "AI Roleplay" })}>
+      <section className="playbook-roleplay-intro" aria-label={t({ en: "Conversation practice", id: "Latihan percakapan" })}>
         <div className="playbook-roleplay-badges">
-          <span className="tag tag-tense">✨ AI Roleplay</span>
+          <span className="tag tag-tense">AI</span>
           <span className="tag">{t({ en: "3 short turns", id: "3 giliran singkat" })}</span>
         </div>
         <h3>{t(playbook.title)}</h3>
@@ -160,7 +161,7 @@ export function PlaybookRoleplay({ playbook }: { playbook: Playbook }) {
           onClick={startSession}
         >
           <span className="apply-launch-icon" aria-hidden="true">✨</span>
-          <span>{t({ en: "Start AI Roleplay", id: "Mulai AI Roleplay" })}</span>
+          <span>{t({ en: "Start conversation", id: "Mulai percakapan" })}</span>
           <span className="apply-launch-badge">
             {cooldown > 0 ? t({ en: `${cooldown}s`, id: `${cooldown}d` }) : "AI"}
           </span>
@@ -170,7 +171,7 @@ export function PlaybookRoleplay({ playbook }: { playbook: Playbook }) {
   }
 
   return (
-    <section className="playbook-roleplay-chat" aria-label={t({ en: "AI Roleplay session", id: "Sesi AI Roleplay" })}>
+    <section className="playbook-roleplay-chat" aria-label={t({ en: "Conversation practice session", id: "Sesi latihan percakapan" })}>
       <div className="playbook-roleplay-bar">
         <span className="playbook-roleplay-turn">
           {completed
@@ -185,7 +186,7 @@ export function PlaybookRoleplay({ playbook }: { playbook: Playbook }) {
           <div key={idx} className="playbook-roleplay-exchange">
             <div className="playbook-bubble playbook-bubble-ai">
               <span className="playbook-bubble-role">AI · #{idx + 1}</span>
-              <p lang="en">{turn.question}</p>
+              <SpokenSentence text={turn.question} />
             </div>
             <div className="playbook-bubble playbook-bubble-user">
               <span className="playbook-bubble-role">{t({ en: "You", id: "Kamu" })}</span>
@@ -206,7 +207,7 @@ export function PlaybookRoleplay({ playbook }: { playbook: Playbook }) {
         {!completed && (
           <div className="playbook-bubble playbook-bubble-ai is-active">
             <span className="playbook-bubble-role">AI · #{turns.length + 1}</span>
-            <p lang="en">{current.question}</p>
+            <SpokenSentence text={current.question} />
           </div>
         )}
       </div>
@@ -246,7 +247,7 @@ export function PlaybookRoleplay({ playbook }: { playbook: Playbook }) {
             onClick={startSession}
           >
             <span className="apply-launch-icon" aria-hidden="true">✨</span>
-            <span>{t({ en: "New AI Roleplay", id: "AI Roleplay baru" })}</span>
+            <span>{t({ en: "New conversation", id: "Percakapan baru" })}</span>
             <span className="apply-launch-badge">
               {cooldown > 0 ? t({ en: `${cooldown}s`, id: `${cooldown}d` }) : "AI"}
             </span>

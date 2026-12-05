@@ -1,5 +1,5 @@
 export type ThemePreference = "system" | "light" | "dark";
-export type AccentColor = "indigo" | "teal" | "rose" | "amber";
+export type AccentColor = "teal" | "orange" | "indigo" | "rose";
 export type DisplayMode = "light" | "dark";
 
 export interface AppearanceSettings {
@@ -10,13 +10,13 @@ export interface AppearanceSettings {
 // Keep the old mode as a fallback for existing installations.
 export const THEME_STORAGE_KEY = "grammar-drill.theme.v1";
 export const APPEARANCE_STORAGE_KEY = "grammar-drill.appearance.v1";
-export const DEFAULT_APPEARANCE: AppearanceSettings = { mode: "system", accent: "indigo" };
+export const DEFAULT_APPEARANCE: AppearanceSettings = { mode: "system", accent: "teal" };
 
 export const ACCENT_COLORS: Array<{ value: AccentColor; label: string }> = [
-  { value: "indigo", label: "Indigo" },
   { value: "teal", label: "Teal" },
+  { value: "orange", label: "Orange" },
+  { value: "indigo", label: "Indigo" },
   { value: "rose", label: "Rose" },
-  { value: "amber", label: "Amber" },
 ];
 
 export function loadAppearance(): AppearanceSettings {
@@ -31,7 +31,7 @@ export function loadAppearance(): AppearanceSettings {
         const saved = value as Record<string, unknown>;
         return {
           mode: saved.mode === "light" || saved.mode === "dark" || saved.mode === "system" ? saved.mode : legacyMode,
-          accent: ACCENT_COLORS.some(item => item.value === saved.accent) ? saved.accent as AccentColor : "indigo",
+          accent: saved.accent === "amber" ? "orange" : ACCENT_COLORS.some(item => item.value === saved.accent) ? saved.accent as AccentColor : DEFAULT_APPEARANCE.accent,
         };
       }
     }

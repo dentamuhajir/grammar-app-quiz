@@ -173,7 +173,7 @@ export function CustomScenarioDialog({
       onClose={handleClose}
       swipeToClose={false}
       panelClassName="sheet-panel-fullscreen custom-scenario-panel"
-      title={t({ en: "Create Custom Scenario", id: "Buat Skenario Sendiri" })}
+      title={t({ en: "Generate Playbook", id: "Buat Playbook" })}
       footer={
         <button
           type="button"
@@ -196,8 +196,8 @@ export function CustomScenarioDialog({
       <div className="custom-scenario-body">
         <p className="custom-scenario-lead">
           {t({
-            en: "Describe any real-life situation. AI will map the key tenses, sentence formulas, common watch-outs, and an AI Roleplay starter — saved locally on this browser.",
-            id: "Tulis situasi nyata apa saja. AI akan memetakan tense utama, rumus kalimat, kesalahan umum, dan pembuka AI Roleplay — otomatis tersimpan di browser ini.",
+            en: "Describe any real-life situation. AI will map the key tenses, sentence formulas, common watch-outs, and a conversation practice starter — saved locally on this browser.",
+            id: "Tulis situasi nyata apa saja. AI akan memetakan tense utama, rumus kalimat, kesalahan umum, dan pembuka latihan percakapan — otomatis tersimpan di browser ini.",
           })}
         </p>
 

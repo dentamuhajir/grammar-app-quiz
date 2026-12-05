@@ -15,6 +15,109 @@ import { SentenceMaterial } from "../src/ui/SentenceMaterial";
 import { ApplyPractice } from "../src/ui/ApplyPractice";
 import { PracticeWorkspace, sentencePracticeKey } from "../src/ui/PracticeWorkspace";
 import { parseAppRoute } from "../src/routing";
+import { ArticleReader } from "../src/ui/ArticleReader";
+import { sampleArticle } from "../src/grammar/articles/reader";
+
+test("Analyze text opens the pasted source and analyzes its first sentence once, including after replacing a document", async t => {
+  const memoryStorage = () => { const values = new Map<string, string>(); return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } }; };
+  const names = ["window", "document", "sessionStorage", "localStorage"] as const;
+  const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout, clearTimeout,
+    addEventListener() {}, removeEventListener() {}, location: { pathname: "/articles", search: "", hash: "" } } });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { documentElement: { lang: "en" }, querySelector: () => null } });
+  for (const name of ["sessionStorage", "localStorage"]) Object.defineProperty(globalThis, name, { configurable: true, value: memoryStorage() });
+  const requests: { paragraph: string; start: number; end: number }[] = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    requests.push(JSON.parse(options!.body as string));
+    return Response.json({ highlights: requests.length === 1 ? [{ start: 3, end: 16, label: "Present Perfect", explanation: "A completed action linked to now.", tenseIds: ["presentPerfect"], topicIds: [] }] : [] });
+  });
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    act(() => { renderer = create(createElement(LocaleProvider, { initialLocale: "en" }, createElement(ArticleReader))); });
+    const button = () => renderer!.root.findAllByType("button").find(n => n.props.type === "submit")!;
+    assert.equal(button().props.disabled, true);
+    const change = (value: string) => act(() => renderer!.root.findByProps({ id: "reader-draft" }).props.onChange({ target: { value } }));
+    const submit = () => act(async () => renderer!.root.findByType("form").props.onSubmit({ preventDefault() {} }));
+    const first = "We have finished our work. We study every day.";
+    change(first); await submit();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].paragraph.slice(requests[0].start, requests[0].end), "We have finished our work.");
+    assert.equal(renderer.root.findByProps({ id: "reader-draft" }).props.value, first);
+    const sentenceButtons = () => renderer!.root.findAllByType("button").filter(n => String(n.props.className).includes("article-sentence-item"));
+    assert.equal(sentenceButtons()[0].props["aria-current"], "true");
+    await act(async () => sentenceButtons()[0].props.onClick());
+    assert.equal(requests.length, 1, "saved analysis is reused");
+    change("They are reading now."); await submit();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].paragraph.slice(requests[1].start, requests[1].end), "They are reading now.", "replacing a text must not analyze the old document");
+  } finally {
+    if (renderer) act(() => renderer!.unmount());
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name);
+    }
+  }
+});
+
+test("Playbook situation navigation lives above the material and targets the selected card on both layouts", () => {
+  for (const desktop of [true, false]) {
+    const env = environment(desktop, "/id/playbooks/job-interview"); let r: ReactTestRenderer | undefined;
+    const scrolled: { id: string; options: ScrollIntoViewOptions }[] = [];
+    Object.defineProperty(document, "getElementById", { configurable: true, value: (id: string) => ({ scrollIntoView: (options: ScrollIntoViewOptions) => scrolled.push({ id, options }) }) });
+    try {
+      r = mountApp();
+      assert.equal(byClass(r, "playbooks-jump-section").length, 1);
+      if (desktop) assert.equal(byClass(r, "playbooks-sidebar")[0].findAll(node => node.props.className === "playbooks-jump-section").length, 0);
+      const buttons = byClass(r, "playbooks-jump-item");
+      assert.equal(buttons.length, byClass(r, "playbook-situation-card").length);
+      click(buttons[1]);
+      const target = byClass(r, "playbooks-jump-item")[1];
+      assert.equal(target.props["aria-pressed"], true);
+      assert.equal(scrolled[0].id, target.props["aria-controls"]);
+      assert.equal(scrolled[0].options.block, "start");
+      assert.ok(byClass(r, "playbook-situation-card")[1].props.className.includes("is-highlighted"));
+      assert.equal(byClass(r, "playbook-cheat-row-card").length, buttons.length);
+      assert.equal(byClass(r, "playbook-cheat-table").length, 0);
+      assert.ok(byClass(r, "playbook-cheat-fields").every(node => node.findAllByType("dt").length === 2));
+      const next = byClass(r, desktop ? "playbooks-nav-item" : "playbook-pill").find(node => node.props.href?.includes("holiday-stories"))!;
+      click(next);
+      assert.ok(byClass(r, "playbooks-jump-item").every(node => !node.props["aria-pressed"]));
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
+test("Playbooks shows only roleplay alongside the material and searches scenarios on both layouts", () => {
+  for (const desktop of [true, false]) {
+    const env = environment(desktop, "/id/playbooks/job-interview"); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      assert.equal(byClass(r, "playbook-quiz-card").length, 0);
+      assert.equal(byClass(r, "playbooks-companion-views").length, 0);
+      assert.equal(byClass(r, "playbook-roleplay-intro").length, 1);
+      const initialRoleplay = text(byClass(r, "playbook-roleplay-intro")[0]);
+      if (!desktop) {
+        const tabs = byClass(r, "playbook-tabs")[0].findAllByType("button");
+        assert.equal(tabs.length, 2);
+        click(tabs[1]);
+        assert.equal(byClass(r, "playbook-tabs")[0].findAllByType("button")[1].props["aria-selected"], true);
+      }
+      const search = byClass(r, "playbooks-search")[0].findByType("input");
+      act(() => search.props.onChange({ target: { value: "no-such-playbook-xxxxx" } }));
+      assert.equal(byClass(r, desktop ? "playbooks-nav-item" : "playbook-pill").length, 0);
+      assert.equal(text(byClass(r, "playbook-roleplay-intro")[0]), initialRoleplay);
+      act(() => search.props.onChange({ target: { value: "" } }));
+      const next = byClass(r, desktop ? "playbooks-nav-item" : "playbook-pill").find(node => node.props.href?.includes("holiday-stories"))!;
+      click(next);
+      assert.equal(env.location.pathname, "/id/playbooks/holiday-stories");
+      assert.equal(byClass(r, "feedback-ok").length, 0);
+      assert.equal(byClass(r, "playbook-quiz-card").length, 0);
+      assert.notEqual(text(byClass(r, "playbook-roleplay-intro")[0]), initialRoleplay);
+      click(byClass(r, "custom-scenario-trigger")[0]);
+      assert.equal(byClass(r, "custom-scenario-body").length, 1);
+      click(byClass(r, "sheet-close")[0]);
+      assert.equal(byClass(r, "custom-scenario-body").length, 0);
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
 
 // Real React handlers; environment stubs do not verify browser layout/native focus.
 function environment(desktop: boolean, pathname = "/id") {
@@ -54,6 +157,29 @@ const byClass = (r: ReactTestRenderer, token: string) => r.root.findAll(node => 
 const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preventDefault() {}, button: 0 }));
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
+
+test("Practice omits the mobile toolbar Guide and keeps the desktop side-panel guide without changing the draft", () => {
+  for (const desktop of [true, false]) for (const pathname of ["/id", "/id/sentences/articles/fill-in"]) {
+    const env = environment(desktop, pathname); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      const id = pathname.includes("fill-in") ? "basics-answer" : "sentence-answer";
+      edit(r, id, "Keep this draft");
+      assert.equal(byClass(r, "practice-guide-trigger").length, 0);
+      if (!desktop) {
+        assert.equal(byClass(r, "sentence-workspace-toolbar")[0].findAllByType("button").some(node => /^(Guide|Materi)$/.test(text(node))), false);
+        assert.equal(r.root.findByProps({ id }).props.value, "Keep this draft");
+        continue;
+      }
+      const trigger = byClass(r, "sentence-study-open")[0];
+      assert.equal(String(trigger.props["aria-expanded"]), "false");
+      click(trigger);
+      assert.equal(r.root.findByProps({ id }).props.value, "Keep this draft");
+      assert.equal(parseAppRoute(env.location.pathname + env.location.search).options?.view, "guide");
+      assert.ok(byClass(r, "sentence-study-body").length);
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
 
 test("About dialog hides Changelog while direct /changelog URL visits remain accessible in both locales", () => {
   for (const desktop of [true, false]) {
@@ -158,7 +284,9 @@ test("Article lesson navigation retains the selected reading, phrase and draft w
   let calls = 0;
   globalThis.fetch = async () => { calls++; throw new Error("Example must stay offline"); };
   try {
-    r = mountApp(); click(button(r, "Coba teks contoh"));
+    r = mountApp();
+    edit(r, "reader-draft", sampleArticle);
+    await act(async () => r!.root.findByType("form").props.onSubmit({ preventDefault() {} }));
     const items = byClass(r, "article-sentence-item");
     await act(async () => { await items[1].props.onClick(); });
     const links = byClass(r, "reader-material-links").flatMap(node => node.findAllByType("a"));
@@ -272,7 +400,8 @@ test("one Sentence workspace restores both drafts, hints and completed questions
     const q = BASICS_POOL.find(q => q.prompt === prompt)!;
     assert.ok(q);
     edit(r, "basics-answer", "wrong"); submit(r, "basics");
-    click(byClass(r, "tag-hint-btn")[0]);
+    assert.equal(byClass(r, "tag-hint-btn").length, 0);
+    click(byClass(r, "tag-clickable")[0]);
     click(button(r, "Susun kalimat"));
     assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My unfinished sentence");
     assert.deepEqual(byClass(r, "cue-strip").map(text), cues);

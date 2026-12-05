@@ -320,59 +320,26 @@ export function PlaybookQuiz({ playbook }: { playbook: Playbook }) {
   );
 }
 
-function PlaybookCheatSheet({
-  playbook,
-  compact = false,
-}: {
-  playbook: Playbook;
-  compact?: boolean;
-}) {
+function PlaybookCheatSheet({ playbook }: { playbook: Playbook }) {
   const { t } = useLocale();
   return (
     <div className="playbook-cheatsheet-view">
       <section className="playbook-section-box">
-        <h3>{t({ en: "Quick Cheat Sheet", id: "Ringkasan Cepat (Cheat Sheet)" })}</h3>
-        {compact ? (
-          <div className="playbook-cheat-list">
-            {playbook.situations.map((item) => (
-              <div key={item.id} className="playbook-cheat-row-card">
-                <div className="playbook-cheat-row-top">
-                  <strong>{t(item.cheatLabel)}</strong>
-                  <span className="tag tag-tense">{item.mainTense}</span>
-                </div>
-                <div>
-                  <code className="playbook-formula-inline">{item.mainFormula}</code>
-                </div>
-                <p className="playbook-cheat-support">
-                  {t({ en: "Supporting:", id: "Pendukung:" })} {t(item.cheatSupport)}
-                </p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="playbook-table-wrap">
-            <table className="playbook-cheat-table">
-              <thead>
-                <tr>
-                  <th>{t({ en: "Situation", id: "Situasi / Pertanyaan" })}</th>
-                  <th>{t({ en: "Main Pattern", id: "Pola Utama" })}</th>
-                  <th>{t({ en: "Formula", id: "Pola Rumus" })}</th>
-                  <th>{t({ en: "Supporting", id: "Pendukung" })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {playbook.situations.map((item) => (
-                  <tr key={item.id}>
-                    <td><strong>{t(item.cheatLabel)}</strong></td>
-                    <td><span className="tag tag-tense">{item.mainTense}</span></td>
-                    <td><code className="playbook-formula-inline">{item.mainFormula}</code></td>
-                    <td>{t(item.cheatSupport)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <h3>{t({ en: "Patterns at a glance", id: "Ringkasan pola" })}</h3>
+        <div className="playbook-cheat-list">
+          {playbook.situations.map(item => (
+            <article key={item.id} className="playbook-cheat-row-card">
+              <header className="playbook-cheat-row-top">
+                <h4>{t(item.cheatLabel)}</h4>
+                <span className="tag tag-tense">{item.mainTense}</span>
+              </header>
+              <dl className="playbook-cheat-fields">
+                <div><dt>{t({ en: "Formula", id: "Rumus" })}</dt><dd><code>{item.mainFormula}</code></dd></div>
+                <div><dt>{t({ en: "Supporting grammar", id: "Pola pendukung" })}</dt><dd>{t(item.cheatSupport)}</dd></div>
+              </dl>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="playbook-section-box">
@@ -440,13 +407,13 @@ export function PlaybookPractice({
   const playbook: Playbook = activeCustom ?? getPlaybookById(selectedId) ?? PLAYBOOKS[0];
   const query = search.trim().toLocaleLowerCase();
   const filteredCustom = customPlaybooks.filter(item =>
-    !desktop || !query || [t(item.title), t(item.subtitle), ...item.situations.map(sit => sit.mainTense)]
+    !query || [t(item.title), t(item.subtitle), ...item.situations.map(sit => sit.mainTense)]
       .join(" ").toLocaleLowerCase().includes(query),
   );
   const categories = PLAYBOOK_CATEGORIES.map((category) => ({
     ...category,
     items: PLAYBOOKS.filter((item) => item.category === category.id &&
-      (!desktop || !query || [t(item.title), t(item.subtitle), t(item.badge), t(category.label),
+      (!query || [t(item.title), t(item.subtitle), t(item.badge), t(category.label),
         ...item.situations.flatMap((situation) => [t(situation.title), situation.mainTense])]
         .join(" ").toLocaleLowerCase().includes(query))),
   })).filter((category) => category.items.length > 0);
@@ -479,7 +446,11 @@ export function PlaybookPractice({
   function jumpToSituation(situationId: string) {
     setActiveSituationId(situationId);
     const target = document.getElementById(`playbook-situation-${situationId}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const pane = mainScrollRef.current;
+    if (desktop && pane && target) {
+      pane.scrollTo({ top: Math.max(0, pane.scrollTop + target.getBoundingClientRect().top - pane.getBoundingClientRect().top - 8), behavior });
+    } else target?.scrollIntoView({ behavior, block: "start" });
   }
 
   const roleplayStarterId = playbook.roleplayStarterId;
@@ -488,7 +459,7 @@ export function PlaybookPractice({
       <div className="playbook-hero-text">
         <div className="playbook-hero-badges">
           <span className="tag tag-tense">
-            {playbook.icon} {t(playbook.badge)}
+            {t(playbook.badge)}
           </span>
           <span className="tag tag-form">
             {playbook.situations.length}{" "}
@@ -513,14 +484,30 @@ export function PlaybookPractice({
   const cheatSheetDisclosure = (
     <details key={`cheatsheet-${playbook.id}`} className="playbook-cheatsheet-disclosure">
       <summary>
-        <span>⚡ {t({ en: "Quick Cheat Sheet & Tips", id: "Ringkasan Cepat & Tips" })}</span>
+        <span>{t({ en: "Quick Cheat Sheet & Tips", id: "Ringkasan Cepat & Tips" })}</span>
         <span className="playbook-cheatsheet-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div className="playbook-cheatsheet-disclosure-body">
-        <PlaybookCheatSheet playbook={playbook} compact={!desktop} />
+        <PlaybookCheatSheet playbook={playbook} />
       </div>
     </details>
   );
+
+  const situationNavigation = <nav className="playbooks-jump-section" aria-label={t({ en: "In this playbook", id: "Dalam playbook ini" })}>
+    <h3 className="playbooks-jump-heading">{t({ en: "In this playbook", id: "Dalam playbook ini" })}</h3>
+    <div className="playbooks-jump-list">
+      {playbook.situations.map((situation, index) => (
+        <button key={situation.id} type="button"
+          className={`playbooks-jump-item${activeSituationId === situation.id ? " active" : ""}`}
+          aria-pressed={activeSituationId === situation.id}
+          aria-controls={`playbook-situation-${situation.id}`}
+          onClick={() => jumpToSituation(situation.id)}>
+          <span className="playbooks-jump-num" aria-hidden="true">{index + 1}.</span>
+          <span className="playbooks-jump-label">{t(situation.cheatLabel)}</span>
+        </button>
+      ))}
+    </div>
+  </nav>;
 
   const customModal = (
     <CustomScenarioDialog
@@ -557,7 +544,7 @@ export function PlaybookPractice({
               onClick={() => setCustomOpen(true)}
             >
               <span className="apply-launch-icon" aria-hidden="true">✨</span>
-              <span>{t({ en: "Custom Scenario", id: "Skenario Custom" })}</span>
+              <span>{t({ en: "Generate Playbook", id: "Buat Playbook" })}</span>
               <span className="apply-launch-badge">AI</span>
             </button>
           </div>
@@ -647,30 +634,7 @@ export function PlaybookPractice({
               ))}
             </div>
 
-            <nav
-              className="playbooks-jump-section"
-              aria-label={t({ en: "Jump to situation", id: "Loncat ke situasi" })}
-            >
-              <h3 className="playbooks-jump-heading">
-                {t({ en: "Situations in this playbook", id: "Situasi di playbook ini" })}
-              </h3>
-              {playbook.situations.map((situation, index) => {
-                const active = activeSituationId === situation.id;
-                return (
-                  <button
-                    key={situation.id}
-                    type="button"
-                    className={`playbooks-jump-item ${active ? "active" : ""}`}
-                    onClick={() => jumpToSituation(situation.id)}
-                  >
-                    <span className="playbooks-jump-num" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <span className="playbooks-jump-label">{t(situation.cheatLabel)}</span>
-                  </button>
-                );
-              })}
-            </nav>
+
           </div>
         </aside>
 
@@ -678,6 +642,7 @@ export function PlaybookPractice({
           <div className="playbooks-main-inner">
             {hero}
             {cheatSheetDisclosure}
+            {situationNavigation}
             <div className="playbook-situation-list">
               {playbook.situations.map((situation, index) => (
                 <SituationCard
@@ -698,7 +663,7 @@ export function PlaybookPractice({
         >
           <div className="sentence-study-header">
             <h2 id="playbooks-companion-title">
-              ✨ {t({ en: "AI Roleplay", id: "AI Roleplay" })}
+              {t({ en: "Conversation practice", id: "Latihan percakapan" })}
             </h2>
           </div>
           <div className="sentence-study-body">
@@ -712,16 +677,21 @@ export function PlaybookPractice({
 
   return <>
     <main className="card playbook-page" aria-label={t({ en: "Real-Life Playbooks", id: "Playbook Situasi Nyata" })}>
+      <header className="playbooks-mobile-heading"><h1>Playbooks</h1><p>{t({ en: "Find useful language patterns for real-life situations.", id: "Temukan pola bahasa untuk situasi sehari-hari." })}</p></header>
       <button
         type="button"
         className="btn apply-launch custom-scenario-trigger"
         onClick={() => setCustomOpen(true)}
       >
         <span className="apply-launch-icon" aria-hidden="true">✨</span>
-        <span>{t({ en: "Custom Scenario", id: "Skenario Custom" })}</span>
+        <span>{t({ en: "Generate Playbook", id: "Buat Playbook" })}</span>
         <span className="apply-launch-badge">AI</span>
       </button>
 
+      <label className="playbooks-search"><span>{t({ en: "Search playbooks", id: "Cari playbook" })}</span>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t({ en: "Scenario or grammar…", id: "Skenario atau grammar…" })} />
+      </label>
+      {categories.length === 0 && filteredCustom.length === 0 && <p role="status">{t({ en: "No playbooks found. Try another search.", id: "Playbook tidak ditemukan. Coba pencarian lain." })}</p>}
       <div className="playbook-picker playbook-picker-grouped" role="group" aria-label={t({ en: "Choose a playbook", id: "Pilih playbook" })}>
         {customPlaybooks.length > 0 && (
           <div className="playbooks-category" role="group" aria-label={t({ en: "My Custom Scenarios", id: "Skenario Custom Saya" })}>
@@ -797,7 +767,7 @@ export function PlaybookPractice({
           className={`btn ${tab === "mapping" ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setTab("mapping")}
         >
-          🗺️ {t({ en: "Language Map", id: "Peta Pola Kalimat" })}
+          {t({ en: "Language Map", id: "Peta Pola Kalimat" })}
         </button>
         <button
           type="button"
@@ -806,20 +776,21 @@ export function PlaybookPractice({
           className={`btn ${tab === "roleplay" ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setTab("roleplay")}
         >
-          ✨ {t({ en: "AI Roleplay", id: "AI Roleplay" })}
+          {t({ en: "Conversation practice", id: "Latihan percakapan" })}
         </button>
       </div>
 
       {tab === "mapping" && <>
         {cheatSheetDisclosure}
+        {situationNavigation}
         <div className="playbook-situation-list">
           {playbook.situations.map((situation, index) => (
-            <SituationCard key={situation.id} situation={situation} index={index} onNavigateRoute={onNavigateRoute} />
+            <SituationCard key={situation.id} situation={situation} index={index} highlighted={activeSituationId === situation.id} onNavigateRoute={onNavigateRoute} />
           ))}
         </div>
       </>}
 
-      {tab === "roleplay" && <PlaybookRoleplay key={playbook.id} playbook={playbook} />}
+      <div className="playbooks-companion-view" hidden={tab !== "roleplay"}><PlaybookRoleplay key={playbook.id} playbook={playbook} /></div>
     </main>
     {customModal}
   </>;

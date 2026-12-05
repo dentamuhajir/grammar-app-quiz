@@ -414,33 +414,9 @@ textarea::placeholder {
 
 .brand-accent {
   display: inline-block;
-  background: linear-gradient(
-    90deg,
-    var(--logo-violet-start) 0%,
-    var(--logo-violet-mid) 32%,
-    var(--logo-purple) 58%,
-    var(--logo-purple) 78%,
-    var(--logo-violet-end) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-.brand-i {
-  display: inline-block;
-  background: linear-gradient(
-    180deg,
-    var(--logo-orange) 0%,
-    var(--logo-orange) 36%,
-    var(--logo-purple) 36%,
-    var(--logo-purple) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  background: none;
+  color: var(--brand-accent);
+  -webkit-text-fill-color: currentColor;
 }
 
 /* ---- filter pill bar (opens filter bottom sheet) ---- */
@@ -6049,7 +6025,7 @@ button:focus-visible {
   color: var(--ink-soft);
 }
 
-/* Dark page with the original paper cards and colorful controls. */
+/* Legacy dark pages retain paper cards; redesigned learning pages own their palettes. */
 
 :root[data-theme="dark"] :is(
   .filter-pill-bar,
@@ -6120,7 +6096,7 @@ button:focus-visible {
   .tense-signal-chip,
   .explorer-verb-form,
   .swipe-feedback
-) {
+):not(.practice-redesign *, .page-explorer *, .page-playbooks *, .page-articles *) {
   --paper: #fbf6ea;
   --card: #f8f3e6;
   --surface: #ffffff;
@@ -6256,7 +6232,7 @@ button:focus-visible {
   .tenses-guide-disclosure,
   .tense-guide-card,
   .explorer-verb-form
-) {
+):not(.practice-redesign *, .page-explorer *, .page-playbooks *, .page-articles *) {
   color: var(--ink);
 }
 

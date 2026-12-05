@@ -178,6 +178,9 @@ test("article workspace restores source and bilingual cached notes without a pro
     const empty = render("en");
     for (const pane of ["article-library", "article-reading-pane", "article-analysis-pane"]) assert.ok(empty.includes(pane));
     assert.match(empty, /Paste English text/);
+    assert.match(empty, /Analyze text/);
+    assert.match(empty, /reader-compose-box/);
+    assert.doesNotMatch(empty, /Try an example|What you will discover|reader-preview/);
     assert.doesNotMatch(empty, /reader-additional|Additional exercises/);
     assert.doesNotMatch(empty, /Tempel|Penjelasan|Latihan tambahan/);
     assert.match(render("id"), /Tempel teks bahasa Inggris/);

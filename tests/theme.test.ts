@@ -14,6 +14,8 @@ test("appearance restores legacy mode and safely recovers incomplete or damaged 
     setItem: (key: string, value: string) => values.set(key, value),
   } });
   try {
+    assert.equal(DEFAULT_APPEARANCE.accent, "teal");
+    assert.deepEqual(ACCENT_COLORS.map(item => [item.value, item.label]), [["teal", "Teal"], ["orange", "Orange"], ["indigo", "Indigo"], ["rose", "Rose"]]);
     assert.deepEqual(loadAppearance(), DEFAULT_APPEARANCE);
     values.set(THEME_STORAGE_KEY, "dark");
     assert.deepEqual(loadAppearance(), { ...DEFAULT_APPEARANCE, mode: "dark" });
@@ -24,6 +26,11 @@ test("appearance restores legacy mode and safely recovers incomplete or damaged 
     }
     values.set(APPEARANCE_STORAGE_KEY, '{"mode":"light","theme":"mint","accent":"rose"}');
     assert.deepEqual(loadAppearance(), { mode: "light", accent: "rose" }, "discard retired scenery without losing mode or accent");
+    values.set(APPEARANCE_STORAGE_KEY, '{"mode":"dark","accent":"amber"}');
+    assert.deepEqual(loadAppearance(), { mode: "dark", accent: "orange" }, "retired Amber maps to Orange without changing mode");
+    assert.equal(JSON.parse(values.get(APPEARANCE_STORAGE_KEY)!).accent, "amber", "migration on read must not overwrite saved preferences");
+    values.set(APPEARANCE_STORAGE_KEY, '{"mode":"light","accent":"indigo"}');
+    assert.deepEqual(loadAppearance(), { mode: "light", accent: "indigo" }, "existing supported choices are retained");
     for (const mode of ["system", "light", "dark"] as ThemePreference[]) {
       for (const accent of ACCENT_COLORS) {
         const settings = { mode, accent: accent.value };

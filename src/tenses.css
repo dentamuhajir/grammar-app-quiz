@@ -1,0 +1,109 @@
+/* Tenses phase 1: visual alignment with Practice, preserving explorer behavior. */
+.page.page-explorer {
+  --paper: #f4f3f0; --surface: #fff; --card: #fff; --surface-alt: #edebe7;
+  --ink: #202124; --ink-navy: #202124; --ink-soft: #4d4e50; --muted: #666661;
+  --line: #dedbd5; --border: #cfcbc3; --shadow: #0000001c;
+  --brand: #a84b12; --brand-accent: #a84b12; --brand-soft: #efe8dd;
+  --focus-ring: #a84b12; --tenses-action: #ef862f; --tenses-action-ink: #241509;
+  --tenses-active: #252527; --tenses-active-ink: #fff; --tenses-sage: #dce7df;
+  --timeline-line: #cfcbc3; --timeline-activity: #d77a32; --timeline-anchor: #666661;
+  --tenses-panel-shadow: 0 8px 24px -14px #00000035;
+  background: var(--paper);
+}
+:root[data-theme="dark"] .page.page-explorer {
+  --paper: #1b1c1f; --surface: #25262a; --card: #25262a; --surface-alt: #333438;
+  --ink: #f0efed; --ink-navy: #f0efed; --ink-soft: #d0cdc7; --muted: #b4b1ab;
+  --line: #3d3e42; --border: #55565a; --shadow: #00000038;
+  --brand: #f4aa72; --brand-accent: #f4aa72; --brand-soft: #453d33;
+  --focus-ring: #f4aa72; --tenses-action: #f39047;
+  --tenses-active: #efede8; --tenses-active-ink: #202124; --tenses-sage: #34473d;
+  --timeline-line: #55565a; --timeline-activity: #f39047; --timeline-anchor: #b4b1ab;
+}
+:root[data-accent] .page.page-explorer {
+  --brand: var(--accent-brand); --brand-accent: var(--accent-brand);
+  --brand-soft: var(--accent-soft); --focus-ring: var(--accent-brand);
+  --tenses-action: var(--accent-action); --tenses-action-ink: var(--accent-action-ink);
+  --timeline-activity: var(--accent-action);
+}
+:root[data-theme="dark"][data-accent] .page.page-explorer {
+  --brand-accent: var(--accent-highlight); --brand-soft: var(--accent-soft-dark);
+  --focus-ring: var(--accent-highlight); --timeline-activity: var(--accent-highlight);
+}
+.page-explorer .brand-accent { background: none; color: var(--brand-accent); -webkit-text-fill-color: currentColor; }
+.page-explorer .desktop-nav-item { border: 0; box-shadow: none; border-radius: 13px; font-weight: 600; }
+.page-explorer .desktop-nav-item[aria-current="page"],
+.page-explorer .bottom-nav-item[aria-current="page"] { background: var(--tenses-active); color: var(--tenses-active-ink); border-color: transparent; box-shadow: none; }
+.page-explorer .bottom-nav { background: var(--surface); border-color: var(--line); }
+.page.page-explorer > .explorer-page { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.page-explorer .tenses-column-header h3 { font-size: 1rem; font-weight: 650; letter-spacing: -.025em; }
+.page.page-explorer :is(.tenses-sentence-card, .tenses-timeline-card, .tenses-guide-disclosure, .tenses-guide-card-wrap) { border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--tenses-panel-shadow); padding: 1.25rem; }
+.page.page-explorer .tenses-explorer-controls { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; gap: 1.1rem; }
+.page.page-explorer .tenses-control-label { font-size: .72rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.page.page-explorer .tenses-control-group select { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .85rem; padding: .65rem; }
+.page.page-explorer .tenses-option-pill { background: var(--surface-alt); border: 1px solid transparent; border-radius: 999px; box-shadow: none; font-weight: 500; padding: .5rem .7rem; }
+.page.page-explorer .tenses-option-pill:hover:enabled { background: var(--brand-soft); }
+.page.page-explorer .tenses-option-pill.active { background: var(--tenses-active); color: var(--tenses-active-ink); border-color: var(--tenses-active); box-shadow: none; }
+.page-explorer .tag { border: 0; border-radius: 999px; padding: .45rem .75rem; font-size: .8rem; font-weight: 600; box-shadow: none; background: var(--surface-alt); color: var(--ink); }
+.page-explorer .tag-tense { background: var(--brand-soft); }
+.page-explorer .tag-mode { background: var(--tenses-sage); }
+.page.page-explorer .tenses-copy-btn { border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--ink-soft); box-shadow: none; font-weight: 500; }
+.page.page-explorer .tenses-copy-btn:hover { background: var(--surface-alt); }
+.page-explorer .tenses-sentence-card .spoken-sentence-block { align-items: flex-start; padding-block: 1rem; }
+.page-explorer .tenses-sentence-card .feedback-answer { text-align: left; font-size: clamp(1.4rem, 2vw, 2rem); font-weight: 600; letter-spacing: -.035em; }
+.page-explorer .speech-controls { justify-content: flex-start; }
+.page.page-explorer .speech-pill { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; font-weight: 500; box-shadow: none; }
+.page.page-explorer .speech-pill svg { display: none; }
+.page.page-explorer .speech-pill[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--focus-ring); }
+.page-explorer .tenses-translation { font-size: .85rem; font-weight: 500; }
+.page-explorer .tenses-info-box { background: var(--surface-alt); border: 0; border-radius: 14px; padding: .9rem 1rem; }
+.page-explorer .tenses-info-box p { font-size: .95rem; font-weight: 600; }
+.page-explorer .tenses-info-box strong { font-weight: 500; }
+.page-explorer .explorer-verb-form { border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: .75rem; }
+.page-explorer .explorer-verb-form.active { background: var(--tenses-sage); color: var(--ink); }
+.page-explorer .tenses-passive-pair { background: var(--brand-soft); border: 0; border-radius: 12px; }
+.page-explorer .tenses-details-disclosure { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }
+.page-explorer :is(.tenses-details-disclosure, .tenses-guide-disclosure) > summary { font-size: .85rem; font-weight: 600; line-height: 1.6; }
+.page-explorer .note { background: var(--brand-soft); color: var(--ink); border: 0; border-radius: 12px; box-shadow: none; }
+.page-explorer .tense-guide-card { background: transparent; border: 0; box-shadow: none; }
+.page-explorer .tense-guide-bridge { background: var(--brand-soft); border: 0; border-radius: 14px; }
+.page-explorer .tense-guide-bridge strong { font-weight: 600; }
+.page-explorer .tense-signal-chip { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; box-shadow: none; }
+.page-explorer .tense-signal-chip:hover { background: var(--brand-soft); }
+.page-explorer .tense-signal-chip.active { background: var(--tenses-sage); }
+.page-explorer :is(.tense-guide-pitfalls, .tense-guide-contrast) { border: 0; border-radius: 14px; }
+.page-explorer .tense-guide-contrast { background: var(--surface-alt); }
+.page-explorer .tense-contrast-item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.page-explorer .tense-contrast-jump { border: 1px solid var(--line); box-shadow: none; font-weight: 500; }
+.page.page-explorer .tenses-comparison-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.page.page-explorer .tenses-comparison-row { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: .95rem .7rem; gap: .4rem; }
+.page.page-explorer .tenses-comparison-row.selected { background: var(--brand-soft); border-radius: 12px; box-shadow: none; }
+.page.page-explorer .tenses-comparison-row:hover:enabled { background: var(--surface-alt); }
+.page-explorer .tenses-comp-badge { font-size: .7rem; font-weight: 500; }
+.page-explorer .tenses-comp-sentence { font-size: .85rem; font-weight: 600; line-height: 1.65; }
+.page-explorer .filter-pill-bar { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
+.page-explorer .filter-pill-action { background: var(--surface-alt); border: 0; color: var(--ink); border-radius: 9px; box-shadow: none; }
+.page.page-explorer .explorer-mobile-tabs { background: var(--surface-alt); border: 0; border-radius: 999px; padding: .25rem; }
+.page.page-explorer .explorer-mobile-tab { border: 0; border-radius: 999px; font-weight: 500; }
+.page.page-explorer .explorer-mobile-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px #0002; }
+.page-explorer .sheet-panel { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.page.page-explorer .explorer-live-preview { background: var(--brand-soft); border: 0; border-radius: 14px; box-shadow: none; }
+.page.page-explorer .explorer-live-preview-badge { color: var(--ink-soft); }
+.page.page-explorer .explorer-live-preview strong { color: var(--ink); }
+.page-explorer .sheet-close { border: 0; border-radius: 50%; background: var(--surface-alt); color: var(--ink); box-shadow: none; }
+.page-explorer .btn-primary { background: var(--tenses-action); color: var(--tenses-action-ink); border: 0; box-shadow: none; border-radius: 12px; }
+@media (min-width: 1024px) {
+  .page.page-explorer .tenses-explorer { grid-template-columns: clamp(250px, 22vw, 310px) minmax(0, 1fr) clamp(280px, 25vw, 360px); gap: 20px; padding: 20px; }
+  .page.page-explorer :is(.tenses-explorer-sidebar, .tenses-explorer-comparison) { border: 1px solid var(--line); border-radius: 21px; background: var(--surface); padding: 1.25rem; box-shadow: var(--tenses-panel-shadow); gap: 1.2rem; }
+  .page.page-explorer .tenses-explorer-workbench { padding: .5rem .2rem 1rem; gap: 1.2rem; }
+  .page.page-explorer .tenses-explorer-workbench > * { max-width: none; }
+  .page.page-explorer .tenses-sentence-card { padding: 1.3rem; gap: .75rem; }
+  .page.page-explorer .tenses-timeline-card { padding: 1.2rem; gap: .6rem; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .page.page-explorer .tenses-explorer { grid-template-columns: 245px minmax(0, 1fr) 270px; gap: 13px; padding: 14px; }
+  .page.page-explorer :is(.tenses-explorer-sidebar, .tenses-explorer-comparison) { padding: 1rem; }
+}
+@media (max-width: 1023px) {
+  .page.page-explorer > .explorer-page { padding: 0; }
+  .page-explorer .explorer-controls-sheet .tenses-explorer-sidebar { padding: 0; }
+}

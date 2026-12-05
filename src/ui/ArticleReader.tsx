@@ -83,11 +83,13 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
     setInputError("");
     setPhrase(0);
     setDocument(current => ({ draft: current.draft.trim() ? current.draft : value, text: value, active: null }));
+    void select(0, false, { sentences: splitArticle(value), example: value.trim() === sampleArticle });
   }
 
-  async function select(index: number, refresh = false) {
-    const target = sentences[index];
-    const key = articleAnalysisKey(target, locale, example);
+  async function select(index: number, refresh = false, source = { sentences, example }) {
+    const target = source.sentences[index];
+    if (!target) return;
+    const key = articleAnalysisKey(target, locale, source.example);
     if (pending.current?.key === key) return;
     pending.current?.controller.abort();
     pending.current = null;
@@ -95,8 +97,8 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
     setDocument(current => ({ ...current, active: index }));
     setPhrase(0);
     setError("");
-    if (!refresh && cache.get(target, locale, example) !== undefined) return;
-    if (example) {
+    if (!refresh && cache.get(target, locale, source.example) !== undefined) return;
+    if (source.example) {
       cache.set(target, locale, sampleHighlights(index, locale), true);
       refreshCache(value => value + 1);
       return;
@@ -117,7 +119,7 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.error === "unconfigured"
-          ? t({ en: "AI analysis is not configured yet. Try the offline example to explore how it works.", id: "Analisis AI belum diaktifkan. Coba teks contoh offline untuk melihat cara kerjanya." })
+          ? t({ en: "AI analysis is not configured yet. Your text is still here; try again later.", id: "Analisis AI belum diaktifkan. Teksmu tetap tersimpan; coba lagi nanti." })
           : response.status === 429 ? t({ en: "The AI usage limit was reached. Saved analyses are still available; try again later.", id: "Batas penggunaan AI tercapai. Analisis tersimpan tetap bisa dibuka; coba lagi nanti." })
             : t({ en: "Analysis is unavailable. Your text is still here. Please try again.", id: "Analisis belum tersedia. Teksmu tetap tersimpan. Coba lagi." }));
       }
@@ -140,18 +142,20 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
 
   const compose = <form className="reader-compose" onSubmit={event => { event.preventDefault(); read(document.draft); }}>
     <label htmlFor="reader-draft">{t({ en: "Paste English text", id: "Tempel teks bahasa Inggris" })}</label>
+    <div className="reader-compose-box">
     <textarea className="story-textarea" id="reader-draft" value={document.draft} rows={7} maxLength={40_000} lang="en"
       placeholder={t({ en: "Paste an article, a short passage, or something you are reading…", id: "Tempel artikel, paragraf singkat, atau bacaan yang ingin kamu pahami…" })}
       spellCheck={false} onChange={event => { setDocument(current => ({ ...current, draft: event.target.value })); setInputError(""); }} />
-    <small>{document.draft.length.toLocaleString(locale)} / 40,000</small>
-    {inputError && <p role="alert">{inputError}</p>}
-    <div className="actions">
-      <button className="btn btn-primary" type="submit">{t({ en: "Open text", id: "Buka teks" })}</button>
-      <button className="btn btn-ghost" type="button" onClick={() => read(sampleArticle)}>{t({ en: "Try an example", id: "Coba teks contoh" })}</button>
+    <div className="reader-compose-tools">
+      <small>{document.draft.length.toLocaleString(locale)} / 40,000</small>
+      <button className="btn reader-analyze-action" type="submit" disabled={busy || !document.draft.trim()}><span>{busy ? t({ en: "Analyzing…", id: "Menganalisis…" }) : t({ en: "Analyze text", id: "Analisis teks" })}</span><span className="reader-ai-badge">AI</span></button>
     </div>
+    </div>
+    <small className="reader-compose-help">{t({ en: "Start with the first sentence, then explore the rest.", id: "Mulai dari kalimat pertama, lalu jelajahi kalimat lainnya." })}</small>
+    {inputError && <p role="alert">{inputError}</p>}
   </form>;
 
-  return <div className="article-workspace">
+  return <div className={`article-workspace${sentences.length ? " has-reading" : ""}`}>
     <aside className="article-library" aria-label={t({ en: "Text and sentences", id: "Teks dan daftar kalimat" })}>
       <header className="article-panel-heading"><h2>{t({ en: "Your reading", id: "Bacaanmu" })}</h2><p>{t({ en: "Read. Notice. Understand.", id: "Baca. Perhatikan. Pahami." })}</p></header>
       {sentences.length ? <>
@@ -166,8 +170,8 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
       </> : <div className="reader-start-guide">
         <span className="reader-guide-label">{t({ en: "How it works", id: "Cara pakai" })}</span>
         <ol className="reader-steps">
-          <li><span className="reader-step-num" aria-hidden="true">1</span><span>{t({ en: "Paste text or try the example.", id: "Tempel teks atau coba contohnya." })}</span></li>
-          <li><span className="reader-step-num" aria-hidden="true">2</span><span>{t({ en: "Choose a sentence to explore.", id: "Pilih kalimat yang ingin dipahami." })}</span></li>
+          <li><span className="reader-step-num" aria-hidden="true">1</span><span>{t({ en: "Paste a passage you want to understand.", id: "Tempel bacaan yang ingin kamu pahami." })}</span></li>
+          <li><span className="reader-step-num" aria-hidden="true">2</span><span>{t({ en: "Analyze the first sentence, then choose another.", id: "Analisis kalimat pertama, lalu pilih kalimat lainnya." })}</span></li>
           <li><span className="reader-step-num" aria-hidden="true">3</span><span>{t({ en: "Select a highlighted phrase to learn how it works.", id: "Pilih frasa yang disorot untuk memahami penggunaannya." })}</span></li>
         </ol>
       </div>}
@@ -175,8 +179,9 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
 
     <main className="article-reading-pane">
       <header className="article-reading-heading"><div><span className="article-eyebrow">READING LAB</span><h1>{sentences.length ? t({ en: "Read in context", id: "Baca dalam konteks" }) : t({ en: "Learn grammar from your reading", id: "Pahami grammar dari bacaanmu" })}</h1></div>
-        {sentences.length > 0 && <span className="tag">{example ? t({ en: "Offline example", id: "Contoh offline" }) : t({ en: "Your text", id: "Teks kamu" })}</span>}
+        {sentences.length > 0 && <span className="tag">{t({ en: "Your text", id: "Teks kamu" })}</span>}
       </header>
+      <p className="reader-subtitle">{t({ en: "See how familiar rules work together in real English.", id: "Lihat bagaimana pola grammar saling terhubung dalam bacaan nyata." })}</p>
       {sentences.length ? <>
         <div className="reader-view-switch" role="group" aria-label={t({ en: "Reading or tagging practice", id: "Mode membaca atau latihan tag" })}>
           <button type="button" className={view === "reading" ? "active" : ""} aria-pressed={view === "reading"} onClick={() => setView("reading")}>{t({ en: "Read & understand", id: "Baca & pahami" })}</button>
@@ -185,6 +190,7 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
         <p className="reader-help">{view === "reading" ? t({ en: "Choose a sentence in the text or the list. Only your selected sentence is analyzed.", id: "Pilih kalimat pada teks atau daftar. Hanya kalimat yang dipilih yang dianalisis." }) : t({ en: "Choose a sentence, then identify tags for its phrases in the practice panel. Saved analyses are reused; a new sentence needs analysis first.", id: "Pilih kalimat, lalu kenali tag frasanya pada panel latihan. Analisis tersimpan dipakai ulang; kalimat baru perlu dianalisis terlebih dahulu." })}</p>
         {active !== null && <a className="reader-mobile-analysis" href="#article-explanation">{view === "reading" ? t({ en: "View explanation ↓", id: "Lihat penjelasan ↓" }) : t({ en: "Go to practice ↓", id: "Buka latihan ↓" })}</a>}
         <article className="article-original" aria-label={t({ en: "Original article", id: "Artikel asli" })} lang="en">
+          <div className="reader-document-meta" lang={locale}><span>{t({ en: "The original passage", id: "Teks asli" })}</span><span>{sentences.length} {t({ en: "sentences", id: "kalimat" })}</span></div>
           {paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex} className="reader-text">{paragraph.rows.map(({ sentence: row, index }, rowIndex) => <Fragment key={index}>
             {paragraph.paragraph.slice(rowIndex ? paragraph.rows[rowIndex - 1].sentence.end : 0, row.start)}
             {view === "reading" && active === index && notes !== undefined && notes.length > 0
@@ -192,21 +198,15 @@ export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: Arti
               : <button type="button" className={`reader-inline-select ${active === index ? "active" : ""}`} aria-pressed={active === index}
                   onClick={() => void select(index)}>{row.paragraph.slice(row.start, row.end)}</button>}
           </Fragment>)}{paragraph.paragraph.slice(paragraph.rows[paragraph.rows.length - 1].sentence.end)}</p>)}
+          <footer className="reader-document-footer" lang={locale}><span>{active === null ? t({ en: "Choose a sentence to explore", id: "Pilih kalimat untuk dipelajari" }) : t({ en: `Sentence ${active + 1} of ${sentences.length}`, id: `Kalimat ${active + 1} dari ${sentences.length}` })}</span><span>{t({ en: "Text stays as written", id: "Teks asli dipertahankan" })}</span></footer>
         </article>
+        <section className="reader-reading-tip"><span>{t({ en: "A small shift in how you read", id: "Cara baru memahami bacaan" })}</span><h2>{t({ en: "Notice the phrase. Understand the choice.", id: "Perhatikan frasanya. Pahami penggunaannya." })}</h2><p>{t({ en: "Start with one useful pattern, then explore its explanation or a related lesson.", id: "Mulai dari satu pola, lalu pelajari penjelasan atau materi terkaitnya." })}</p></section>
       </> : <div className="article-welcome"><p>{t({ en: "Bring a passage you want to understand. Explore its grammar one sentence at a time.", id: "Gunakan bacaan yang ingin kamu pahami. Pelajari grammar-nya satu kalimat setiap kali." })}</p>{compose}
-        <div className="reader-preview">
-          <div className="reader-preview-head">
-            <strong>{t({ en: "What you will discover", id: "Contoh yang akan kamu temukan" })}</strong>
-            <span className="reader-preview-tag">Present Perfect</span>
-          </div>
-          <p className="reader-preview-sentence" lang="en">The director <mark>has spoken</mark> about her new film.</p>
-          <small>{t({ en: "How a past event connects to the present.", id: "Bagaimana kejadian sebelumnya berhubungan dengan sekarang." })}</small>
-        </div>
       </div>}
     </main>
 
     <aside id="article-explanation" className="article-analysis-pane" aria-label={t({ en: "Grammar explanation", id: "Penjelasan grammar" })} aria-busy={busy}>
-      <header className="article-panel-heading"><h2>{view === "reading" ? t({ en: "Understand the sentence", id: "Pahami kalimatnya" }) : t({ en: "Tagging from your text", id: "Latihan tag dari teksmu" })}</h2><p>{view === "reading" ? t({ en: "Explore 1–3 key constructions, not every possible grammar label.", id: "Pelajari 1–3 struktur utama, bukan semua label grammar yang mungkin ada." }) : t({ en: "Try a tag before opening the explanation. Questions come from this sentence's saved analysis.", id: "Coba pilih tag sebelum membuka penjelasan. Soal berasal dari analisis tersimpan kalimat ini." })}</p></header>
+      <header className="article-panel-heading"><h2>{view === "reading" ? t({ en: "Sentence guide", id: "Panduan kalimat" }) : t({ en: "Practice from your text", id: "Latihan tag dari teksmu" })}</h2><p>{view === "reading" ? t({ en: "Explore 1–3 key constructions, not every possible grammar label.", id: "Pelajari 1–3 struktur utama, bukan semua label grammar yang mungkin ada." }) : t({ en: "Try a tag before opening the explanation. Questions come from this sentence's saved analysis.", id: "Coba pilih tag sebelum membuka penjelasan. Soal berasal dari analisis tersimpan kalimat ini." })}</p></header>
       <div className="article-analysis-body" aria-live="polite">
         {sentence ? <>
           <span className="tag">{t({ en: "Sentence", id: "Kalimat" })} {active! + 1}</span>{view === "reading" && <blockquote lang="en">{text}</blockquote>}

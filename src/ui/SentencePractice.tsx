@@ -21,9 +21,9 @@ import { timePrepositionPatternLabel } from "../grammar/timePrepositionSentences
 import { SentenceExplanation } from "./SentenceExplanation";
 import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
-import { Confetti } from "../ui/Confetti";
+import { useFeedbackScroll } from "./useFeedbackScroll";
 import { DiffView } from "../ui/DiffView";
-import { BookIcon, SuccessBadge, HintIcon, CheckIcon, LightbulbIcon } from "./FeedbackIcons";
+import { BookIcon, SuccessBadge, HintIcon, LightbulbIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { loadPracticeMode, savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
@@ -275,7 +275,7 @@ export function SentencePractice({
   const [storedResult, setResult] = usePracticeState<CheckResult | null>(scope, "result", null);
   const [revealed, setRevealed] = usePracticeState(scope, "revealed", false);
   const [, recordSession] = usePracticeProgress();
-  const [confetti, setConfetti] = useState(0);
+  const { feedbackRef, scrollToFeedback } = useFeedbackScroll();
   const celebratedQuestion = useRef<Question | null>(null);
   const successAudio = useRef<HTMLAudioElement>(null);
   const incorrectAudio = useRef<HTMLAudioElement>(null);
@@ -416,6 +416,7 @@ export function SentencePractice({
       return;
     }
     setResult(r);
+    scrollToFeedback();
     recordSession({ type: r.correct ? "correct" : "incorrect", question });
     if (!r.correct) {
       setHasIncorrectAttempt(true);
@@ -431,7 +432,6 @@ export function SentencePractice({
       celebratedQuestion.current = question;
       const praisePool = PRAISE[locale];
       setPraise(praisePool[Math.floor(Math.random() * praisePool.length)]);
-      setConfetti((c) => c + 1);
       incorrectAudio.current?.pause();
       const audio = successAudio.current;
       if (audio) {
@@ -440,7 +440,7 @@ export function SentencePractice({
         void audio.play().catch(() => {});
       }
     }
-  }, [activePracticeMode, input, locale, next, question, solved, recordSession, setResult, setHasIncorrectAttempt, setPraise]);
+  }, [activePracticeMode, input, locale, next, question, solved, recordSession, setResult, setHasIncorrectAttempt, setPraise, scrollToFeedback]);
 
   function selectPracticeMode(mode: SentencePracticeMode, rememberGeneral = true) {
     setPracticeMode(mode);
@@ -515,7 +515,6 @@ export function SentencePractice({
     <>
       <audio ref={successAudio} src={new URL("../assets/sentence-success.mp3", import.meta.url).href} preload="auto" />
       <audio ref={incorrectAudio} src={new URL("../assets/sentence-incorrect.mp3", import.meta.url).href} preload="auto" />
-      <Confetti fire={confetti} />
       {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>{t({ en: "← Back to Practice", id: "← Kembali ke Practice" })}</button>}
 
       <section className="sentence-workspace" aria-label={t({ en: "Sentence practice", id: "Latihan kalimat" })}>
@@ -540,7 +539,7 @@ export function SentencePractice({
           <span className="filter-toggle-label">{t({ en: "Practice settings", id: "Pengaturan latihan" })}</span>
           <span className="filter-toggle-summary">{fullSummary}</span>
         </span>
-        <span className="filter-pill-action">{t({ en: "⚙ Edit", id: "⚙ Ubah" })}</span>
+        <span className="filter-pill-action">{t({ en: "Edit", id: "Ubah" })}</span>
       </button>}
       </div>
 
@@ -586,7 +585,7 @@ export function SentencePractice({
 
           {activePracticeMode === "context" && (
             <p className="implicit-context-box">
-              🧭 <strong>{implicitContextCue(question, locale)}</strong>
+              <strong>{implicitContextCue(question, locale)}</strong>
             </p>
           )}
 
@@ -655,7 +654,7 @@ export function SentencePractice({
                 {desktop && <button type="button" className="sentence-skip-action" disabled={Boolean(input.trim())}
                   onClick={skip}>{t({ en: "Skip", id: "Lewati soal" })}</button>}
                 <button type="submit" className="btn btn-primary qa-send" title={t({ en: "Check answer", id: "Periksa jawaban" })}>
-                  <CheckIcon /><span lang="en">Check</span>
+                  <span lang="en">Check</span>
                 </button>
               </div>}
             </form>
@@ -667,7 +666,7 @@ export function SentencePractice({
           </details>}
 
           {result?.correct && (
-            <div className="feedback feedback-ok" role="status">
+            <div ref={feedbackRef} className="feedback feedback-ok" role="status">
               <span className="feedback-title">
                 <SuccessBadge />
                 <span>{praise}</span>
@@ -708,7 +707,7 @@ export function SentencePractice({
           )}
 
           {result && !result.correct && !result.empty && (
-            <div className="feedback feedback-bad" role="status">
+            <div ref={feedbackRef} className="feedback feedback-bad" role="status">
               <DiffView diff={result.diff} />
               <p id="sentence-answer-hint" className="hint"><HintIcon /> {result.hint}</p>
             </div>

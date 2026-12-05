@@ -9,7 +9,7 @@ export function AboutPage({ base = getAppBase() }: { base?: string }) {
     <nav className="about-page-nav" aria-label="About page navigation">
       <a href={buildAppHref(locale, "sentences", base)}>← {copy.start}</a>
     </nav>
-    <header className="about-hero"><span className="about-badge">{copy.badge}</span><p className="about-eyebrow">{copy.title}</p><h1>{copy.headline}</h1><p className="about-summary">{copy.summary}</p></header>
+    <header className="about-hero"><div className="about-hero-meta"><p className="about-eyebrow">{copy.title}</p><span className="about-badge">{copy.badge}</span></div><h1>{copy.headline}</h1><p className="about-summary">{copy.summary}</p></header>
     <section className="about-story"><h2>{copy.storyTitle}</h2>{copy.story.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</section>
     <section className="about-approach"><h2>{copy.approachTitle}</h2><div className="about-approach-grid">{copy.approach.map((item, index) => <article key={item.title}><span aria-hidden="true">0{index + 1}</span><h3>{item.title}</h3><p>{item.detail}</p></article>)}</div></section>
     <section className="about-purpose"><h2>{copy.purposeTitle}</h2><p>{copy.purpose}</p></section>
