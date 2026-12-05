@@ -58,6 +58,33 @@ test("Analyze text opens the pasted source and analyzes its first sentence once,
   }
 });
 
+test("Playbook situation navigation lives above the material and targets the selected card on both layouts", () => {
+  for (const desktop of [true, false]) {
+    const env = environment(desktop, "/id/playbooks/job-interview"); let r: ReactTestRenderer | undefined;
+    const scrolled: { id: string; options: ScrollIntoViewOptions }[] = [];
+    Object.defineProperty(document, "getElementById", { configurable: true, value: (id: string) => ({ scrollIntoView: (options: ScrollIntoViewOptions) => scrolled.push({ id, options }) }) });
+    try {
+      r = mountApp();
+      assert.equal(byClass(r, "playbooks-jump-section").length, 1);
+      if (desktop) assert.equal(byClass(r, "playbooks-sidebar")[0].findAll(node => node.props.className === "playbooks-jump-section").length, 0);
+      const buttons = byClass(r, "playbooks-jump-item");
+      assert.equal(buttons.length, byClass(r, "playbook-situation-card").length);
+      click(buttons[1]);
+      const target = byClass(r, "playbooks-jump-item")[1];
+      assert.equal(target.props["aria-pressed"], true);
+      assert.equal(scrolled[0].id, target.props["aria-controls"]);
+      assert.equal(scrolled[0].options.block, "start");
+      assert.ok(byClass(r, "playbook-situation-card")[1].props.className.includes("is-highlighted"));
+      assert.equal(byClass(r, "playbook-cheat-row-card").length, buttons.length);
+      assert.equal(byClass(r, "playbook-cheat-table").length, 0);
+      assert.ok(byClass(r, "playbook-cheat-fields").every(node => node.findAllByType("dt").length === 2));
+      const next = byClass(r, desktop ? "playbooks-nav-item" : "playbook-pill").find(node => node.props.href?.includes("holiday-stories"))!;
+      click(next);
+      assert.ok(byClass(r, "playbooks-jump-item").every(node => !node.props["aria-pressed"]));
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
 test("Playbooks shows only roleplay alongside the material and searches scenarios on both layouts", () => {
   for (const desktop of [true, false]) {
     const env = environment(desktop, "/id/playbooks/job-interview"); let r: ReactTestRenderer | undefined;

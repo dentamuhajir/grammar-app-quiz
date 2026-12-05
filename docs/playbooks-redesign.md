@@ -31,3 +31,21 @@ atau runtime exception. Browser QA tidak mengirim permintaan ke AI.
 Screenshot aplikasi: `output/playbooks-redesign-app/`.
 Mockup: `mockups/grammar-drill/playbooks.html`.
 Belum dilakukan deploy.
+
+## Navigasi situasi dan ringkasan
+
+Navigasi situasi dipindahkan dari bagian bawah sidebar ke `In this playbook`
+di kolom materi, setelah Quick Cheat Sheet & Tips. Chip membungkus teks yang
+panjang, menunjukkan pilihan aktif, dan menuju kartu terkait. Desktop hanya
+menggulir kolom materi; mobile menggulir halaman. Reduced motion dihormati.
+
+Tabel cheat sheet diganti kartu per situasi pada kedua layout. Setiap kartu
+memisahkan judul, pola utama, rumus, serta pola pendukung dengan label yang
+jelas. Bagian pola makna dan tips memakai kartu dengan padding dan jarak
+konsisten. Container query menyesuaikan kolom menurut lebar panel materi.
+Seluruh materi tetap dipertahankan.
+
+38 tes navigasi/i18n lulus dan build produksi berhasil. Browser memeriksa
+ringkasan pada seluruh 20 playbooks, scroll kolom materi, theme gelap, dan lebar
+320, 390, 768, 1024, 1440 px tanpa overflow atau konten kartu terpotong.
+Screenshot: `output/playbooks-summary-update/`.
