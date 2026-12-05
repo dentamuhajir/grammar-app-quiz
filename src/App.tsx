@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { PRACTICE_LABELS } from "./grammar/labels";
 import { ArticlePractice } from "./ui/ArticlePractice";
 import { BottomSheet } from "./ui/BottomSheet";
@@ -19,6 +19,7 @@ import { AboutPage } from "./ui/AboutPage";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useLocale } from "./i18n/LocaleContext";
 import type { LocalizedText } from "./i18n";
+import { PracticeWorkspaceProvider } from "./ui/PracticeWorkspace";
 import {
   applyRouteMeta,
   buildAppHref,
@@ -83,6 +84,10 @@ const EXTRA_MODES: Array<{
 ];
 
 export default function App() {
+  return <PracticeWorkspaceProvider><AppContent /></PracticeWorkspaceProvider>;
+}
+
+function AppContent() {
   const desktop = useDesktopLayout();
   const { locale, setLocale, t } = useLocale();
   const appBase = getAppBase();
@@ -95,11 +100,15 @@ export default function App() {
   const [extraOpen, setExtraOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; scrollY: number} | null>(null);
+  const lastPractice = useRef<{ mode: "sentences" | "basics"; detail?: RouteDetail }>({ mode: "sentences" });
+  useEffect(() => {
+    if (practice === "sentences" || practice === "basics") lastPractice.current = { mode: practice, detail: routeDetail };
+  }, [practice, routeDetail]);
 
   const isExtraActive = isExtraPracticeMode(practice);
   const navModes: PracticeMode[] = desktop
-    ? ["sentences", "basics", ...EXTRA_MODES.map(item => item.mode)]
-    : ["sentences", "basics"];
+    ? ["sentences", ...EXTRA_MODES.map(item => item.mode)]
+    : ["sentences"];
 
   useEffect(() => { if (desktop) setExtraOpen(false); }, [desktop]);
 
@@ -177,8 +186,17 @@ export default function App() {
   }
 
   function selectMode(mode: PracticeMode) {
+    if (mode === "sentences") {
+      if (practice === "sentences" || practice === "basics") return;
+      const previous = lastPractice.current;
+      setExplorer(null);
+      setPractice(previous.mode);
+      setRouteDetail(previous.detail);
+      navigateAppRoute(locale, previous.mode, { detail: previous.detail, base: appBase });
+      return;
+    }
     if (practice === mode && !routeDetail) return;
-    if (mode === "sentences" || mode === "basics" || mode === "about") {
+    if (mode === "basics" || mode === "about") {
       setExplorer(null);
       setPractice(mode);
       setRouteDetail(undefined);
@@ -206,7 +224,7 @@ export default function App() {
           href={buildAppHref(locale, mode, appBase)}
           className={desktop ? "desktop-nav-item" : "bottom-nav-item"}
           title={PRACTICE_LABELS[mode]}
-          aria-current={practice === mode ? "page" : undefined}
+          aria-current={practice === mode || mode === "sentences" && practice === "basics" ? "page" : undefined}
           onClick={(event) => {
             if (!isPlainLeftClick(event)) return;
             event.preventDefault();
@@ -247,7 +265,10 @@ export default function App() {
           onClick={(event) => {
             if (!isPlainLeftClick(event)) return;
             event.preventDefault();
-            selectMode("sentences");
+            setExplorer(null);
+            setPractice("sentences");
+            setRouteDetail(undefined);
+            navigateAppRoute(locale, "sentences", { base: appBase });
           }}
         >
           Grammar{" "}

@@ -20,7 +20,7 @@ Tema berlaku pada seluruh fitur, kartu soal, kotak jawaban, modal, dan navigasi.
 
 ### Sentence Practice
 
-Halaman awal untuk berlatih menulis kalimat lengkap. Generator mencakup 12 tense,
+Pusat latihan untuk isian dan penulisan kalimat lengkap. Generator mencakup 12 tense,
 jenis verbal/nominal/passive, serta bentuk positif, negatif, Yes/No, dan WH-question.
 Tersedia 32 subjek dan 80 kata kerja dengan bentuk V1/V2/V3 yang dicatat secara eksplisit.
 Subjek mencakup kata ganti, nama orang, pasangan nama, dan frasa dengan keterangan.
@@ -29,7 +29,16 @@ Sidebar dan panel mobile memisahkan **Latihan Tense** (General Practice lama),
 **Campuran Topik**, dan 28 topik dalam enam kategori grammar. Jenis latihan
 **Isian** atau **Susun kalimat** mengikuti dukungan topik yang dipilih. Topik
 Passive Voice dan Question Formation juga menyediakan pintasan ke Latihan Tense
-dengan filter terkait. Isian masih memakai halaman Topics selama migrasi bertahap.
+dengan filter terkait. Menu utama memakai satu **Sentences**; alamat Topics lama
+tetap dikenali untuk tautan yang sudah ada.
+
+Selama tab aplikasi tetap terbuka, soal aktif, draft, hasil pemeriksaan, hint,
+dan pilihan pola dipulihkan saat berpindah topik atau Isian/Susun. Progres selesai
+dan streak dipakai bersama; membuka kembali soal selesai tidak menambah hitungan.
+Konteks dan Terjemahkan menyimpan draft masing-masing. Kembali dari Articles atau
+Playbooks melalui menu Sentences melanjutkan latihan terakhir. Sesi inline AI
+juga mengikuti soal asal. Memuat ulang halaman memulai sesi baru; preferensi
+latihan tetap disimpan di browser.
 
 Pengaturan dibuka melalui ringkasan di atas soal. Paket Latihan Tense mencakup
 Dasar, Sehari-hari, Lebih lengkap, dan Semua tense.
@@ -138,7 +147,7 @@ endpoint roleplay dan konfigurasi Groq/Gemini yang sama, memerlukan koneksi,
 dan tidak mengubah skor latihan utama. Menutup lalu membuka panel mempertahankan
 sesi selama soal asal masih aktif; berpindah soal memulai sesi baru.
 
-### Grammar Topics
+### Isian per topik
 
 Latihan isian untuk mengenali aturan sebelum menerapkannya dalam kalimat.
 Tersedia **28 topik**, yang dapat dikerjakan per topik atau dalam mode Campuran.

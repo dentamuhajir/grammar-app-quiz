@@ -3,6 +3,7 @@ import type { ApplyFocus } from "../grammar/applyPractice";
 import { useLocale } from "../i18n/LocaleContext";
 import { BottomSheet } from "./BottomSheet";
 import "./applyPractice.css";
+import { usePracticeState } from "./PracticeWorkspace";
 
 interface Prompt { question: string; hint: string }
 interface Turn { question: string; answer: string; evidence: string }
@@ -21,16 +22,17 @@ function validReview(data: Review): boolean {
     && (data.outcome !== "met" || data.targetStatus === "met");
 }
 
-export function ApplyPractice({ focus }: { focus: ApplyFocus }) {
+export function ApplyPractice({ focus, sessionKey = "standalone" }: { focus: ApplyFocus; sessionKey?: string }) {
   const { locale, t } = useLocale();
+  const scope = `apply:${sessionKey}`;
   const [open, setOpen] = useState(false);
-  const [prompt, setPrompt] = useState<Prompt | null>(null);
-  const [draft, setDraft] = useState("");
-  const [history, setHistory] = useState<Turn[]>([]);
-  const [review, setReview] = useState<Review | null>(null);
-  const [reviewedAnswer, setReviewedAnswer] = useState("");
+  const [prompt, setPrompt] = usePracticeState<Prompt | null>(scope, "prompt", null);
+  const [draft, setDraft] = usePracticeState(scope, "draft", "");
+  const [history, setHistory] = usePracticeState<Turn[]>(scope, "history", []);
+  const [review, setReview] = usePracticeState<Review | null>(scope, "review", null);
+  const [reviewedAnswer, setReviewedAnswer] = usePracticeState(scope, "reviewedAnswer", "");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = usePracticeState(scope, "error", "");
   const pending = useRef<AbortController | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -40,7 +42,11 @@ export function ApplyPractice({ focus }: { focus: ApplyFocus }) {
   const id = useId();
   const complete = history.length === 2 && review?.outcome === "met";
 
-  useEffect(() => () => { pending.current?.abort(); }, []);
+  useEffect(() => () => {
+    const controller = pending.current;
+    pending.current = null;
+    controller?.abort();
+  }, []);
 
   // Keep keyboard focus inside the sheet and restore it to the launch button.
   useEffect(() => {

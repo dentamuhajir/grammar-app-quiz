@@ -19,6 +19,7 @@ import type { BasicsFilter } from "../grammar/basics/engine";
 import { topicForSentenceFocus } from "../grammar/topicCatalog";
 import { GrammarPracticePicker } from "./GrammarPracticePicker";
 import { openClozePractice } from "./practiceNavigation";
+import { usePracticeWorkspace } from "./PracticeWorkspace";
 
 function toggle<T>(selected: T[], value: T): T[] {
   return selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
@@ -49,6 +50,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
   onOpenTopic?: (topic: BasicsFilter) => void;
 }) {
   const { locale, t } = useLocale();
+  const workspace = usePracticeWorkspace();
   const presets = getSentencePresets(locale);
   const focusGroups = getSentenceFocusGroups(locale);
   const [draft, setDraft] = useState<MultiQuizFilter>(() => copySentenceFilter(filter));
@@ -73,7 +75,8 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
     if (!draft.focus) generalMode.current = mode;
     const general = draft.focus ? generalDraft : { ...draft, focus: undefined, focusPattern: undefined };
     setGeneralDraft(general);
-    setDraft(selectSentenceFocus(draft, general, focus));
+    const remembered = focus ? workspace?.read<{ filter: MultiQuizFilter }>(`settings:${focus}`) : undefined;
+    setDraft(remembered ? copySentenceFilter(remembered.filter) : selectSentenceFocus(draft, general, focus));
     setMode(focus ? "arrange" : generalMode.current);
     setReasonTenses(undefined);
   }

@@ -1,5 +1,5 @@
 import { MANNER_ADVERBS } from "../grammar/data/verbs";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { checkAnswer, type CheckResult } from "../grammar/check";
 import {
   displayCap,
@@ -29,7 +29,7 @@ import { VoiceInputBar } from "./VoiceInputBar";
 import { loadPracticeMode, savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
 import { sentenceTranslation, checkTranslationAnswer } from "../grammar/translation";
 import { copySentenceFilter, matchingSentencePreset, selectSentenceFocus } from "../grammar/sentenceSettings";
-import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentencePreferences";
+import { loadSentenceSettings, saveSentenceSettings, type SentenceSettings } from "../grammar/sentencePreferences";
 import { useAutoResizeTextarea } from "./useAutoResizeTextarea";
 import { SwipeGuide } from "./SwipeGuide";
 import { SentenceMaterial } from "./SentenceMaterial";
@@ -44,11 +44,13 @@ import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel
 import { ApplyPractice } from "./ApplyPractice";
 import { sentenceApplyFocus } from "../grammar/applyPractice";
 import type { BasicsFilter } from "../grammar/basics/engine";
+import { PracticeProgress, sentencePracticeKey, usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
 
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
 
 const SHUFFLE_KEY = "grammar-drill.shuffle-sentence-cues.v1";
+type RememberedSettings = SentenceSettings & { generalPracticeMode: SentencePracticeMode };
 
 type CueChip = { text?: string; role: string };
 
@@ -212,9 +214,13 @@ export function SentencePractice({
   onOpenTopic?: (topic: BasicsFilter) => void;
 }) {
   const { locale, t } = useLocale();
+  const workspace = usePracticeWorkspace();
   const [initialSettings] = useState(() => {
     const saved = loadSentenceSettings();
     const generalPracticeMode = saved.filter.focus ? loadPracticeMode() : saved.practiceMode;
+    const requestedFocus = routeActive !== undefined ? routeFocus : saved.filter.focus;
+    const remembered = workspace?.read<RememberedSettings>(`settings:${requestedFocus ?? "general"}`);
+    if (!initialFilter && remembered) return { ...remembered, generalFilter: saved.generalFilter, generalPracticeMode };
     if (initialFilter) {
       return {
         filter: copySentenceFilter(initialFilter),
@@ -248,19 +254,23 @@ export function SentencePractice({
   const [filter, setFilter] = useState<MultiQuizFilter>(initialSettings.filter);
   const generalFilter = useRef(initialSettings.generalFilter);
   const generalPracticeMode = useRef(initialSettings.generalPracticeMode);
-  const cycle = useRef<ReturnType<typeof createQuestionCycle> | null>(null);
-  if (!cycle.current) cycle.current = createQuestionCycle(initialSettings.filter);
-  const [question, setQuestion] = useState<Question>(() =>
-    cycle.current!(),
-  );
-  const [input, setInput] = useState("");
-  const [result, setResult] = useState<CheckResult | null>(null);
-  const [revealed, setRevealed] = useState(false);
+  const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
+  const scope = sentencePracticeKey(filter, practiceMode);
+  const [source, setSource] = usePracticeState(scope, "source", () => {
+    const next = createQuestionCycle(filter);
+    return { next, question: next(), seed: Math.floor(Math.random() * 0x100000000) };
+  });
+  const question = source.question;
+  const applicationKey = usePracticeQuestionKey(question);
+  const [input, setInput] = usePracticeState(scope, "input", "");
+  const [storedResult, setResult] = usePracticeState<CheckResult | null>(scope, "result", null);
+  const [revealed, setRevealed] = usePracticeState(scope, "revealed", false);
+  const [session, recordSession] = usePracticeProgress();
   const [confetti, setConfetti] = useState(0);
   const celebratedQuestion = useRef<Question | null>(null);
   const successAudio = useRef<HTMLAudioElement>(null);
   const incorrectAudio = useRef<HTMLAudioElement>(null);
-  const [praise, setPraise] = useState("");
+  const [praise, setPraise] = usePracticeState(scope, "praise", "");
   const [shuffle, setShuffle] = useState(() => {
     try { return localStorage.getItem(SHUFFLE_KEY) === "true"; }
     catch { return false; }
@@ -274,18 +284,19 @@ export function SentencePractice({
   const [guideOpen, setGuideOpen] = useState(false);
   const [materialOpen, setMaterialOpen] = useState(false);
   const desktop = useDesktopLayout();
-  const [studyOpen, setStudyOpen] = useState(false);
-  const [studyView, setStudyView] = useState<SentenceStudyView>("material");
-  const [materialRequested, setMaterialRequested] = useState(false);
+  const [studyOpen, setStudyOpen] = usePracticeState(scope, "studyOpen", false);
+  const [studyView, setStudyView] = usePracticeState<SentenceStudyView>(scope, "studyView", "material");
+  const [materialRequested, setMaterialRequested] = usePracticeState(scope, "materialRequested", false);
   const studyOpenButton = useRef<HTMLButtonElement>(null);
-  const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
   const activePracticeMode: SentencePracticeMode = locale === "en" && practiceMode === "translate" ? "arrange" : practiceMode;
+  const result = storedResult ? { ...storedResult, hint: (activePracticeMode === "translate"
+    ? checkTranslationAnswer(question, input) : checkAnswer(question, input, locale)).hint } : null;
   const arrange = activePracticeMode === "arrange";
   const hasWordCues = activePracticeMode !== "translate";
-  const questionSeed = useMemo(() => Math.floor(Math.random() * 0x100000000), [question]);
+  const questionSeed = source.seed;
   const seed = hasWordCues && shuffle ? questionSeed : undefined;
-  const [showWordHint, setShowWordHint] = useState(false);
-  const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
+  const [showWordHint, setShowWordHint] = usePracticeState(scope, "wordHint", false);
+  const [hasIncorrectAttempt, setHasIncorrectAttempt] = usePracticeState(scope, "attempted", false);
   const answerRef = useAutoResizeTextarea(input);
   const relative = question.relativeClause;
   const reason = question.reasonClause;
@@ -318,7 +329,7 @@ export function SentencePractice({
       ? { ...question, answer: result.normalizedAnswer } : question;
 
   const next = useCallback(() => {
-    setQuestion(cycle.current!());
+    setSource(current => ({ ...current, question: current.next(), seed: Math.floor(Math.random() * 0x100000000) }));
     setInput("");
     setResult(null);
     setRevealed(false);
@@ -330,7 +341,7 @@ export function SentencePractice({
     setMaterialRequested(false);
     setShowWordHint(false);
     setHasIncorrectAttempt(false);
-  }, []);
+  }, [setSource, setInput, setResult, setRevealed, setPraise, setStudyOpen, setStudyView, setMaterialRequested, setShowWordHint, setHasIncorrectAttempt]);
 
   const solved = revealed || result?.correct === true;
   const showBadges = arrange || solved;
@@ -367,7 +378,7 @@ export function SentencePractice({
     : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
       hint={result && !result.correct && !result.empty ? result.hint : undefined}
       onExplore={selected => { setMaterialOpen(false); onExplore(selected); }} />;
-  const explanation = <SentenceExplanation key={question.answer} question={reviewed} solved={solved}
+  const explanation = <SentenceExplanation key={applicationKey} question={reviewed} solved={solved}
     onExplore={() => { setGuideOpen(false); onExplore(question); }} />;
   const hideStudyMaterial = !solved && (question.focused
     ? !question.focused.analysis || !focusGuide
@@ -385,6 +396,7 @@ export function SentencePractice({
       return;
     }
     setResult(r);
+    recordSession({ type: r.correct ? "correct" : "incorrect", question });
     if (!r.correct) {
       setHasIncorrectAttempt(true);
       successAudio.current?.pause();
@@ -408,7 +420,7 @@ export function SentencePractice({
         void audio.play().catch(() => {});
       }
     }
-  }, [activePracticeMode, input, locale, next, question, solved]);
+  }, [activePracticeMode, input, locale, next, question, solved, recordSession, setResult, setHasIncorrectAttempt, setPraise]);
 
   function selectPracticeMode(mode: SentencePracticeMode, rememberGeneral = true) {
     setPracticeMode(mode);
@@ -420,48 +432,53 @@ export function SentencePractice({
   useEffect(() => {
     if (!routeActive) return;
     if (filter.focus === routeFocus) return;
-    const nextFilter = routeFocus
+    const remembered = workspace?.read<RememberedSettings>(`settings:${routeFocus ?? "general"}`);
+    const nextFilter = remembered?.filter ?? (routeFocus
       ? selectSentenceFocus(filter, generalFilter.current, routeFocus)
-      : copySentenceFilter(generalFilter.current);
-    const nextMode: SentencePracticeMode = routeFocus ? "arrange" : generalPracticeMode.current;
-    cycle.current = createQuestionCycle(nextFilter);
+      : copySentenceFilter(generalFilter.current));
+    const nextMode: SentencePracticeMode = remembered?.practiceMode ?? (routeFocus ? "arrange" : generalPracticeMode.current);
     setFilter(nextFilter);
     if (nextMode !== practiceMode) {
       setPracticeMode(nextMode);
     }
-    setQuestion(cycle.current());
-    setInput("");
-    setResult(null);
-    setRevealed(false);
-    setShowWordHint(false);
-    setHasIncorrectAttempt(false);
     setMaterialOpen(false);
-    setStudyOpen(false);
-    setStudyView("material");
-    setMaterialRequested(false);
+    setGuideOpen(false);
     setFiltersOpen(false);
   }, [routeActive, routeFocus]);
 
+  useEffect(() => {
+    workspace?.write<RememberedSettings>(`settings:${filter.focus ?? "general"}`, {
+      filter, practiceMode, generalFilter: generalFilter.current, generalPracticeMode: generalPracticeMode.current,
+    });
+  }, [workspace, filter, practiceMode]);
+
   function applyFilter(selected: MultiQuizFilter, mode: SentencePracticeMode, general?: MultiQuizFilter) {
     const activeFilter = mode === "arrange" ? selected : { ...selected, focus: undefined };
-    cycle.current = createQuestionCycle(activeFilter);
     if (!activeFilter.focus || activeFilter.focus === "relativeClause" && !usesStructureBank(activeFilter.focus, activeFilter.focusPattern)) generalFilter.current = { ...activeFilter, focus: undefined, focusPattern: undefined };
     else if (general && quizCombinations(general).length) generalFilter.current = general;
     saveSentenceSettings({ filter: activeFilter, generalFilter: generalFilter.current, practiceMode: mode });
     setFilter(activeFilter);
     selectPracticeMode(mode, !activeFilter.focus);
     onFocusChange?.(activeFilter.focus);
-    next();
+    setGuideOpen(false);
+    setMaterialOpen(false);
     setFiltersOpen(false);
   }
 
   function skip() {
+    recordSession({ type: "skipped", question });
     next();
+  }
+
+  function selectSidebarFilter(selected: MultiQuizFilter, mode: SentencePracticeMode, general: MultiQuizFilter) {
+    const remembered = selected.focus && selected.focus !== filter.focus
+      ? workspace?.read<RememberedSettings>(`settings:${selected.focus}`) : undefined;
+    applyFilter(remembered?.filter ?? selected, remembered?.practiceMode ?? mode, general);
   }
 
   const { swipeHandlers, cardStyle, cardClass, swipeDirection, swipeProgress, swipeBlocked } = useSwipeCard({
     animated: true,
-    questionKey: question.answer,
+    questionKey: applicationKey,
     canSkip: !input.trim() || solved,
     onSwipeLeft: skip,
     onSwipeRight: openMaterial,
@@ -476,7 +493,7 @@ export function SentencePractice({
       <audio ref={successAudio} src={new URL("../assets/sentence-success.mp3", import.meta.url).href} preload="auto" />
       <audio ref={incorrectAudio} src={new URL("../assets/sentence-incorrect.mp3", import.meta.url).href} preload="auto" />
       <Confetti fire={confetti} />
-      {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>{t({ en: "← Back to Grammar Topics", id: "← Kembali ke Grammar Topics" })}</button>}
+      {onBack && <button type="button" className="inline-popup-link" onClick={onBack}>{t({ en: "← Back to Sentences", id: "← Kembali ke Sentences" })}</button>}
 
       <section className="sentence-workspace" aria-label={t({ en: "Sentence practice", id: "Latihan kalimat" })}>
       {desktop && <SentenceSidebar
@@ -485,7 +502,7 @@ export function SentencePractice({
         practiceMode={activePracticeMode}
         generalPracticeMode={generalPracticeMode.current}
         summaryText={fullSummary}
-        onSelect={applyFilter}
+        onSelect={selectSidebarFilter}
         onOpenSettings={() => setFiltersOpen(true)}
         onOpenTopic={onOpenTopic}
       />}
@@ -502,6 +519,7 @@ export function SentencePractice({
         </span>
         <span className="filter-pill-action">{t({ en: "⚙ Edit", id: "⚙ Ubah" })}</span>
       </button>}
+        <PracticeProgress progress={session} />
       </div>
 
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
@@ -704,17 +722,17 @@ export function SentencePractice({
           )}
 
           {!solved && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-            onClick={() => setRevealed(true)}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
+            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); }}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
           {solved && <div className="actions">
             <button type="button" className="btn btn-primary" onClick={next}>{t({ en: "Next exercise →", id: "Soal berikutnya →" })}</button>
-            <ApplyPractice key={question.answer} focus={sentenceApplyFocus(question)} />
+            <ApplyPractice key={applicationKey} sessionKey={applicationKey} focus={sentenceApplyFocus(question)} />
           </div>}
 
         </main>
         {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>
       </div>
-      {desktop && <SentenceStudyPanel key={question.answer} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
+      {desktop && <SentenceStudyPanel key={applicationKey} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
         view={studyView} onViewChange={setStudyView} solved={solved}
         supportsAnalysis={!question.focused || Boolean(question.focused.analysis)}
         onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>

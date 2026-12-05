@@ -2,8 +2,8 @@
 
 Keputusan produk dicatat pada 5 Desember 2026. Tahap 1 memetakan implementasi
 yang tersedia sebagai dasar penggabungan navigasi, materi, dan latihan berikutnya.
-Tahap 2 sudah menerapkan pemilih latihan bersama; migrasi URL dan penyatuan sesi
-belum diterapkan.
+Tahap 3 sudah menyatukan sesi dan menu utama Sentences. Migrasi URL dan intent
+tautan materi tetap menjadi tahap 4.
 
 ## Keputusan dan cakupan
 
@@ -16,6 +16,9 @@ belum diterapkan.
 - Sentences menjadi satu tempat latihan: Latihan Tense, Campuran Topik, dan 28
   topik dalam enam kelompok. Tense merupakan pengaturan relevan, bukan kategori
   yang harus ditempelkan ke setiap topik.
+- Sesuai perubahan keputusan pengguna pada tahap 3, menu Topics terpisah sudah
+  disembunyikan sekarang. Penghapusan menu tidak lagi menunggu tahap 5; alamat
+  Topics lama tetap dikenali untuk kompatibilitas.
 - Jenis tugas: isian, susun, dan transformasi mengikuti dukungan materi. Mode
   Konteks/Terjemahkan pada Latihan Tense dipertahankan. Transformasi pasif saat ini
   berada dalam mode Susun; belum ada mode Transformasi terpisah.
@@ -110,8 +113,7 @@ reload, bahasa, posisi sumber bacaan/playbook, dan draft latihan perlu diuji.
 | `src/grammar/sentencePreferences.ts` | Memetakan preferensi lama ke pilihan yang tetap sah |
 
 Fallback `exitExplorer()` di `App.tsx` sudah diarahkan ke Sentences pada tahap 2
-ketika tidak ada layar asal. Tombol kembali berlabel Grammar Topics dan fallback
-navigasi lain tetap perlu diperiksa saat tujuan latihan disatukan.
+ketika tidak ada layar asal. Tombol kembali ke latihan juga memakai nama Sentences.
 
 ## Hasil tahap 2
 
@@ -137,9 +139,9 @@ navigasi lain tetap perlu diperiksa saat tujuan latihan disatukan.
   dikenali untuk kompatibilitas; fitur disembunyikan, tidak dinonaktifkan.
 - Pemilih menghubungkan komponen latihan yang sudah ada melalui callback App.
   URL masih `/topics/...` untuk isian dan `/sentences/:focus` untuk susun. Menu
-  Topics terpisah tetap tersedia sampai tahap 5. Pergantian Isian/Susun masih
-  mengikuti siklus mount/sesi lama; penyatuan state dan pemulihan draft lintas
-  jenis latihan adalah pekerjaan tahap 3, routing dan tautan materi tahap 4.
+  Pada akhir tahap 2, menu Topics dan siklus mount/sesi masih terpisah. Keadaan
+  ini sudah diganti oleh penyatuan menu dan sesi pada tahap 3; routing dan
+  intent tautan materi tetap dijadwalkan pada tahap 4.
 
 Verifikasi tahap 2 pada 5 Desember 2026: seluruh `npm test` lulus (215 tes),
 TypeScript dan build produksi berhasil, audit inventaris tetap cocok. Enam tes
@@ -150,15 +152,64 @@ Susun/Isian, panel mobile, kapitalisasi label, ukuran input pencarian, serta men
 Lainnya. Pada sampel tersebut tidak ditemukan scroll horizontal. Pemeriksaan ini
 menggunakan profil sementara terpisah, tanpa mengubah profil browser pengguna.
 
+## Hasil tahap 3
+
+- [PracticeWorkspace](../src/ui/PracticeWorkspace.tsx) dimiliki satu instance App.
+  Komponen isian dan kalimat penuh memakai penyimpanan sesi yang sama, sementara
+  generator dan checker tetap mengikuti kontrak masing-masing.
+- Snapshot isian dipisahkan menurut topik dan pilihan pola pertanyaan. Snapshot
+  kalimat penuh dipisahkan menurut filter sah dan mode Susun/Konteks/Terjemahkan.
+  Urutan array filter tidak membuat sesi lain jika pilihan efektifnya sama.
+- Soal kanonis, posisi siklus generator, urutan cue acak, draft, hasil, status
+  reveal, petunjuk yang tersedia, serta panel materi/analisis desktop dipulihkan
+  saat kembali. Modal mobile dan playback tidak dibuka/diputar otomatis.
+- Pengaturan terakhir per fokus dipulihkan ketika berpindah topik. Menerapkan
+  konfigurasi yang sama mempertahankan soal; Next/Skip memajukan siklus. Reset
+  tetap mengembalikan filter ke paket Dasar, tanpa menghapus progres bersama.
+- Hitungan selesai dan streak tersedia pada kedua jenis latihan, desktop dan
+  mobile. Benar menambah selesai/streak; salah dan skip soal belum selesai
+  memutus streak; reveal menambah selesai dan memutus streak. Input kosong tidak
+  mengubah progres. Identitas kemunculan soal mencegah hitungan ganda ketika soal
+  selesai dibuka lagi, termasuk setelah mengerjakan soal lain.
+- Draft dan riwayat latihan inline AI mengikuti identitas soal asal. Permintaan
+  yang masih berjalan dibatalkan saat komponen ditinggalkan; respons terlambat
+  tidak menimpa sesi yang dipulihkan. Membuka kembali prompt yang sudah ada
+  tidak membuat permintaan pembuka baru.
+- Menu utama hanya menampilkan Sentences, Playbooks, Tenses, dan Articles.
+  Sentences tetap ditandai aktif saat mengerjakan isian. Navigasi kembali ke
+  Sentences dari fitur lain melanjutkan jenis latihan/topik terakhir. Menu mobile
+  memiliki Sentences dan pemilih fitur lain, tanpa slot Topics yang kosong.
+- Alamat `/topics/...` tetap membuka isian di workspace Sentences. Parser URL,
+  alias, metadata kanonis, dan intent Pelajari/Latihan pada tautan lama belum
+  dimigrasi ke skema baru; bagian itu tetap tahap 4.
+
+Penyimpanan sesi berlaku selama instance App/tab tetap hidup. Reload atau menutup
+tab memulai sesi baru; preferensi browser tetap berlaku. Closure generator dan
+identitas objek soal tidak diserialisasi ke localStorage. Ini membatasi pemulihan
+draft tahap 3 pada navigasi di dalam aplikasi, bukan pemulihan setelah reload.
+
+Tes integrasi mencakup pemulihan dua draft pada topik yang sama, hasil/hint,
+reveal/skip, hitungan tanpa duplikasi, pengaturan modal, pilihan pola pertanyaan,
+Konteks/Terjemahkan, konfigurasi identik, kembali dari Playbooks, draft inline AI,
+serta filter pintasan pasif yang benar-benar diterapkan. Pemeriksaan Chrome lokal
+pada 1440x1000 dan 390x844 memverifikasi menu tunggal, draft/progres setelah
+perpindahan jenis latihan, navigasi mobile dua kolom dan pintasan pasif. Tidak
+ditemukan scroll horizontal atau exception runtime pada skenario tersebut.
+
+Verifikasi tahap 3 pada 5 Desember 2026: seluruh `npm test` lulus (221 tes),
+TypeScript/build produksi berhasil, dan audit inventaris cocok dengan provider
+yang aktif. Enam tes baru pada suite navigasi menguji sesi bersama dan identitas
+soal di atas. Menu tunggal diuji pada kedua bahasa, desktop, dan mobile.
+
 ## Urutan tahap dan batas selesai
 
 | Tahap | Hasil | Status |
 | --- | --- | --- |
 | 1. Katalog dan pemetaan | 28 topik, enam kategori, 15 fokus, materi/provider/filter, kaitan lintas fitur dan tes konsistensi | Selesai |
 | 2. Struktur Sentences | Sidebar terpadu, pengaturan relevan, label Latihan Tense; hide Chat/Stories diterapkan bersama navigasi | Selesai |
-| 3. Integrasi latihan | Bank/generator/materi terhubung; state soal, hint, reveal, analisis, audio, skor, dan mode lama dipertahankan | Belum dikerjakan |
+| 3. Integrasi latihan | Sesi/draft/progres bersama, materi/checker/provider tetap sesuai, mode lama dipertahankan, menu Sentences tunggal | Selesai |
 | 4. Routing dan koneksi | Tautan Articles/Playbooks, alias URL lama, preferensi, panel materi dan bahasa | Belum dikerjakan |
-| 5. Verifikasi dan rilis | Tes perilaku, link, desktop/mobile, keyboard, metadata dan build; menu Topics terpisah dilepas setelah lolos | Belum dikerjakan |
+| 5. Verifikasi dan rilis | Verifikasi menyeluruh perilaku, link, desktop/mobile, keyboard, metadata dan build; menu Topics sudah disembunyikan pada tahap 3 | Belum dikerjakan |
 | 6. Perluasan dinamis | Generator konstruksi diperluas menurut kesiapan data/checker | Belum dikerjakan |
 
 Tahap 1 hanya menambahkan katalog dan inventaris. Pada tahap 2, kategori katalog
