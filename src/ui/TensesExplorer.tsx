@@ -17,6 +17,7 @@ import { sentenceTranslation } from "../grammar/translation";
 import type { Mode, Question, SentenceForm, Tense } from "../grammar/types";
 import { SentencePlayback } from "./SentencePlayback";
 import { TenseGuideCard } from "./TenseGuideCard";
+import { BottomSheet } from "./BottomSheet";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -32,15 +33,19 @@ export function TensesExplorer({
   source,
   routeTense,
   onTenseChange,
-  onBack,
+  defaultControlsOpen = false,
 }: {
   source?: Question;
   routeTense?: Tense;
   onTenseChange?: (tense: Tense) => void;
-  onBack: () => void;
+  onBack?: () => void;
+  defaultControlsOpen?: boolean;
 }) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
+  const [mobileTab, setMobileTab] = useState<"sentence" | "guide" | "compare">("sentence");
+  const [controlsOpen, setControlsOpen] = useState(defaultControlsOpen);
+  useEffect(() => { if (desktop) setControlsOpen(false); }, [desktop]);
   const [question, setQuestion] = useState(() => {
     const base = initialExplorerQuestion(source);
     return !source && routeTense && base.tense !== routeTense
@@ -151,28 +156,12 @@ export function TensesExplorer({
     })}
   </div>;
 
-  return <main className="card explorer-page" aria-label="Tenses Explorer">
-    <div className="tenses-sentence-header explorer-page-header">
-      <h2>Tenses Explorer</h2>
-      {(!desktop || source) && <button type="button" className="btn btn-ghost explorer-back-btn" onClick={onBack}>
-        {source ? t({ en: "Back to exercise", id: "Kembali ke soal" }) : t({ en: "Back", id: "Kembali" })}
-      </button>}
-    </div>
-    {source && source.tense !== initialExplorerQuestion(source).tense && <p className="note">
-      {t({
-        en: `The source item is labeled ${TENSE_LABELS[source.tense]}. Explorer opens the pattern actually used by the sentence: ${TENSE_LABELS[initialExplorerQuestion(source).tense]}.`,
-        id: `Soal asal berlabel ${TENSE_LABELS[source.tense]}. Explorer membuka pola yang digunakan kalimatnya, yaitu ${TENSE_LABELS[initialExplorerQuestion(source).tense]}.`,
-      })}
-    </p>}
-    <div className="tenses-explorer">
-      <aside className="tenses-explorer-column tenses-explorer-sidebar" aria-label={t({ en: "Builder controls", id: "Kontrol builder" })}>
-        {desktop && <div className="tenses-column-header">
-          <h3>{t({ en: "Builder Controls", id: "Kontrol Builder" })}</h3>
-          {source && <button type="button" className="sentence-settings-reset" onClick={onBack}>
-            {t({ en: "← Back to exercise", id: "← Kembali ke soal" })}
-          </button>}
-        </div>}
-        <div className="tenses-explorer-controls">
+  const controlsPanel = (
+    <aside className="tenses-explorer-column tenses-explorer-sidebar" aria-label={t({ en: "Builder controls", id: "Kontrol builder" })}>
+      {desktop && <div className="tenses-column-header">
+        <h3>{t({ en: "Builder Controls", id: "Kontrol Builder" })}</h3>
+      </div>}
+      <div className="tenses-explorer-controls">
           <div className="tenses-control-block">
             <span className="tenses-control-label">{t({ en: "Sentence type", id: "Jenis kalimat" })}</span>
             <div className="tenses-pill-row" role="group" aria-label={t({ en: "Sentence type", id: "Jenis kalimat" })}>
@@ -274,13 +263,11 @@ export function TensesExplorer({
             </div>
           </div>
         </div>
-      </aside>
+    </aside>
+  );
 
-      <div className="tenses-explorer-column tenses-explorer-workbench">
-        {desktop && <div className="tenses-column-header">
-          <h3>{t({ en: "Active Sentence & Pattern", id: "Kalimat & Pola Aktif" })}</h3>
-        </div>}
-        <section className="tenses-sentence-card" aria-label={t({ en: "Generated sentence", id: "Hasil kalimat" })} aria-live="polite">
+  const sentenceCard = (
+    <section className="tenses-sentence-card" aria-label={t({ en: "Generated sentence", id: "Hasil kalimat" })} aria-live="polite">
           <div className="tenses-sentence-header">
             <div className="tags">
               <span className="tag tag-tense">{TENSE_LABELS[question.tense]}</span>
@@ -332,39 +319,96 @@ export function TensesExplorer({
             </table>
           </details>
         </section>
+  );
 
-        {desktop ? (
-          <section className="tenses-timeline-card" aria-label={t({ en: "Timeline", id: "Garis waktu" })}>
-            <strong className="tenses-card-section-title">{t({ en: "Timeline (Past – Present – Future)", id: "Garis waktu (Past – Present – Future)" })}</strong>
-            {timelineVisual}
-          </section>
-        ) : (
-          <details className="tenses-timeline-card">
-            <summary>{t({ en: "Timeline", id: "Garis waktu" })}</summary>
-            {timelineVisual}
-          </details>
-        )}
+  const timelineSection = (
+    <section className="tenses-timeline-card" aria-label={t({ en: "Timeline", id: "Garis waktu" })}>
+      <strong className="tenses-card-section-title">{t({ en: "Timeline (Past – Present – Future)", id: "Garis waktu (Past – Present – Future)" })}</strong>
+      {timelineVisual}
+    </section>
+  );
 
-        <details className="tenses-guide-disclosure" open={desktop}>
-          <summary>
-            {t({
-              en: `Complete ${TENSE_LABELS[question.tense]} guide (uses, signals & pitfalls)`,
-              id: `Panduan lengkap ${TENSE_LABELS[question.tense]} (padanan Indonesia, fungsi & jebakan)`,
-            })}
-          </summary>
-          <TenseGuideCard
-            tense={question.tense}
-            activeSignal={question.timeSignal}
-            availableSignals={timeOptions}
-            onSelectSignal={sig => update({ timeSignal: sig })}
-            onSelectContrast={contrastTense => {
-              if (!explorerRestriction(question, contrastTense, locale)) update({ tense: contrastTense });
-            }}
-          />
-        </details>
+  const guideCard = (
+    <TenseGuideCard
+      tense={question.tense}
+      activeSignal={question.timeSignal}
+      availableSignals={timeOptions}
+      onSelectSignal={sig => update({ timeSignal: sig })}
+      onSelectContrast={contrastTense => {
+        if (!explorerRestriction(question, contrastTense, locale)) update({ tense: contrastTense });
+      }}
+    />
+  );
+
+  const mobileTabs: Array<{ id: "sentence" | "guide" | "compare"; label: string }> = [
+    { id: "sentence", label: t({ en: "Sentence", id: "Kalimat" }) },
+    { id: "guide", label: t({ en: "Guide", id: "Panduan" }) },
+    { id: "compare", label: t({ en: "All 12", id: "12 Tense" }) },
+  ];
+
+  const modeLabel = question.mode === "verbal" ? "Verbal" : question.mode === "nominal" ? "Nominal" : "Passive";
+  const formLabel = FORM_LABELS[question.form].replace(/\s*\(.*\)/, "");
+  const activeSummary = `${TENSE_LABELS[question.tense]} · ${modeLabel} · ${formLabel}`;
+
+  return <main className="card explorer-page" aria-label="Tenses">
+    {!desktop && (
+      <button
+        type="button"
+        className="filter-pill-bar explorer-filter-bar"
+        aria-haspopup="dialog"
+        aria-expanded={controlsOpen}
+        onClick={() => setControlsOpen(true)}
+      >
+        <span className="filter-toggle-text">
+          <span className="filter-toggle-label">Tenses</span>
+          <span className="filter-toggle-summary">{activeSummary}</span>
+        </span>
+        <span className="filter-pill-action">{t({ en: "⚙ Edit", id: "⚙ Ubah" })}</span>
+      </button>
+    )}
+    {source && source.tense !== initialExplorerQuestion(source).tense && <p className="note">
+      {t({
+        en: `The source item is labeled ${TENSE_LABELS[source.tense]}. Showing the pattern actually used by the sentence: ${TENSE_LABELS[initialExplorerQuestion(source).tense]}.`,
+        id: `Soal asal berlabel ${TENSE_LABELS[source.tense]}. Menampilkan pola yang digunakan kalimatnya, yaitu ${TENSE_LABELS[initialExplorerQuestion(source).tense]}.`,
+      })}
+    </p>}
+
+    {!desktop && (
+      <div className="explorer-mobile-tabs" role="tablist" aria-label={t({ en: "Tenses sections", id: "Bagian Tenses" })}>
+        {mobileTabs.map(tab => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === tab.id}
+            className={`explorer-mobile-tab ${mobileTab === tab.id ? "active" : ""}`}
+            onClick={() => setMobileTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
+    )}
 
-      {desktop ? (
+    {desktop ? (
+      <div className="tenses-explorer">
+        {controlsPanel}
+        <div className="tenses-explorer-column tenses-explorer-workbench">
+          <div className="tenses-column-header">
+            <h3>{t({ en: "Active Sentence & Pattern", id: "Kalimat & Pola Aktif" })}</h3>
+          </div>
+          {sentenceCard}
+          {timelineSection}
+          <details className="tenses-guide-disclosure" open>
+            <summary>
+              {t({
+                en: `Complete ${TENSE_LABELS[question.tense]} guide (uses, signals & pitfalls)`,
+                id: `Panduan lengkap ${TENSE_LABELS[question.tense]} (padanan Indonesia, fungsi & jebakan)`,
+              })}
+            </summary>
+            {guideCard}
+          </details>
+        </div>
         <aside className="tenses-explorer-column tenses-explorer-comparison" aria-label={t({ en: "Compare tenses", id: "Bandingkan tenses" })}>
           <div className="tenses-column-header">
             <h3>{t({ en: "Tense Comparison", id: "Perbandingan Antar-Tense" })}</h3>
@@ -373,12 +417,43 @@ export function TensesExplorer({
             {comparisonList}
           </div>
         </aside>
-      ) : (
-        <details className="tenses-comparison-card">
-          <summary>{t({ en: "Compare tenses", id: "Bandingkan tenses" })}</summary>
-          {comparisonList}
-        </details>
-      )}
-    </div>
+      </div>
+    ) : (
+      <div className="tenses-explorer tenses-explorer-mobile">
+        <div className="tenses-explorer-mobile-panel" role="tabpanel" hidden={mobileTab !== "sentence"}>
+          {sentenceCard}
+        </div>
+        <div className="tenses-explorer-mobile-panel" role="tabpanel" hidden={mobileTab !== "guide"}>
+          {timelineSection}
+          <div className="tenses-guide-card-wrap">{guideCard}</div>
+        </div>
+        <div className="tenses-explorer-mobile-panel" role="tabpanel" hidden={mobileTab !== "compare"}>
+          <div className="tenses-comparison-card">
+            {comparisonList}
+          </div>
+        </div>
+      </div>
+    )}
+
+    <BottomSheet
+      open={!desktop && controlsOpen}
+      onClose={() => setControlsOpen(false)}
+      swipeToClose={false}
+      panelClassName="sheet-panel-fullscreen"
+      title={t({ en: "Customize sentence", id: "Atur kalimat" })}
+      footer={
+        <button type="button" className="btn btn-primary" onClick={() => setControlsOpen(false)}>
+          {t({ en: "Done", id: "Selesai" })}
+        </button>
+      }
+    >
+      <div className="explorer-controls-sheet">
+        <div className="explorer-live-preview" aria-live="polite">
+          <span className="explorer-live-preview-badge">{TENSE_LABELS[question.tense]}</span>
+          <strong lang="en">{question.answer}</strong>
+        </div>
+        {controlsPanel}
+      </div>
+    </BottomSheet>
   </main>;
 }

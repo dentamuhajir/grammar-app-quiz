@@ -440,9 +440,13 @@ test("Playbooks hides the Chat CTA and a direct Tenses visit returns to visible 
       assert.ok(!r.root.findAllByType("a").some(node => /\/(chat|stories)(?:$|\/)/.test(node.props.href ?? "")));
       if (path.includes("playbooks")) assert.ok(!r.root.findAllByType("button").some(node => text(node).includes("Latih Simulasi di Chat")));
       else {
-        const back = r.root.findAllByType("button").find(node => String(node.props.className ?? "").includes("explorer-back"))
-          ?? r.root.findAllByType("button").find(node => text(node).includes("Kembali"));
-        assert.ok(back); click(back);
+        assert.equal(r.root.findAllByType("button").some(node => String(node.props.className ?? "").includes("explorer-back")), false);
+        assert.deepEqual(byClass(r, "explorer-mobile-tab").map(text), ["Kalimat", "Panduan", "12 Tense"]);
+        click(byClass(r, "explorer-filter-bar")[0]);
+        assert.equal(byClass(r, "explorer-controls-sheet").length, 1);
+        click(button(r, "Selesai"));
+        assert.equal(byClass(r, "explorer-controls-sheet").length, 0);
+        click(byClass(r, "bottom-nav")[0].findAllByType("a")[0]);
         assert.equal(env.location.pathname, "/id");
         assert.ok(r.root.findByProps({ id: "sentence-answer" }));
       }

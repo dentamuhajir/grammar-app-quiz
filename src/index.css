@@ -5050,6 +5050,107 @@ button:focus-visible {
   color: var(--ink);
 }
 
+.explorer-controls-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.explorer-mobile-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.28rem;
+  background: var(--beige-pill);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+}
+
+.explorer-mobile-tab {
+  min-height: 38px;
+  padding: 0.35rem 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.explorer-mobile-tab.active {
+  background: var(--surface);
+  color: var(--brand-accent);
+  border-color: var(--border);
+  box-shadow: 0 2px 0 0 var(--shadow);
+}
+
+:root[data-theme="dark"] .explorer-mobile-tabs {
+  background: #222731;
+}
+
+:root[data-theme="dark"] .explorer-mobile-tab.active {
+  background: #353047;
+  color: #f5f2ff;
+}
+
+.tenses-guide-card-wrap {
+  padding: 0.85rem;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+}
+
+.tenses-explorer-mobile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.tenses-explorer-mobile-panel[hidden] {
+  display: none;
+}
+
+.explorer-live-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--brand-soft);
+  box-shadow: 0 2px 0 0 var(--shadow);
+}
+
+.explorer-live-preview-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-accent);
+}
+
+.explorer-live-preview strong {
+  font-size: 0.96rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .explorer-live-preview {
+  background: #2f2944;
+}
+
+:root[data-theme="dark"] .explorer-live-preview-badge {
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .explorer-live-preview strong {
+  color: #f5f2ff;
+}
+
 .tenses-explorer {
   display: flex;
   flex-direction: column;

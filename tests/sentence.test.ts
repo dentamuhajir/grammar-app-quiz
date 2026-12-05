@@ -1908,7 +1908,7 @@ test("learner-friendly tense guides and time-signal glossaries cover all 12 tens
 });
 
 test("TensesExplorer and SentenceMaterial expose Passive mode, translations, time-signal options and tense guides", () => {
-  const explorerHtml = renderToStaticMarkup(createElement(TensesExplorer, { onBack() {} }));
+  const explorerHtml = renderToStaticMarkup(createElement(TensesExplorer, { onBack() {}, defaultControlsOpen: true }));
   assert.match(explorerHtml, />Passive<\/button>/);
   assert.match(explorerHtml, /Padanan Indonesia/);
   assert.match(explorerHtml, /Hati-hati \(jebakan umum\)/);
