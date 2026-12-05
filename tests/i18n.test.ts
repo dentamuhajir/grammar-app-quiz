@@ -117,18 +117,18 @@ test("invalid, stale and duplicate practice query values normalize without admit
   assert.equal(parseAppRoute("/articles?view=guide").needsNormalize, true);
 });
 
-test("About tells the creator's story in both languages with direct routes and no donation flow", () => {
+test("About tells the creator's story in English with direct routes and no donation flow", () => {
   for (const locale of ["en", "id"] as const) {
     for (const base of ["/", "/grammar-app-quiz/"]) {
       const href = buildAppHref(locale, "about", base);
       assert.deepEqual(parseAppRoute(href, base), { locale, mode: "about", needsNormalize: false });
       const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(AboutPage, { base })));
       assert.match(html, /Denta Muhajir/);
-      assert.match(html, locale === "en" ? /private lessons/ : /les privat/);
-      assert.match(html, locale === "en" ? /bigger picture/ : /gambaran besarnya/);
+      assert.match(html, /private lessons/);
+      assert.match(html, /bigger picture/);
       assert.match(html, /non-profit/);
+      assert.doesNotMatch(html, /Bahasa Indonesia/);
       assert.doesNotMatch(html, /donat|paypal|saweria|buymeacoffee/i);
-      assert.ok(html.includes(buildAppHref(locale === "en" ? "id" : "en", "about", base)));
       assert.match(getRouteMeta(locale, "about").title, /Denta Muhajir/);
     }
     const modal = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(AboutDialog, { open: true, onClose() {} })));

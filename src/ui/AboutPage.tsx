@@ -3,12 +3,11 @@ import { useLocale } from "../i18n/LocaleContext";
 import { buildAppHref, getAppBase } from "../routing";
 
 export function AboutPage({ base = getAppBase() }: { base?: string }) {
-  const { locale, t } = useLocale();
-  const copy = ABOUT_CONTENT[locale];
-  return <main className="about-page">
-    <nav className="about-page-nav" aria-label={t({ en: "About page navigation", id: "Navigasi halaman Tentang" })}>
+  const { locale } = useLocale();
+  const copy = ABOUT_CONTENT.en;
+  return <main className="about-page" lang="en">
+    <nav className="about-page-nav" aria-label="About page navigation">
       <a href={buildAppHref(locale, "sentences", base)}>← {copy.start}</a>
-      <a href={buildAppHref(locale === "en" ? "id" : "en", "about", base)} hrefLang={locale === "en" ? "id" : "en"}>{locale === "en" ? "Bahasa Indonesia" : "English"}</a>
     </nav>
     <header className="about-hero"><span className="about-badge">{copy.badge}</span><p className="about-eyebrow">{copy.title}</p><h1>{copy.headline}</h1><p className="about-summary">{copy.summary}</p></header>
     <section className="about-story"><h2>{copy.storyTitle}</h2>{copy.story.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</section>

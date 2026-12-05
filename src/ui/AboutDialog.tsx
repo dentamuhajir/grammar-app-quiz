@@ -1,10 +1,8 @@
 import { useEffect, useRef } from "react";
 import { ABOUT_CONTENT, ABOUT_YEAR, CREATOR_NAME, PROJECT_REPOSITORY } from "../aboutContent";
-import { useLocale } from "../i18n/LocaleContext";
 import { buildAppHref, getAppBase } from "../routing";
 
 export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { locale } = useLocale();
   const copy = ABOUT_CONTENT.en;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -26,7 +24,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
       <section className="about-story-card">
         <h3>{copy.storyTitle}</h3>
         <p>{copy.shortStory}</p>
-        <a className="about-full-cta" href={buildAppHref(locale, "about", getAppBase())}>{copy.fullStory} →</a>
+        <a className="about-full-cta" href={buildAppHref("en", "about", getAppBase())}>{copy.fullStory} →</a>
       </section>
       <footer className="about-credit-card">
         <p>{copy.credit} <strong>{CREATOR_NAME}</strong> · {ABOUT_YEAR}</p>
