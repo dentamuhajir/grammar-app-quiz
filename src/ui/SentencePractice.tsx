@@ -26,7 +26,7 @@ import { DiffView } from "../ui/DiffView";
 import { BookIcon, SuccessBadge, HintIcon, CheckIcon, LightbulbIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
-import { savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
+import { loadPracticeMode, savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
 import { sentenceTranslation, checkTranslationAnswer } from "../grammar/translation";
 import { copySentenceFilter, matchingSentencePreset, selectSentenceFocus } from "../grammar/sentenceSettings";
 import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentencePreferences";
@@ -211,10 +211,12 @@ export function SentencePractice({
   const { locale, t } = useLocale();
   const [initialSettings] = useState(() => {
     const saved = loadSentenceSettings();
+    const generalPracticeMode = saved.filter.focus ? loadPracticeMode() : saved.practiceMode;
     if (initialFilter) {
       return {
         filter: copySentenceFilter(initialFilter),
-        practiceMode: "arrange" as const,
+        practiceMode: initialFilter.focus ? "arrange" as const : generalPracticeMode,
+        generalPracticeMode,
         generalFilter: initialFilter.focus ? saved.generalFilter : copySentenceFilter(initialFilter),
       };
     }
@@ -227,19 +229,22 @@ export function SentencePractice({
         return {
           filter: focusedFilter,
           practiceMode: "arrange" as const,
+          generalPracticeMode,
           generalFilter: copySentenceFilter(saved.generalFilter),
         };
       }
       return {
         filter: copySentenceFilter(saved.generalFilter),
-        practiceMode: saved.practiceMode,
+        practiceMode: generalPracticeMode,
+        generalPracticeMode,
         generalFilter: copySentenceFilter(saved.generalFilter),
       };
     }
-    return saved;
+    return { ...saved, generalPracticeMode };
   });
   const [filter, setFilter] = useState<MultiQuizFilter>(initialSettings.filter);
   const generalFilter = useRef(initialSettings.generalFilter);
+  const generalPracticeMode = useRef(initialSettings.generalPracticeMode);
   const cycle = useRef<ReturnType<typeof createQuestionCycle> | null>(null);
   if (!cycle.current) cycle.current = createQuestionCycle(initialSettings.filter);
   const [question, setQuestion] = useState<Question>(() =>
@@ -273,8 +278,9 @@ export function SentencePractice({
   const [practiceMode, setPracticeMode] = useState<SentencePracticeMode>(initialSettings.practiceMode);
   const activePracticeMode: SentencePracticeMode = locale === "en" && practiceMode === "translate" ? "arrange" : practiceMode;
   const arrange = activePracticeMode === "arrange";
+  const hasWordCues = activePracticeMode !== "translate";
   const questionSeed = useMemo(() => Math.floor(Math.random() * 0x100000000), [question]);
-  const seed = arrange && shuffle ? questionSeed : undefined;
+  const seed = hasWordCues && shuffle ? questionSeed : undefined;
   const [showWordHint, setShowWordHint] = useState(false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
   const answerRef = useAutoResizeTextarea(input);
@@ -324,7 +330,7 @@ export function SentencePractice({
   }, []);
 
   const solved = revealed || result?.correct === true;
-  const showBadges = activePracticeMode === "arrange" || solved;
+  const showBadges = arrange || solved;
   const showFormBadges = activePracticeMode !== "translate" || solved;
 
   function openMaterial() {
@@ -401,9 +407,10 @@ export function SentencePractice({
     }
   }, [activePracticeMode, input, locale, next, question, solved]);
 
-  function selectPracticeMode(mode: SentencePracticeMode) {
+  function selectPracticeMode(mode: SentencePracticeMode, rememberGeneral = true) {
     setPracticeMode(mode);
-    savePracticeMode(mode);
+    if (rememberGeneral) generalPracticeMode.current = mode;
+    savePracticeMode(generalPracticeMode.current);
     setShowWordHint(false);
   }
 
@@ -413,7 +420,7 @@ export function SentencePractice({
     const nextFilter = routeFocus
       ? selectSentenceFocus(filter, generalFilter.current, routeFocus)
       : copySentenceFilter(generalFilter.current);
-    const nextMode: SentencePracticeMode = routeFocus ? "arrange" : practiceMode;
+    const nextMode: SentencePracticeMode = routeFocus ? "arrange" : generalPracticeMode.current;
     cycle.current = createQuestionCycle(nextFilter);
     setFilter(nextFilter);
     if (nextMode !== practiceMode) {
@@ -439,7 +446,7 @@ export function SentencePractice({
     else if (general && quizCombinations(general).length) generalFilter.current = general;
     saveSentenceSettings({ filter: activeFilter, generalFilter: generalFilter.current, practiceMode: mode });
     setFilter(activeFilter);
-    selectPracticeMode(mode);
+    selectPracticeMode(mode, !activeFilter.focus);
     onFocusChange?.(activeFilter.focus);
     next();
     setFiltersOpen(false);
@@ -457,7 +464,9 @@ export function SentencePractice({
     onSwipeRight: openMaterial,
   });
 
-  const fullSummary = `${!filter.focus ? `${matchingSentencePreset(filter, locale)?.label ?? t({ en: "Custom", id: "Kustom" })} · ` : ""}${filterSummary(filter, locale)}${activePracticeMode === "context" ? t({ en: " · Context only", id: " · Tanpa nama tense" }) : activePracticeMode === "translate" ? t({ en: " · Translate", id: " · Terjemahkan" }) : ""}`;
+  const fullSummary = activePracticeMode === "context"
+    ? t({ en: "Context · tense and sentence type hidden", id: "Konteks · tense dan jenis kalimat disembunyikan" })
+    : `${!filter.focus ? `${matchingSentencePreset(filter, locale)?.label ?? t({ en: "Custom", id: "Kustom" })} · ` : ""}${filterSummary(filter, locale)}${activePracticeMode === "translate" ? t({ en: " · Translate", id: " · Terjemahkan" }) : ""}`;
 
   return (
     <>
@@ -471,6 +480,7 @@ export function SentencePractice({
         filter={filter}
         generalFilter={generalFilter.current}
         practiceMode={activePracticeMode}
+        generalPracticeMode={generalPracticeMode.current}
         summaryText={fullSummary}
         onSelect={applyFilter}
         onOpenSettings={() => setFiltersOpen(true)}
@@ -513,7 +523,7 @@ export function SentencePractice({
                 </span>
               </button>
             )}
-            {showFormBadges && !focusLabel && (
+            {showBadges && !focusLabel && (
               <span className="tag tag-mode">
                 {MODE_LABELS[question.mode].replace(/\s*\(.*\)/, "")}
               </span>
@@ -528,7 +538,7 @@ export function SentencePractice({
             )}
 
           </div>
-          {arrange && <button type="button" className="cue-switch" role="switch"
+          {hasWordCues && <button type="button" className="cue-switch" role="switch"
             aria-checked={shuffle} onClick={() => changeShuffle(!shuffle)}>
             {t({ en: "Shuffle cues", id: "Acak bahan" })}
             <span aria-hidden="true" className="cue-switch-track" />
@@ -721,6 +731,7 @@ export function SentencePractice({
         filter={filter}
         generalFilter={generalFilter.current}
         practiceMode={activePracticeMode}
+        generalPracticeMode={generalPracticeMode.current}
         variant="dialog"
         onClose={() => setFiltersOpen(false)}
         onApply={applyFilter}

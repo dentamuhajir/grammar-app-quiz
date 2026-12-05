@@ -581,16 +581,19 @@ test("settings replace home shortcuts and keep presets and extra modes inside th
   assert.doesNotMatch(specialized, /Paket latihan|Sembunyikan nama tense|Terjemahkan/);
 });
 
-test("hiding the tense keeps the sentence type and form visible, including stored context preferences", () => {
+test("context mode hides tense and sentence type while retaining the required sentence form", () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => "context" } });
   try {
-    const page = renderToStaticMarkup(createElement(SentencePractice, { onExplore() {} }));
-    assert.match(page, /Tanpa nama tense/);
-    assert.match(page, /tag-mode/);
-    assert.match(page, /tag-form/);
-    assert.doesNotMatch(page, /class="tag tag-tense/);
-    assert.match(page, /Situasi:/);
+    for (const mode of ["verbal", "nominal", "passive"] as const) {
+      const page = renderToStaticMarkup(createElement(SentencePractice, { onExplore() {},
+        initialFilter: { tenses: ["presentSimple"], modes: [mode], forms: ["positive"], includeRare: false } }));
+      assert.match(page, /tense dan jenis kalimat disembunyikan/);
+      assert.doesNotMatch(page, /tag-mode/);
+      assert.match(page, /tag-form/);
+      assert.doesNotMatch(page, /class="tag tag-tense/);
+      assert.match(page, /Situasi:/);
+    }
   } finally {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else Reflect.deleteProperty(globalThis, "localStorage");

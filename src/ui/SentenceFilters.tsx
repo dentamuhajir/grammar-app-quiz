@@ -34,10 +34,11 @@ function FilterSection({ title, accordion, disabled, children }: {
   </details> : fields;
 }
 
-export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, onApply, variant = "dialog" }: {
+export function SentenceFilters({ filter, generalFilter, practiceMode, generalPracticeMode = practiceMode, onClose, onApply, variant = "dialog" }: {
   filter: MultiQuizFilter;
   generalFilter: MultiQuizFilter;
   practiceMode: SentencePracticeMode;
+  generalPracticeMode?: SentencePracticeMode;
   onClose: () => void;
   onApply: (filter: MultiQuizFilter, practiceMode: SentencePracticeMode, generalFilter: MultiQuizFilter) => void;
   variant?: "dialog" | "sidebar";
@@ -47,6 +48,7 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
   const focusGroups = getSentenceFocusGroups(locale);
   const [draft, setDraft] = useState<MultiQuizFilter>(() => copySentenceFilter(filter));
   const [mode, setMode] = useState(practiceMode);
+  const generalMode = useRef(generalPracticeMode);
   const presetGroup = useId();
   const desktop = useDesktopLayout();
   const [tenseExpanded, setTenseExpanded] = useState(desktop);
@@ -56,14 +58,16 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, onClose, 
     setDraft(copySentenceFilter(STARTER_SENTENCE_FILTER));
     setGeneralDraft(copySentenceFilter(STARTER_SENTENCE_FILTER));
     setMode("arrange");
+    generalMode.current = "arrange";
     setReasonTenses(undefined);
     setTenseExpanded(true);
   }
   function chooseFocus(focus: MultiQuizFilter["focus"]) {
+    if (!draft.focus) generalMode.current = mode;
     const general = draft.focus ? generalDraft : { ...draft, focus: undefined, focusPattern: undefined };
     setGeneralDraft(general);
     setDraft(selectSentenceFocus(draft, general, focus));
-    setMode("arrange");
+    setMode(focus ? "arrange" : generalMode.current);
     setReasonTenses(undefined);
   }
 

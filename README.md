@@ -34,12 +34,19 @@ Susun menjadi cara latihan utama. Pilihan berikut tersedia melalui
 | Mode | Yang ditampilkan |
 | --- | --- |
 | **Susun** | Badge tense dan potongan kata Inggris, misalnya `He + prepare + the meal` |
-| **Sembunyikan nama tense** | Situasi waktu dan bahan kata; jenis dan bentuk kalimat tetap terlihat agar jawaban dapat ditentukan |
+| **Sembunyikan nama tense & jenis kalimat** | Situasi waktu dan bahan kata; label tense serta Verbal/Nominal/Passive disembunyikan sampai jawaban benar atau contoh dibuka. Bentuk positif/negatif/pertanyaan tetap terlihat |
 | **Terjemahkan** | Kalimat Indonesia beserta konteks waktunya, dengan petunjuk kata yang tersedia setelah mencoba |
 
 Sebagai contoh, soal terjemahan **“Apakah dia laki-laki akan menyiapkan makanan itu?”**
 dengan konteks masa depan dapat dijawab **“Will he prepare the meal?”**.
-Susun menjadi mode awal dan pilihan mode terakhir tersimpan di perangkat.
+Susun menjadi mode awal. Pilihan mode yang diterapkan disimpan dalam localStorage
+browser dan dipulihkan setelah reload. Mode Latihan umum juga diingat saat
+berpindah ke fokus khusus lalu kembali; Reset mengembalikannya ke Susun.
+
+**Acak bahan** tersedia pada Susun dan Konteks. Yang diacak adalah urutan potongan
+kata, sementara soal tetap mengikuti filter. Urutan stabil saat mengetik atau
+mengganti bahasa, dan pilihan acak diingat oleh browser. Menghapus data situs
+menghapus preferensi lokal ini.
 
 Filter mendukung beberapa pilihan sekaligus. Pengguna dapat memilih
 **Present Simple + Past Simple**, **Verbal**, dan **Yes/No + WH** untuk satu sesi.

@@ -15,6 +15,7 @@ export function SentenceSidebar({
   filter,
   generalFilter,
   practiceMode,
+  generalPracticeMode = practiceMode,
   summaryText,
   onSelect,
   onOpenSettings,
@@ -22,6 +23,7 @@ export function SentenceSidebar({
   filter: MultiQuizFilter;
   generalFilter: MultiQuizFilter;
   practiceMode: SentencePracticeMode;
+  generalPracticeMode?: SentencePracticeMode;
   summaryText: string;
   onSelect: (filter: MultiQuizFilter, mode: SentencePracticeMode, general: MultiQuizFilter) => void;
   onOpenSettings: () => void;
@@ -49,7 +51,7 @@ export function SentenceSidebar({
   function chooseFocus(focus: MultiQuizFilter["focus"]) {
     const general = filter.focus ? generalFilter : { ...filter, focus: undefined, focusPattern: undefined };
     const next = selectSentenceFocus(filter, general, focus);
-    onSelect(next, "arrange", general);
+    onSelect(next, focus ? "arrange" : generalPracticeMode, general);
   }
 
   function choosePreset(presetFilter: MultiQuizFilter) {
