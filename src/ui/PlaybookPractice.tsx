@@ -15,10 +15,10 @@ import { getSentenceFocusGroups } from "../grammar/sentenceSettings";
 import { buildAppHref, getAppBase, type RouteDetail, type PracticeRouteOptions } from "../routing";
 import { useLocale } from "../i18n/LocaleContext";
 import { SpokenSentence } from "./SpokenSentence";
+import { PlaybookRoleplay } from "./PlaybookRoleplay";
 import { useDesktopLayout } from "./useDesktopLayout";
 
-type PlaybookTab = "mapping" | "cheatsheet" | "quiz";
-type CompanionTab = "cheatsheet" | "quiz";
+type PlaybookTab = "mapping" | "roleplay";
 type GrammarMode = "explorer" | "basics" | "sentences";
 type NavigateGrammar = (mode: GrammarMode, detail: RouteDetail, options?: PracticeRouteOptions) => void;
 
@@ -417,7 +417,6 @@ export function PlaybookPractice({
     () => (initialPlaybookId && getPlaybookById(initialPlaybookId)?.id) || PLAYBOOKS[0].id,
   );
   const [tab, setTab] = useState<PlaybookTab>("mapping");
-  const [companionTab, setCompanionTab] = useState<CompanionTab>("cheatsheet");
   const [activeSituationId, setActiveSituationId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const mainScrollRef = useRef<HTMLElement>(null);
@@ -478,6 +477,18 @@ export function PlaybookPractice({
         </button>
       )}
     </header>
+  );
+
+  const cheatSheetDisclosure = (
+    <details key={`cheatsheet-${playbook.id}`} className="playbook-cheatsheet-disclosure">
+      <summary>
+        <span>⚡ {t({ en: "Quick Cheat Sheet & Tips", id: "Ringkasan Cepat & Tips" })}</span>
+        <span className="playbook-cheatsheet-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div className="playbook-cheatsheet-disclosure-body">
+        <PlaybookCheatSheet playbook={playbook} compact={!desktop} />
+      </div>
+    </details>
   );
 
   if (desktop) {
@@ -575,6 +586,7 @@ export function PlaybookPractice({
         <main ref={mainScrollRef} className="playbooks-main-column">
           <div className="playbooks-main-inner">
             {hero}
+            {cheatSheetDisclosure}
             <div className="playbook-situation-list">
               {playbook.situations.map((situation, index) => (
                 <SituationCard
@@ -595,35 +607,11 @@ export function PlaybookPractice({
         >
           <div className="sentence-study-header">
             <h2 id="playbooks-companion-title">
-              {t({ en: "Playbook Companion", id: "Pendamping Playbook" })}
+              ✨ {t({ en: "AI Roleplay", id: "AI Roleplay" })}
             </h2>
           </div>
-          <div
-            className="sentence-study-views"
-            role="group"
-            aria-label={t({ en: "Companion view", id: "Tampilan pendamping" })}
-          >
-            <button
-              type="button"
-              aria-pressed={companionTab === "cheatsheet"}
-              onClick={() => setCompanionTab("cheatsheet")}
-            >
-              ⚡ {t({ en: "Cheat Sheet", id: "Cheat Sheet" })}
-            </button>
-            <button
-              type="button"
-              aria-pressed={companionTab === "quiz"}
-              onClick={() => setCompanionTab("quiz")}
-            >
-              🎯 {t({ en: "Reflex Quiz", id: "Latihan Refleks" })}
-            </button>
-          </div>
           <div className="sentence-study-body">
-            {companionTab === "cheatsheet" ? (
-              <PlaybookCheatSheet playbook={playbook} compact />
-            ) : (
-              <PlaybookQuiz key={playbook.id} playbook={playbook} />
-            )}
+            <PlaybookRoleplay key={playbook.id} playbook={playbook} />
           </div>
         </aside>
       </section>
@@ -676,34 +664,24 @@ export function PlaybookPractice({
         <button
           type="button"
           role="tab"
-          aria-selected={tab === "cheatsheet"}
-          className={`btn ${tab === "cheatsheet" ? "btn-primary" : "btn-ghost"}`}
-          onClick={() => setTab("cheatsheet")}
+          aria-selected={tab === "roleplay"}
+          className={`btn ${tab === "roleplay" ? "btn-primary" : "btn-ghost"}`}
+          onClick={() => setTab("roleplay")}
         >
-          ⚡ {t({ en: "Cheat Sheet & Tips", id: "Cheat Sheet & Tips" })}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "quiz"}
-          className={`btn ${tab === "quiz" ? "btn-primary" : "btn-ghost"}`}
-          onClick={() => setTab("quiz")}
-        >
-          🎯 {t({ en: "Reflex Quiz", id: "Latihan Refleks" })}
+          ✨ {t({ en: "AI Roleplay", id: "AI Roleplay" })}
         </button>
       </div>
 
-      {tab === "mapping" && (
+      {tab === "mapping" && <>
+        {cheatSheetDisclosure}
         <div className="playbook-situation-list">
           {playbook.situations.map((situation, index) => (
             <SituationCard key={situation.id} situation={situation} index={index} onNavigateRoute={onNavigateRoute} />
           ))}
         </div>
-      )}
+      </>}
 
-      {tab === "cheatsheet" && <PlaybookCheatSheet playbook={playbook} />}
-
-      {tab === "quiz" && <PlaybookQuiz key={playbook.id} playbook={playbook} />}
+      {tab === "roleplay" && <PlaybookRoleplay key={playbook.id} playbook={playbook} />}
     </main>
   );
 }

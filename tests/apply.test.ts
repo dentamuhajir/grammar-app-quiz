@@ -3,6 +3,8 @@ import test from "node:test";
 import { createElement } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { ApplyPractice } from "../src/ui/ApplyPractice";
+import { PlaybookRoleplay } from "../src/ui/PlaybookRoleplay";
+import { PLAYBOOKS } from "../src/grammar/playbooks";
 import { BasicsSession } from "../src/ui/BasicsPractice";
 import { sentenceApplyFocus, topicApplyFocus } from "../src/grammar/applyPractice";
 import { generateQuestion } from "../src/grammar/generator";
@@ -168,6 +170,41 @@ test("closing the popup before answering or while loading still enforces the 60s
   } finally {
     if (second) act(() => second!.unmount());
     if (first) act(() => first!.unmount());
+    restore();
+  }
+});
+
+test("PlaybookRoleplay runs 3 turns without mid-chat cooldown and shares the 60s cooldown with ApplyPractice", async t => {
+  const restore = environment();
+  let rp: ReactTestRenderer | undefined;
+  let apply: ReactTestRenderer | undefined;
+  const requests: Record<string, any>[] = [];
+  const replies = [
+    { feedback: "Good start!", correction: "", nextQuestion: "What did you build?", nextPattern: "Past Simple" },
+    { feedback: "Nice detail.", correction: "I built a tool.", nextQuestion: "How did your team react?", nextPattern: "Past Simple" },
+    { feedback: "Great wrap-up!", correction: "", nextQuestion: "", nextPattern: "" },
+  ];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    requests.push(JSON.parse(options!.body as string));
+    return Response.json(replies.shift());
+  });
+  try {
+    act(() => { rp = create(createElement(PlaybookRoleplay, { playbook: PLAYBOOKS[0] })); });
+    await click(button(rp!, "Mulai AI Roleplay"));
+    assert.equal(requests.length, 0); // Local opening uses 0 AI calls.
+    act(() => { apply = create(createElement(ApplyPractice, { focus, sessionKey: "shared-cd" })); });
+    assert.equal(button(apply!, "Coba pakai sendiri").props.disabled, true);
+    for (let i = 0; i < 3; i++) {
+      type(rp!, `My reply ${i + 1}.`);
+      await submit(rp!);
+    }
+    assert.equal(requests.length, 3);
+    assert.equal(requests[2].history.length, 2);
+    assert.match(text(byClass(rp!, "playbook-roleplay-done")[0]), /Roleplay selesai/);
+    assert.equal(button(rp!, "AI Roleplay baru").props.disabled, true);
+  } finally {
+    if (apply) act(() => apply!.unmount());
+    if (rp) act(() => rp!.unmount());
     restore();
   }
 });

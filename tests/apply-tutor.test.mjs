@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareApplyPractice } from "../server/applyPractice.js";
+import { preparePlaybookRoleplay } from "../server/playbookRoleplay.js";
 import { handleRoleplay } from "../api/roleplay.js";
 
 const focus = { label: "Present Perfect Continuous", guidance: "An activity continuing until now; have/has been + V-ing.", reference: "She has been studying for two hours." };
@@ -138,4 +139,26 @@ test("malformed primary output falls back to Gemini with the same grammar contex
   assert.deepEqual(response.body, met);
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[0], calls[1]);
+});
+
+test("playbook-roleplay validates 3-turn scenario input and clears nextQuestion on turn 3", async t => {
+  const scenario = { title: "Job Interview", summary: "Answer interview questions.", patterns: ["Past Simple: S + V2"] };
+  const base = { mode: "playbook-roleplay", locale: "en", scenario, history: [], question: "Tell me about your last project.", answer: "I led a small team last year." };
+  assert.equal(preparePlaybookRoleplay({ ...base, history: [base, base, base] }), null);
+  assert.equal(preparePlaybookRoleplay({ ...base, scenario: { ...scenario, patterns: [] } }), null);
+  const turn1 = preparePlaybookRoleplay(base);
+  assert.equal(turn1.context.finalTurn, false);
+  assert.deepEqual(turn1.parse({ feedback: "Clear past simple.", correction: "", nextQuestion: "What was the biggest challenge?", nextPattern: "Past Simple" }),
+    { feedback: "Clear past simple.", correction: "", nextQuestion: "What was the biggest challenge?", nextPattern: "Past Simple" });
+  assert.throws(() => turn1.parse({ feedback: "Clear.", correction: "", nextQuestion: "", nextPattern: "" }));
+  const turn3 = preparePlaybookRoleplay({ ...base, history: [{ question: "Q1?", answer: "A1." }, { question: "Q2?", answer: "A2." }] });
+  assert.equal(turn3.context.finalTurn, true);
+  assert.deepEqual(turn3.parse({ feedback: "Great finish!", correction: "", nextQuestion: "Ignored", nextPattern: "Ignored" }),
+    { feedback: "Great finish!", correction: "", nextQuestion: "", nextPattern: "" });
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ feedback: "Nice reply!", correction: "", nextQuestion: "What did you learn?", nextPattern: "Past Simple" }) }] } }],
+  }));
+  const res = await submit(base);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.nextQuestion, "What did you learn?");
 });

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ApplyFocus } from "../grammar/applyPractice";
 import { useLocale } from "../i18n/LocaleContext";
 import { BottomSheet } from "./BottomSheet";
+import { AI_COOLDOWN_SECONDS, readAiCooldownSeconds, useAiCooldown } from "./aiCooldown";
 import "./applyPractice.css";
 import { usePracticeState } from "./PracticeWorkspace";
 
@@ -12,35 +13,7 @@ interface Review {
   feedback: string; evidence: string; hint: string; correction: string;
 }
 
-export const APPLY_COOLDOWN_SECONDS = 60;
-const COOLDOWN_KEY = "grammar-drill:apply-cooldown-until";
-const COOLDOWN_EVENT = "grammar-drill:apply-cooldown";
-
-function readCooldownSeconds(): number {
-  try {
-    const until = Number(localStorage.getItem(COOLDOWN_KEY));
-    if (!Number.isFinite(until) || until <= Date.now()) return 0;
-    return Math.ceil((until - Date.now()) / 1000);
-  } catch {
-    return 0;
-  }
-}
-
-function notifyCooldown() {
-  try { window.dispatchEvent(new Event(COOLDOWN_EVENT)); } catch { /* Ignore in non-DOM environments. */ }
-}
-
-function writeCooldown(): number {
-  const until = Date.now() + APPLY_COOLDOWN_SECONDS * 1000;
-  try { localStorage.setItem(COOLDOWN_KEY, String(until)); } catch { /* Session fallback only. */ }
-  notifyCooldown();
-  return APPLY_COOLDOWN_SECONDS;
-}
-
-function clearCooldown() {
-  try { localStorage.removeItem?.(COOLDOWN_KEY); localStorage.setItem(COOLDOWN_KEY, "0"); } catch { /* Ignore. */ }
-  notifyCooldown();
-}
+export const APPLY_COOLDOWN_SECONDS = AI_COOLDOWN_SECONDS;
 
 function validReview(data: Review): boolean {
   return ["met", "revise", "develop", "clarify"].includes(data?.outcome)
@@ -60,7 +33,7 @@ export function ApplyPractice({ focus, sessionKey = "standalone" }: { focus: App
   const [review, setReview] = usePracticeState<Review | null>(scope, "review", null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = usePracticeState(scope, "error", "");
-  const [cooldown, setCooldown] = useState(readCooldownSeconds);
+  const [cooldown, startCooldown, clearCooldown] = useAiCooldown();
   const pending = useRef<AbortController | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -76,23 +49,6 @@ export function ApplyPractice({ focus, sessionKey = "standalone" }: { focus: App
     pending.current = null;
     controller?.abort();
   }, []);
-
-  useEffect(() => {
-    const sync = () => setCooldown(readCooldownSeconds());
-    window.addEventListener(COOLDOWN_EVENT, sync);
-    window.addEventListener("storage", sync);
-    sync();
-    return () => {
-      window.removeEventListener(COOLDOWN_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown(readCooldownSeconds()), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
 
   // Keep keyboard focus inside the sheet and restore it to the launch button.
   useEffect(() => {
@@ -130,7 +86,7 @@ export function ApplyPractice({ focus, sessionKey = "standalone" }: { focus: App
 
   async function request(action: "start" | "review") {
     if (pending.current || (action === "review" && (!draft.trim() || !prompt || locked))) return;
-    if (action === "start") setCooldown(writeCooldown());
+    if (action === "start") startCooldown();
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
@@ -176,13 +132,7 @@ export function ApplyPractice({ focus, sessionKey = "standalone" }: { focus: App
   }
 
   function launch() {
-    if (!prompt) {
-      const remaining = readCooldownSeconds();
-      if (remaining > 0) {
-        setCooldown(remaining);
-        return;
-      }
-    }
+    if (!prompt && readAiCooldownSeconds() > 0) return;
     setOpen(true);
     if (!prompt && !pending.current) {
       sessionFocus.current = focus;
