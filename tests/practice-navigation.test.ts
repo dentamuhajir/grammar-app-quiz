@@ -158,21 +158,25 @@ const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preven
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
 
-test("Practice guide opens from the side panel on desktop and toolbar on mobile without changing the draft", () => {
+test("Practice omits the mobile toolbar Guide and keeps the desktop side-panel guide without changing the draft", () => {
   for (const desktop of [true, false]) for (const pathname of ["/id", "/id/sentences/articles/fill-in"]) {
     const env = environment(desktop, pathname); let r: ReactTestRenderer | undefined;
     try {
       r = mountApp();
       const id = pathname.includes("fill-in") ? "basics-answer" : "sentence-answer";
       edit(r, id, "Keep this draft");
-      assert.equal(byClass(r, "practice-guide-trigger").length, desktop ? 0 : 1);
-      const trigger = byClass(r, desktop ? "sentence-study-open" : "practice-guide-trigger")[0];
+      assert.equal(byClass(r, "practice-guide-trigger").length, 0);
+      if (!desktop) {
+        assert.equal(byClass(r, "sentence-workspace-toolbar")[0].findAllByType("button").some(node => /^(Guide|Materi)$/.test(text(node))), false);
+        assert.equal(r.root.findByProps({ id }).props.value, "Keep this draft");
+        continue;
+      }
+      const trigger = byClass(r, "sentence-study-open")[0];
       assert.equal(String(trigger.props["aria-expanded"]), "false");
       click(trigger);
-      if (!desktop) assert.equal(byClass(r, "practice-guide-trigger")[0].props["aria-expanded"], true);
       assert.equal(r.root.findByProps({ id }).props.value, "Keep this draft");
       assert.equal(parseAppRoute(env.location.pathname + env.location.search).options?.view, "guide");
-      assert.ok(byClass(r, desktop ? "sentence-study-body" : "sheet-backdrop").length);
+      assert.ok(byClass(r, "sentence-study-body").length);
     } finally { if (r) act(() => r!.unmount()); env.restore(); }
   }
 });

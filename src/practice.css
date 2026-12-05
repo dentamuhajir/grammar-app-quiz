@@ -41,9 +41,6 @@
 :root[data-theme="dark"] .practice-redesign .desktop-nav-item[aria-current="page"] svg { filter: grayscale(1) brightness(0); }
 .practice-redesign .brand, .practice-redesign .sentence-question-title,
 .practice-redesign .sentence-settings-header h2, .practice-redesign .sentence-study-header h2 { letter-spacing: -.025em; }
-.practice-redesign .practice-guide-trigger { flex: none; padding: .45rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-soft); font: inherit; font-size: .8rem; cursor: pointer; }
-.practice-redesign .practice-guide-trigger:hover { background: var(--brand-soft); }
-.practice-redesign .practice-guide-trigger:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .practice-redesign .sentence-workspace-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .practice-redesign .sentence-workspace-toolbar .filter-pill-bar { flex: 1; min-width: 0; }
 .practice-redesign .sentence-practice-column .card { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
@@ -91,6 +88,39 @@
 .practice-redesign .sheet-panel { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 -8px 28px #0002; }
 .practice-redesign .sheet-header { border-bottom: 1px solid var(--line); }
 .practice-redesign .sheet-close { border: 0; border-radius: 50%; background: var(--surface-alt); color: var(--ink); box-shadow: none; }
+/* Settings retain their two-column layout and draft/apply behavior. */
+@media (min-width: 1024px) {
+  .practice-redesign .sentence-settings-panel { border-radius: 24px; }
+}
+.practice-redesign .sentence-settings-panel .sheet-title { font-size: 1.15rem; font-weight: 650; }
+.practice-redesign .sentence-settings-panel .sheet-close { width: 32px; height: 32px; border: 1px solid var(--border); }
+.practice-redesign .sentence-settings-panel .sheet-body { padding: 1.25rem; }
+.practice-redesign .sentence-settings-panel .sheet-footer { background: var(--paper); border-top: 1px solid var(--line); }
+.practice-redesign .sentence-settings-panel .sentence-filter-column { gap: 1.5rem; }
+.practice-redesign .sentence-settings-panel :is(.sentence-filter-group legend, .sentence-tense-picker > summary, .sentence-filter-section > summary) { font-size: 1rem; font-weight: 650; }
+.practice-redesign .sentence-settings-panel .sentence-filter-group small { color: var(--muted); font-weight: 400; line-height: 1.6; }
+.practice-redesign .sentence-settings-panel .grammar-practice-search input { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-alt); font-size: .9rem; }
+.practice-redesign .sentence-settings-panel .topics-nav-choice { border-radius: 12px; }
+.practice-redesign .sentence-settings-panel .topics-nav-choice:has(input:checked) { background: var(--brand-soft); border-color: transparent; box-shadow: none; }
+.practice-redesign .sentence-settings-panel .topics-nav-choice:has(input:checked) strong { color: var(--brand-accent); }
+.practice-redesign .sentence-settings-panel .topics-nav-text strong { font-weight: 600; }
+.practice-redesign .sentence-settings-panel .inline-popup-link { padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-alt); color: var(--ink); box-shadow: none; font-size: .8rem; font-weight: 500; }
+.practice-redesign .sentence-settings-panel .inline-popup-link:hover { background: var(--brand-soft); }
+.practice-redesign .sentence-settings-panel :is(.inline-popup-link, .tenses-option-pill):active { transform: none; box-shadow: none; }
+.practice-redesign .sentence-settings-panel .tenses-pill-row { gap: .5rem; }
+.practice-redesign .sentence-settings-panel .tenses-option-pill { min-height: 38px; padding: .45rem .75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); box-shadow: none; font-weight: 500; }
+.practice-redesign .sentence-settings-panel .tenses-option-pill:hover:enabled { background: var(--surface-alt); }
+.practice-redesign .sentence-settings-panel .tenses-option-pill.active { border-color: var(--brand-accent); background: var(--brand-soft); color: var(--brand-accent); box-shadow: none; }
+.practice-redesign .sentence-settings-panel .sentence-preset-grid { gap: .65rem; }
+.practice-redesign .sentence-settings-panel .sentence-preset { padding: .9rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: none; }
+.practice-redesign .sentence-settings-panel .sentence-preset strong { font-size: .95rem; font-weight: 600; }
+.practice-redesign .sentence-settings-panel .sentence-preset small { font-size: .78rem; }
+.practice-redesign .sentence-settings-panel .sentence-preset:hover { background: var(--surface-alt); }
+.practice-redesign .sentence-settings-panel .sentence-preset.active { border-color: var(--brand-accent); background: var(--brand-soft); }
+.practice-redesign .sentence-settings-panel .sentence-preset.active strong { color: var(--brand-accent); }
+.practice-redesign .sentence-settings-panel .rare-toggle { font-size: .9rem; font-weight: 500; }
+.practice-redesign .sentence-settings-panel input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-accent); }
+.practice-redesign .sentence-settings-panel :is(button, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .practice-redesign .sentence-formula { border: 0; border-radius: 14px; background: var(--surface-alt); color: var(--ink); box-shadow: none; padding: .85rem; }
 .practice-redesign .tense-guide-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
 .practice-redesign .tense-guide-bridge, .practice-redesign .tense-guide-pitfalls { border: 0; box-shadow: none; border-radius: 14px; }
@@ -163,7 +193,6 @@
   .page.practice-redesign { padding-inline: 1.1rem; }
   .practice-redesign .sentence-workspace-toolbar .sentence-question-title { margin: 0; font-size: 1rem; }
   .practice-redesign .sentence-workspace-toolbar .filter-pill-bar { margin: 0; }
-  .practice-redesign .practice-guide-trigger { padding-inline: .6rem; }
   .practice-redesign .prompt { margin-block: 1.25rem; }
   .practice-redesign .chip { font-size: 1.15rem; padding: .7rem .8rem; }
   .practice-redesign .sentence-settings-panel .topics-nav-choice:has(input:checked) { background: var(--brand-soft); color: var(--ink); }

@@ -166,8 +166,6 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
       </div>}
       <div className="sentence-workspace-toolbar">
         <h2 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h2>
-        {!desktop && <button type="button" className="practice-guide-trigger" onClick={openMaterial}
-          aria-expanded={topicGuideOpen}>{t({ en: "Guide", id: "Materi" })}</button>}
       </div>
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main

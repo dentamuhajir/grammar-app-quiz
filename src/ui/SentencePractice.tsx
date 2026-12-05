@@ -541,8 +541,6 @@ export function SentencePractice({
         </span>
         <span className="filter-pill-action">{t({ en: "Edit", id: "Ubah" })}</span>
       </button>}
-      {!desktop && <button type="button" className="practice-guide-trigger" onClick={openMaterial}
-        aria-expanded={materialOpen}>{t({ en: "Guide", id: "Materi" })}</button>}
       </div>
 
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
