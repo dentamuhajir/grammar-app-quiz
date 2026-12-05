@@ -6034,7 +6034,7 @@ button:focus-visible {
   color: var(--ink-soft);
 }
 
-/* Legacy dark pages retain paper cards; redesigned Practice owns its palette. */
+/* Legacy dark pages retain paper cards; redesigned learning pages own their palettes. */
 
 :root[data-theme="dark"] :is(
   .filter-pill-bar,
@@ -6105,7 +6105,7 @@ button:focus-visible {
   .tense-signal-chip,
   .explorer-verb-form,
   .swipe-feedback
-):not(.practice-redesign *) {
+):not(.practice-redesign *, .page-explorer *) {
   --paper: #fbf6ea;
   --card: #f8f3e6;
   --surface: #ffffff;
@@ -6241,7 +6241,7 @@ button:focus-visible {
   .tenses-guide-disclosure,
   .tense-guide-card,
   .explorer-verb-form
-):not(.practice-redesign *) {
+):not(.practice-redesign *, .page-explorer *) {
   color: var(--ink);
 }
 
