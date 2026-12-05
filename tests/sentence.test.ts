@@ -32,6 +32,7 @@ import { renderToStaticMarkup } from "react-dom/server.browser";
 import { SentencePractice } from "../src/ui/SentencePractice";
 import { SentenceFilters } from "../src/ui/SentenceFilters";
 import { SentenceSidebar } from "../src/ui/SentenceSidebar";
+import { topicForSentenceFocus } from "../src/grammar/topicCatalog";
 import { SentenceExplanation } from "../src/ui/SentenceExplanation";
 import { buildFrequencyQuestion, FREQUENCY_ADVERBS, FREQUENCY_TENSES } from "../src/grammar/frequencySentences";
 import { buildModalQuestion, MODAL_PATTERNS, MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatterns, modalSummary } from "../src/grammar/modalSentences";
@@ -568,7 +569,7 @@ test("settings replace home shortcuts and keep presets and extra modes inside th
     filter: STARTER_SENTENCE_FILTER, generalFilter: STARTER_SENTENCE_FILTER, practiceMode: "arrange", onClose() {}, onApply() {},
   }));
   assert.match(general, /aria-label="Pengaturan latihan"/);
-  for (const group of SENTENCE_FOCUS_GROUPS) assert.ok(general.includes(group.label));
+  for (const group of SENTENCE_FOCUS_GROUPS) assert.ok(general.includes(group.label.replaceAll("&", "&amp;")));
   assert.match(general, /Paket latihan/);
   assert.match(general, /Sehari-hari/);
   assert.match(general, /Lebih lengkap/);
@@ -651,7 +652,7 @@ test("compact preset radios identify a single package and leave custom combinati
   }
 });
 
-test("hybrid SentenceSidebar lists all 16 focus choices with Indonesian sublabels, presets, and customize modal trigger", () => {
+test("SentenceSidebar groups all 28 topics and separates tense and mixed practice from exercise type", () => {
   const allItems = SENTENCE_FOCUS_GROUPS.flatMap(group => group.items);
   for (const item of allItems) {
     assert.ok(item.sublabel.length > 5, item.label);
@@ -666,9 +667,14 @@ test("hybrid SentenceSidebar lists all 16 focus choices with Indonesian sublabel
     }));
     assert.match(html, /class="sentence-settings-sidebar sentence-nav-sidebar"/);
     assert.match(html, /Atur pola &amp; filter…/);
-    assert.match(html, /Cari fokus kalimat/);
+    assert.match(html, /Cari topik grammar/);
+    assert.equal((html.match(/class="topics-filter-group/g) ?? []).length, 6);
+    assert.match(html, /Latihan Tense/);
+    assert.match(html, /Campuran Topik/);
     const inputs = html.match(/<input\b[^>]*>/g) ?? [];
-    assert.ok(inputs.some(tag => tag.includes(`value="${item.value ?? "general"}"`) && tag.includes('checked=""')), item.label);
+    assert.ok(inputs.some(tag => tag.includes(`value="${item.value ? topicForSentenceFocus(item.value) : "general"}"`) && tag.includes('checked=""')), item.label);
+    const mainName = inputs.find(tag => tag.includes('value="general"'))!.match(/name="([^"]+)"/)![1];
+    assert.equal(inputs.filter(tag => tag.includes(`name="${mainName}"`)).length, 30);
     if (!item.value) {
       assert.match(html, /Paket cepat/);
       assert.doesNotMatch(html, />Reset<\/button>/);

@@ -2,12 +2,13 @@
 
 Keputusan produk dicatat pada 5 Desember 2026. Tahap 1 memetakan implementasi
 yang tersedia sebagai dasar penggabungan navigasi, materi, dan latihan berikutnya.
-Dokumen ini tidak menyatakan bahwa perpindahan UI atau URL sudah diterapkan.
+Tahap 2 sudah menerapkan pemilih latihan bersama; migrasi URL dan penyatuan sesi
+belum diterapkan.
 
 ## Keputusan dan cakupan
 
 - Articles tetap tampil: analisis bacaan dan tautan materinya adalah bagian inti.
-- Chat dan Stories akan disembunyikan pada tahap navigasi; bukan dihapus. Tombol
+- Chat dan Stories disembunyikan dari navigasi pada tahap 2; bukan dihapus. Tombol
   lintas fitur yang membuka Chat/Stories, termasuk roleplay dari Playbooks, ikut
   diperhitungkan agar tidak menjadi pintu masuk yang tertinggal.
 - Playbooks dan Tenses Explorer tetap tersedia. Nama Tenses belum diganti menjadi
@@ -108,25 +109,61 @@ reload, bahasa, posisi sumber bacaan/playbook, dan draft latihan perlu diuji.
 | `src/routing.ts` | Parser, pembentuk tautan, alias lama, metadata, bahasa, dan tujuan topik/subpola/jenis latihan/panel materi |
 | `src/grammar/sentencePreferences.ts` | Memetakan preferensi lama ke pilihan yang tetap sah |
 
-Periksa juga fallback `exitExplorer()` di `App.tsx` yang saat ini menuju Chat
-ketika tidak ada layar asal. Saat Chat disembunyikan, fallback ini perlu diarahkan
-ke tujuan yang tetap terlihat. Tombol kembali berlabel Grammar Topics dan
-fallback navigasi lain harus ikut diperiksa setelah tujuan latihan disatukan.
+Fallback `exitExplorer()` di `App.tsx` sudah diarahkan ke Sentences pada tahap 2
+ketika tidak ada layar asal. Tombol kembali berlabel Grammar Topics dan fallback
+navigasi lain tetap perlu diperiksa saat tujuan latihan disatukan.
+
+## Hasil tahap 2
+
+- [GrammarPracticePicker](../src/ui/GrammarPracticePicker.tsx) dipakai bersama
+  sidebar Sentence, sidebar isian, dan panel pemilihan/pengaturan mobile.
+  Pencarian mencakup label, deskripsi, kategori, ID topik, dan alias fokus lama.
+- Latihan Tense dan Campuran Topik berada di atas enam kategori kanonis. Paket
+  cepat hanya muncul pada Latihan Tense. General Practice memakai label baru
+  Latihan Tense/Tense practice, termasuk pemilih fokus pada pengaturan lanjutan.
+- Memilih topik mempertahankan jenis latihan bila tersedia. Jika topik tujuan
+  belum mempunyai fokus susun, pemilih membuka isian yang sudah ada. Pilihan
+  Isian/Susun hanya ditampilkan sesuai kemampuan topik; preposisi waktu dan
+  frequency adverbs diberi keterangan fokus susun yang spesifik.
+- Passive Voice dan Question Formation mempunyai pintasan ke Latihan Tense
+  dengan filter pasif atau pertanyaan langsung Yes/No dan WH. Ini tetap memakai
+  provider umum; bukan klaim transformasi seluruh aturan kedua topik.
+- Pengaturan tense/jenis/bentuk tetap mengikuti konstruksi. Modals memakai
+  fungsi dan waktu/konteks; Conditionals memakai jenis conditional. Fokus khusus
+  tetap Susun, sedangkan Konteks/Terjemahkan tersedia di Latihan Tense.
+- Menu desktop/mobile tidak lagi menampilkan Chat/Stories. Tombol roleplay dari
+  Playbooks tidak ditampilkan di App. Articles, Tenses, Playbooks, serta latihan
+  inline Coba pakai sendiri tetap tersedia. URL langsung Chat/Stories tetap
+  dikenali untuk kompatibilitas; fitur disembunyikan, tidak dinonaktifkan.
+- Pemilih menghubungkan komponen latihan yang sudah ada melalui callback App.
+  URL masih `/topics/...` untuk isian dan `/sentences/:focus` untuk susun. Menu
+  Topics terpisah tetap tersedia sampai tahap 5. Pergantian Isian/Susun masih
+  mengikuti siklus mount/sesi lama; penyatuan state dan pemulihan draft lintas
+  jenis latihan adalah pekerjaan tahap 3, routing dan tautan materi tahap 4.
+
+Verifikasi tahap 2 pada 5 Desember 2026: seluruh `npm test` lulus (215 tes),
+TypeScript dan build produksi berhasil, audit inventaris tetap cocok. Enam tes
+navigasi baru mencakup kedua bahasa, pencarian alias, pemilihan jenis latihan,
+desktop/mobile, hide menu/CTA, fallback Tenses, dan pintasan filter terkait.
+Chrome headless lokal memeriksa tampilan pada 1440x1000 dan 390x844, perpindahan
+Susun/Isian, panel mobile, kapitalisasi label, ukuran input pencarian, serta menu
+Lainnya. Pada sampel tersebut tidak ditemukan scroll horizontal. Pemeriksaan ini
+menggunakan profil sementara terpisah, tanpa mengubah profil browser pengguna.
 
 ## Urutan tahap dan batas selesai
 
 | Tahap | Hasil | Status |
 | --- | --- | --- |
 | 1. Katalog dan pemetaan | 28 topik, enam kategori, 15 fokus, materi/provider/filter, kaitan lintas fitur dan tes konsistensi | Selesai |
-| 2. Struktur Sentences | Sidebar terpadu, pengaturan relevan, label Latihan Tense; rencana hide Chat/Stories diterapkan bersama navigasi | Belum dikerjakan |
+| 2. Struktur Sentences | Sidebar terpadu, pengaturan relevan, label Latihan Tense; hide Chat/Stories diterapkan bersama navigasi | Selesai |
 | 3. Integrasi latihan | Bank/generator/materi terhubung; state soal, hint, reveal, analisis, audio, skor, dan mode lama dipertahankan | Belum dikerjakan |
 | 4. Routing dan koneksi | Tautan Articles/Playbooks, alias URL lama, preferensi, panel materi dan bahasa | Belum dikerjakan |
 | 5. Verifikasi dan rilis | Tes perilaku, link, desktop/mobile, keyboard, metadata dan build; menu Topics terpisah dilepas setelah lolos | Belum dikerjakan |
 | 6. Perluasan dinamis | Generator konstruksi diperluas menurut kesiapan data/checker | Belum dikerjakan |
 
-Tahap 1 tidak mengubah UI, visibilitas fitur, bank, generator, skor, data browser,
-API Articles, atau URL aktif. Katalog ini baru akan dipakai UI/routing pada tahap
-berikutnya; belum menjadi pengganti pengelompokan di komponen lama.
+Tahap 1 hanya menambahkan katalog dan inventaris. Pada tahap 2, kategori katalog
+mulai dipakai UI; kontrak bank, generator, checker, dan API Articles tetap sama.
+Katalog belum menjadi pengganti routing lama.
 
 ## Memeriksa dan memperbarui inventaris
 

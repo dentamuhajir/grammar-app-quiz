@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 // Pass suite names to bundle and run only the relevant tests: npm test -- qa i18n.
-const bundledSuites = ["topic-catalog", "agreement", "topics-interaction", "sentence-interaction", "apply", "articles", "basics", "feedback", "i18n", "qa", "sentence", "story", "theme"];
+const bundledSuites = ["practice-navigation", "topic-catalog", "agreement", "topics-interaction", "sentence-interaction", "apply", "articles", "basics", "feedback", "i18n", "qa", "sentence", "story", "theme"];
 const directSuites = ["roleplay", "story-tutor", "apply-tutor"];
 const requested = [...new Set(process.argv.slice(2))];
 for (const suite of requested) {

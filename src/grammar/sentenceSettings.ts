@@ -1,4 +1,4 @@
-import { DEFAULT_MULTI_FILTER, type MultiQuizFilter } from "./generator";
+import { DEFAULT_MULTI_FILTER, quizCombinations, type MultiQuizFilter } from "./generator";
 import { FOCUSED_FORMS, QUANTIFIER_TENSES } from "./focusedSentences";
 import { FREQUENCY_FORMS, FREQUENCY_MODES, FREQUENCY_TENSES } from "./frequencySentences";
 import { structureItems, type StructureFocus } from "./structureSentences";
@@ -7,6 +7,7 @@ import { COMPARISON_TENSES } from "./comparisonSentences";
 import { TIME_PREPOSITION_TENSES } from "./timePrepositionSentences";
 import type { Mode, SentenceForm, Tense } from "./types";
 import type { Locale } from "../i18n";
+import { GENERAL_TOPIC_CONNECTIONS, GRAMMAR_TOPIC_CATEGORIES, topicForSentenceFocus, type GeneralGrammarTopic } from "./topicCatalog";
 
 export const SENTENCE_PRESETS: { id: string; label: string; description: string; filter: MultiQuizFilter }[] = [
   { id: "basic", label: "Dasar", description: "Present Simple · verbal dan nominal · positif",
@@ -46,9 +47,9 @@ export function matchingSentencePreset(filter: MultiQuizFilter, locale: Locale =
     && same(p.filter.modes, filter.modes) && same(p.filter.forms, filter.forms) && p.filter.includeRare === filter.includeRare) : undefined;
 }
 type Focus = MultiQuizFilter["focus"];
-export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; label: string; sublabel: string }[] }[] = [
+const LEGACY_FOCUS_GROUPS: { label: string; items: { value: Focus; label: string; sublabel: string }[] }[] = [
   { label: "Kalimat dasar", items: [
-    { value: undefined, label: "Latihan umum", sublabel: "Semua tense · verbal, nominal & pasif" },
+    { value: undefined, label: "Latihan Tense", sublabel: "Semua tense · verbal, nominal & pasif" },
     { value: "sentenceStructure", label: "Struktur & Urutan Kalimat", sublabel: "Susunan S–V–O & posisi keterangan" },
     { value: "thereIt", label: "There & It", sublabel: "Keberadaan (ada), cuaca & penilaian" },
   ] },
@@ -71,9 +72,9 @@ export const SENTENCE_FOCUS_GROUPS: { label: string; items: { value: Focus; labe
   ] },
 ];
 
-export const SENTENCE_FOCUS_GROUPS_EN: { label: string; items: { value: Focus; label: string; sublabel: string }[] }[] = [
+const LEGACY_FOCUS_GROUPS_EN: { label: string; items: { value: Focus; label: string; sublabel: string }[] }[] = [
   { label: "Core sentences", items: [
-    { value: undefined, label: "General practice", sublabel: "All tenses · verbal, nominal & passive" },
+    { value: undefined, label: "Tense practice", sublabel: "All tenses · verbal, nominal & passive" },
     { value: "sentenceStructure", label: "Sentence Structure & Word Order", sublabel: "S–V–O order & adverb placement" },
     { value: "thereIt", label: "There & It", sublabel: "Existence, weather, time & evaluation" },
   ] },
@@ -96,8 +97,30 @@ export const SENTENCE_FOCUS_GROUPS_EN: { label: string; items: { value: Focus; l
   ] },
 ];
 
+function catalogFocusGroups(locale: Locale) {
+  const items = (locale === "en" ? LEGACY_FOCUS_GROUPS_EN : LEGACY_FOCUS_GROUPS).flatMap(group => group.items);
+  return [
+    { label: locale === "en" ? "Practice" : "Latihan", items: items.filter(item => item.value === undefined) },
+    ...GRAMMAR_TOPIC_CATEGORIES.map(category => ({ label: category.label[locale],
+      items: items.filter(item => item.value !== undefined &&
+        (category.topics as readonly string[]).includes(topicForSentenceFocus(item.value))) })).filter(group => group.items.length),
+  ];
+}
+
+export const SENTENCE_FOCUS_GROUPS = catalogFocusGroups("id");
+export const SENTENCE_FOCUS_GROUPS_EN = catalogFocusGroups("en");
+
 export function getSentenceFocusGroups(locale: Locale = "id") {
   return locale === "en" ? SENTENCE_FOCUS_GROUPS_EN : SENTENCE_FOCUS_GROUPS;
+}
+
+/** Related topic drills use the existing general provider, with a valid filter. */
+export function selectGeneralTopic(current: MultiQuizFilter, topic: GeneralGrammarTopic): MultiQuizFilter {
+  const connection = GENERAL_TOPIC_CONNECTIONS[topic];
+  const filter: MultiQuizFilter = {
+    tenses: [...current.tenses], modes: [...connection.modes], forms: [...connection.forms], includeRare: current.includeRare,
+  };
+  return quizCombinations(filter).length ? filter : { ...filter, tenses: [...STARTER_SENTENCE_FILTER.tenses] };
 }
 
 export function selectSentenceFocus(current: MultiQuizFilter, general: MultiQuizFilter, focus: Focus): MultiQuizFilter {

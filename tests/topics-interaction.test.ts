@@ -238,10 +238,7 @@ test("mobile Topics keeps the question through sheets and locale changes and res
     assert.equal(byClass(r, "tag-hint-btn").length, 0);
     click(byClass(r, "filter-pill-bar")[0]);
     assert.equal(byClass(r, "sheet-backdrop").length, 1);
-    const articleButton = r.root.findAll(node => node.type === "button" &&
-      String(node.props.className ?? "").split(" ").includes("topic-pill") && text(node).startsWith("Articles"))[0];
-    assert.ok(articleButton);
-    click(articleButton);
+    act(() => r.root.findByProps({ type: "radio", value: "articles" }).props.onChange());
     assert.equal(byClass(r, "sheet-backdrop").length, 0);
     assert.ok(BASICS_POOL.some(q => q.topic === "articles" && q.prompt === prompt(r)));
   } finally {

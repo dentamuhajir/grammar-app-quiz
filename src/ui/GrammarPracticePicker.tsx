@@ -1,0 +1,104 @@
+import { useId, type ReactNode } from "react";
+import type { BasicsFilter } from "../grammar/basics/engine";
+import { BASICS_LABELS, getBasicsSublabel } from "../grammar/labels";
+import { GENERAL_TOPIC_CONNECTIONS, GRAMMAR_PRACTICE_ENTRIES, GRAMMAR_TOPIC_CATEGORIES, SENTENCE_TOPIC_BINDINGS, getGrammarTopic,
+  type GeneralGrammarTopic, type GrammarTopicId, type LegacySentenceFocus } from "../grammar/topicCatalog";
+import { getSentenceFocusGroups } from "../grammar/sentenceSettings";
+import { useLocale } from "../i18n/LocaleContext";
+
+export type GrammarPracticeSelection =
+  | { entry: "tensePractice" | "mixedTopics" }
+  | { entry: "topic"; topicId: GrammarTopicId; exercise: "cloze" | "arrange" };
+
+/** Shared topic navigation. Each choice still opens an existing exercise provider. */
+export function GrammarPracticePicker({ selection, query = "", onTensePractice, onCloze, onArrange, onGeneralTopic, tenseOptions }: {
+  selection: GrammarPracticeSelection;
+  query?: string;
+  onTensePractice: () => void;
+  onCloze: (topic: BasicsFilter) => void;
+  onArrange: (focus: LegacySentenceFocus) => void;
+  onGeneralTopic?: (topic: GeneralGrammarTopic) => void;
+  tenseOptions?: ReactNode;
+}) {
+  const { locale, t } = useLocale();
+  const name = useId();
+  const normalized = query.trim().toLowerCase();
+  const activeTopic = selection.entry === "topic" ? selection.topicId : undefined;
+  const activeFocus = activeTopic ? getGrammarTopic(activeTopic).sentenceFocuses[0] : undefined;
+  const focusLabels = getSentenceFocusGroups(locale).flatMap(group => group.items);
+  const matches = (topic: GrammarTopicId, categoryLabel: string) => !normalized ||
+    [BASICS_LABELS[topic], getBasicsSublabel(topic, locale), topic, categoryLabel,
+      ...getGrammarTopic(topic).sentenceFocuses.flatMap(focus => [focus, focusLabels.find(item => item.value === focus)?.label ?? ""])]
+      .some(value => value.toLowerCase().includes(normalized));
+  const groups = GRAMMAR_TOPIC_CATEGORIES.map(group => ({ ...group,
+    topics: group.topics.filter(topic => matches(topic, group.label[locale])) })).filter(group => group.topics.length);
+  const entries = (["tensePractice", "mixedTopics"] as const).filter(entry => !normalized ||
+    [GRAMMAR_PRACTICE_ENTRIES[entry].label[locale], entry, entry === "tensePractice" ? "general" : "all"]
+      .some(value => value.toLowerCase().includes(normalized)));
+
+  function chooseTopic(topic: GrammarTopicId) {
+    const focus = getGrammarTopic(topic).sentenceFocuses[0];
+    if (focus && (selection.entry === "tensePractice" || selection.entry === "topic" && selection.exercise === "arrange")) onArrange(focus);
+    else onCloze(topic);
+  }
+
+  return <div className="grammar-practice-picker sheet-form topics-filter-list">
+    {entries.length > 0 && <fieldset className="sentence-filter-group grammar-practice-entries">
+      <legend className="topics-nav-legend">{t({ en: "Practice", id: "Latihan" })}</legend>
+      {entries.map(entry => <label key={entry} className="sentence-compact-choice topics-nav-choice">
+        <input type="radio" name={name} value={entry === "tensePractice" ? "general" : "all"}
+          checked={selection.entry === entry} onChange={() => entry === "tensePractice" ? onTensePractice() : onCloze("all")} />
+        <span className="topics-nav-text"><strong>{GRAMMAR_PRACTICE_ENTRIES[entry].label[locale]}</strong>
+          <small>{entry === "tensePractice"
+            ? t({ en: "Build sentences by tense and form", id: "Susun kalimat berdasarkan tense dan bentuk" })
+            : t({ en: "Fill-in practice across all 28 topics", id: "Latihan isian dari seluruh 28 topik" })}</small>
+        </span>
+      </label>)}
+    </fieldset>}
+
+    {selection.entry === "tensePractice" && !normalized && tenseOptions}
+
+    {activeTopic && <fieldset className="sentence-filter-group grammar-exercise-picker">
+      <legend>{t({ en: "Exercise type", id: "Jenis latihan" })}</legend>
+      <div className="tenses-pill-row">
+        <button type="button" className={`tenses-option-pill ${selection.entry === "topic" && selection.exercise === "cloze" ? "active" : ""}`}
+          aria-pressed={selection.entry === "topic" && selection.exercise === "cloze"} onClick={() => { if (selection.entry === "topic" && selection.exercise !== "cloze") onCloze(activeTopic); }}>{t({ en: "Fill in", id: "Isian" })}</button>
+        {activeFocus && <button type="button" className={`tenses-option-pill ${selection.entry === "topic" && selection.exercise === "arrange" ? "active" : ""}`}
+          aria-pressed={selection.entry === "topic" && selection.exercise === "arrange"} onClick={() => { if (selection.entry === "topic" && selection.exercise !== "arrange") onArrange(activeFocus); }}>{t({ en: "Build sentences", id: "Susun kalimat" })}</button>}
+      </div>
+      {activeFocus && SENTENCE_TOPIC_BINDINGS[activeFocus].scope === "subtopic" && <small>
+        {t({ en: "Sentence focus", id: "Fokus susun" })}: {focusLabels.find(item => item.value === activeFocus)?.label}
+      </small>}
+      {activeTopic in GENERAL_TOPIC_CONNECTIONS && onGeneralTopic && <button type="button" className="inline-popup-link grammar-related-practice"
+        onClick={() => onGeneralTopic(activeTopic as GeneralGrammarTopic)}>
+        {activeTopic === "passiveVoice"
+          ? t({ en: "Tense practice: active → passive", id: "Latihan Tense: aktif → pasif" })
+          : t({ en: "Tense practice: Yes/No & WH questions", id: "Latihan Tense: pertanyaan Yes/No & WH" })}
+      </button>}
+    </fieldset>}
+
+    <fieldset className="sentence-filter-group">
+      <legend className="topics-nav-legend">{t({ en: "Grammar topics", id: "Topik grammar" })}</legend>
+      {!groups.length && !entries.length && <p className="topics-search-empty">{t({ en: "No matching topic found.", id: "Topik tidak ditemukan." })}</p>}
+      {groups.map(group => {
+        const active = group.topics.some(topic => topic === activeTopic);
+        return <details key={group.id} className={`topics-filter-group${active ? " has-active" : ""}`}
+          open={Boolean(normalized) || active}>
+          <summary>
+            <span className="topics-group-title"><span>{group.label[locale]}</span>
+              {active && <span className="topics-group-active-dot" aria-hidden="true" />}</span>
+            <span className="topics-group-meta"><span className="topics-group-count">{group.topics.length}</span>
+              <svg className="topics-group-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m3 4.5 3 3 3-3" /></svg>
+            </span>
+          </summary>
+          <div className="topics-group-items" role="radiogroup" aria-label={group.label[locale]}>
+            {group.topics.map(topic => <label key={topic} className="sentence-compact-choice topics-nav-choice">
+              <input type="radio" name={name} value={topic} checked={activeTopic === topic} onChange={() => chooseTopic(topic)} />
+              <span className="topics-nav-text"><strong>{BASICS_LABELS[topic]}</strong><small>{getBasicsSublabel(topic, locale)}</small></span>
+            </label>)}
+          </div>
+        </details>;
+      })}
+    </fieldset>
+  </div>;
+}

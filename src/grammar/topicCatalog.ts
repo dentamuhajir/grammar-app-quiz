@@ -3,7 +3,7 @@ import type { BasicsTopic } from "./basics/engine";
 import type { MultiQuizFilter } from "./generator";
 import { BASICS_LABELS } from "./labels";
 
-/** Migration metadata only. Stage 1 does not change navigation or exercise behavior. */
+/** Shared topic identities; each exercise provider keeps its own question contract. */
 export type GrammarTopicId = BasicsTopic;
 export type LegacySentenceFocus = NonNullable<MultiQuizFilter["focus"]>;
 
@@ -103,6 +103,8 @@ export const GENERAL_TOPIC_CONNECTIONS = {
   questions: { kind: "assembly", modes: ["verbal", "nominal", "passive"], forms: ["yesNoQuestion", "whQuestion"] },
   passiveVoice: { kind: "transformation", modes: ["passive"], forms: ["positive", "negative", "yesNoQuestion", "whQuestion"] },
 } as const;
+
+export type GeneralGrammarTopic = keyof typeof GENERAL_TOPIC_CONNECTIONS;
 
 export function getGrammarTopic(topicId: GrammarTopicId) {
   const category = GRAMMAR_TOPIC_CATEGORIES.find(group => (group.topics as readonly GrammarTopicId[]).includes(topicId))!;

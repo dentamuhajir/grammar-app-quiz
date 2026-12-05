@@ -25,24 +25,18 @@ import type { Locale } from "../i18n";
 import { ApplyPractice } from "./ApplyPractice";
 import { topicApplyFocus } from "../grammar/applyPractice";
 import { QUESTION_PATTERNS, questionPatternLabel, type QuestionPatternFilter } from "../grammar/basics/questionPatterns";
+import { GRAMMAR_TOPIC_CATEGORIES, type LegacySentenceFocus } from "../grammar/topicCatalog";
+import { GrammarPracticePicker } from "./GrammarPracticePicker";
+import { openSentencePractice } from "./practiceNavigation";
+import { selectGeneralTopic } from "../grammar/sentenceSettings";
+import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentencePreferences";
+import { savePracticeMode } from "../grammar/practiceMode";
 
-export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
-  { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
-  { label: "Kata kerja & pola verb", topics: ["agreement", "modals", "gerunds", "passiveVoice", "causatives", "habits"] },
-  { label: "Kata sifat, keterangan & preposisi", topics: ["adjectives", "comparatives", "prepositions"] },
-  { label: "Struktur kalimat & pertanyaan", topics: ["sentenceStructure", "thereIt", "questions", "reportedSpeech"] },
-  { label: "Klausa & pengandaian", topics: ["conjunctions", "relatives", "nounClauses", "conditionals", "wishes"] },
-  { label: "Struktur lanjutan & ungkapan", topics: ["participles", "inversion", "ellipsis", "collocations", "phrasalVerbs"] },
-];
+export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = GRAMMAR_TOPIC_CATEGORIES
+  .map(group => ({ label: group.label.id, topics: [...group.topics] }));
 
-export const TOPIC_GROUPS_EN: { label: string; topics: BasicsTopic[] }[] = [
-  { label: "Nouns & determiners", topics: TOPIC_GROUPS[0].topics },
-  { label: "Verbs & verb patterns", topics: TOPIC_GROUPS[1].topics },
-  { label: "Adjectives, adverbs & prepositions", topics: TOPIC_GROUPS[2].topics },
-  { label: "Sentence structure & questions", topics: TOPIC_GROUPS[3].topics },
-  { label: "Clauses & conditionals", topics: TOPIC_GROUPS[4].topics },
-  { label: "Advanced structures & expressions", topics: TOPIC_GROUPS[5].topics },
-];
+export const TOPIC_GROUPS_EN: { label: string; topics: BasicsTopic[] }[] = GRAMMAR_TOPIC_CATEGORIES
+  .map(group => ({ label: group.label.en, topics: [...group.topics] }));
 
 export function getTopicGroups(locale: Locale = "id") {
   return locale === "en" ? TOPIC_GROUPS_EN : TOPIC_GROUPS;
@@ -426,12 +420,14 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
 export function BasicsPractice({
   routeTopic,
   onTopicChange,
+  onOpenSentences,
 }: {
   routeTopic?: BasicsFilter;
   onTopicChange?: (topic: BasicsFilter) => void;
+  onOpenSentences?: (focus?: LegacySentenceFocus) => void;
 } = {}) {
   const desktop = useDesktopLayout();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [filter, setFilter] = useState<BasicsFilter>(routeTopic ?? "all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -452,6 +448,19 @@ export function BasicsPractice({
     filter === "all" ? t({ en: "Mixed · all topics", id: "Campuran · semua topik" }) : BASICS_LABELS[filter];
   const searchPlaceholder = t({ en: "Search topics (e.g. modals, passive, if)…", id: "Cari topik (mis. modal, pasif, if)…" });
   const searchAria = t({ en: "Search grammar topics", id: "Cari topik grammar" });
+  const picker = <GrammarPracticePicker
+    selection={filter === "all" ? { entry: "mixedTopics" } : { entry: "topic", topicId: filter, exercise: "cloze" }}
+    query={search}
+    onCloze={topic => { selectTopic(topic); setSearch(""); }}
+    onTensePractice={() => onOpenSentences ? onOpenSentences() : openSentencePractice(locale)}
+    onArrange={focus => onOpenSentences ? onOpenSentences(focus) : openSentencePractice(locale, focus)}
+    onGeneralTopic={topic => {
+      const next = selectGeneralTopic(loadSentenceSettings().generalFilter, topic);
+      saveSentenceSettings({ filter: next, generalFilter: next, practiceMode: "arrange" });
+      savePracticeMode("arrange");
+      if (onOpenSentences) onOpenSentences(); else openSentencePractice(locale);
+    }}
+  />;
 
   return (
     <>
@@ -470,11 +479,11 @@ export function BasicsPractice({
         {desktop && <aside className="sentence-settings-sidebar topics-settings-sidebar" aria-labelledby="topics-settings-title">
           <div className="sentence-settings-header">
             <div className="sentence-settings-title-row">
-              <h2 id="topics-settings-title">{t({ en: "Topic settings", id: "Pengaturan topik" })}</h2>
+              <h2 id="topics-settings-title">{t({ en: "Practice focus", id: "Fokus latihan" })}</h2>
               {filter !== "all" && <button type="button" className="sentence-settings-reset" title={t({ en: "Reset to all topics", id: "Reset ke semua topik" })}
                 onClick={() => selectTopic("all")}>Reset</button>}
             </div>
-            <p>{t({ en: "Choose one topic or mixed practice.", id: "Pilih satu topik atau latihan campuran." })}</p>
+            <p>{t({ en: "Choose tense practice or a grammar topic.", id: "Pilih Latihan Tense atau topik grammar." })}</p>
             <div className="topics-search-box">
               <input
                 type="search"
@@ -488,7 +497,7 @@ export function BasicsPractice({
             </div>
           </div>
           <div className="sentence-settings-body">
-            <BasicsTopicPicker compact filter={filter} query={search} onChange={selectTopic} />
+            {picker}
           </div>
         </aside>}
         <BasicsSession key={filter} filter={filter} />
@@ -508,7 +517,7 @@ export function BasicsPractice({
             aria-label={searchAria}
           />
         </div>
-        <BasicsTopicPicker filter={filter} query={search} onChange={topic => { selectTopic(topic); setSearch(""); }} />
+        {picker}
       </BottomSheet>
     </>
   );

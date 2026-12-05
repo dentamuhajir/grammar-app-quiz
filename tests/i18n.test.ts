@@ -192,8 +192,8 @@ test("SentencePractice, filters, material, explanation, and checker hints suppor
 
   assert.equal(getSentencePresets("en")[0].label, "Starter");
   assert.equal(getSentencePresets("id")[0].label, "Dasar");
-  assert.equal(getSentenceFocusGroups("en")[0].label, "Core sentences");
-  assert.equal(getSentenceFocusGroups("id")[0].label, "Kalimat dasar");
+  assert.equal(getSentenceFocusGroups("en")[0].label, "Practice");
+  assert.equal(getSentenceFocusGroups("id")[0].label, "Latihan");
 
   const enSentenceHtml = renderToStaticMarkup(
     createElement(LocaleProvider, {

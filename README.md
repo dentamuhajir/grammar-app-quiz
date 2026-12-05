@@ -8,6 +8,10 @@ dan menulis kalimat berdasarkan situasi baru.
 
 ## Fitur utama
 
+Chat dan Stories sementara disembunyikan dari navigasi, termasuk tombol menuju
+Chat dari Playbooks. Articles tetap tersedia. Latihan inline **Coba pakai sendiri · AI**
+tetap dapat digunakan setelah menyelesaikan soal.
+
 ### Tema tampilan
 
 Ikon di kanan logo menyediakan pilihan **Ikuti perangkat**, **Terang**, dan
@@ -21,9 +25,14 @@ jenis verbal/nominal/passive, serta bentuk positif, negatif, Yes/No, dan WH-ques
 Tersedia 32 subjek dan 80 kata kerja dengan bentuk V1/V2/V3 yang dicatat secara eksplisit.
 Subjek mencakup kata ganti, nama orang, pasangan nama, dan frasa dengan keterangan.
 
-Pengaturan dibuka melalui ringkasan di atas soal. Fokus dikelompokkan menjadi
-Kalimat dasar, Pola kata, dan Hubungan antarklausa. Pilihan paket berada di dalam
-pengaturan Latihan umum: Dasar, Sehari-hari, Lebih lengkap, dan Semua tense.
+Sidebar dan panel mobile memisahkan **Latihan Tense** (General Practice lama),
+**Campuran Topik**, dan 28 topik dalam enam kategori grammar. Jenis latihan
+**Isian** atau **Susun kalimat** mengikuti dukungan topik yang dipilih. Topik
+Passive Voice dan Question Formation juga menyediakan pintasan ke Latihan Tense
+dengan filter terkait. Isian masih memakai halaman Topics selama migrasi bertahap.
+
+Pengaturan dibuka melalui ringkasan di atas soal. Paket Latihan Tense mencakup
+Dasar, Sehari-hari, Lebih lengkap, dan Semua tense.
 Paket Dasar menjadi awal dengan Present Simple verbal/nominal positif.
 Paket Sehari-hari memilih Present Simple, Past Simple, Present Continuous,
 dan Future Simple; Lebih lengkap menambahkan Present Perfect dan Past Continuous.

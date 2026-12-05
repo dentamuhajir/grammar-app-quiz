@@ -43,6 +43,7 @@ import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
 import { ApplyPractice } from "./ApplyPractice";
 import { sentenceApplyFocus } from "../grammar/applyPractice";
+import type { BasicsFilter } from "../grammar/basics/engine";
 
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
@@ -200,6 +201,7 @@ export function SentencePractice({
   routeFocus,
   routeActive,
   onFocusChange,
+  onOpenTopic,
 }: {
   onExplore: (question: Question) => void;
   initialFilter?: MultiQuizFilter;
@@ -207,6 +209,7 @@ export function SentencePractice({
   routeFocus?: MultiQuizFilter["focus"];
   routeActive?: boolean;
   onFocusChange?: (focus: MultiQuizFilter["focus"]) => void;
+  onOpenTopic?: (topic: BasicsFilter) => void;
 }) {
   const { locale, t } = useLocale();
   const [initialSettings] = useState(() => {
@@ -484,6 +487,7 @@ export function SentencePractice({
         summaryText={fullSummary}
         onSelect={applyFilter}
         onOpenSettings={() => setFiltersOpen(true)}
+        onOpenTopic={onOpenTopic}
       />}
       <div className="sentence-practice-column">
       <div className="sentence-workspace-toolbar">
@@ -735,6 +739,7 @@ export function SentencePractice({
         variant="dialog"
         onClose={() => setFiltersOpen(false)}
         onApply={applyFilter}
+        onOpenTopic={onOpenTopic}
       />}
 
       <BottomSheet

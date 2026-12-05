@@ -33,11 +33,11 @@ import {
   type RouteDetail,
 } from "./routing";
 
-type ExtraPracticeMode = "playbooks" | "articles" | "story" | "qa" | "explorer";
+type ExtraPracticeMode = "playbooks" | "articles" | "explorer";
 const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks", "articles", "about"]);
 
 function isExtraPracticeMode(mode: PracticeMode): mode is ExtraPracticeMode {
-  return mode === "playbooks" || mode === "articles" || mode === "story" || mode === "qa" || mode === "explorer";
+  return mode === "playbooks" || mode === "articles" || mode === "explorer";
 }
 
 function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -74,24 +74,10 @@ const EXTRA_MODES: Array<{
     },
   },
   {
-    mode: "qa",
-    description: {
-      en: "Practice responding to everyday conversation questions (Yes/No & WH-Questions).",
-      id: "Latihan merespons pertanyaan percakapan (Yes/No & WH-Questions).",
-    },
-  },
-  {
     mode: "articles",
     description: {
       en: "Paste an English article to analyze each sentence's grammar, or take an article quiz.",
       id: "Tempel artikel bahasa Inggris untuk memahami grammar tiap kalimat, atau pilih kuis artikel.",
-    },
-  },
-  {
-    mode: "story",
-    description: {
-      en: "Write free stories around a prompt and grammar mission checklist with color-coded feedback.",
-      id: "Rangkai cerita bebas sesuai topik & checklist misi grammar dengan bedah paragraf warna-warni.",
     },
   },
 ];
@@ -108,7 +94,6 @@ export default function App() {
   });
   const [extraOpen, setExtraOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [qaStarterId, setQaStarterId] = useState<string | undefined>(undefined);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; scrollY: number} | null>(null);
 
   const isExtraActive = isExtraPracticeMode(practice);
@@ -151,7 +136,7 @@ export default function App() {
     setExtraMode("explorer");
     setExplorer({
       source,
-      from: practice === "explorer" ? "qa" : practice,
+      from: practice === "explorer" || practice === "qa" || practice === "story" ? "sentences" : practice,
       fromDetail: practice === "explorer" ? undefined : routeDetail,
       scrollY: window.scrollY,
     });
@@ -163,7 +148,7 @@ export default function App() {
 
   function exitExplorer() {
     const previous = explorer;
-    const targetMode = previous?.from ?? "qa";
+    const targetMode = previous?.from ?? "sentences";
     const targetDetail = previous?.fromDetail;
     setPractice(targetMode);
     setRouteDetail(targetDetail);
@@ -198,19 +183,9 @@ export default function App() {
       setPractice(mode);
       setRouteDetail(undefined);
       navigateAppRoute(locale, mode, { base: appBase });
-    } else {
+    } else if (isExtraPracticeMode(mode)) {
       selectExtraMode(mode);
     }
-  }
-
-  function openRoleplayFromPlaybook(starterId: string) {
-    setQaStarterId(starterId);
-    setExtraMode("qa");
-    setPractice("qa");
-    setRouteDetail(undefined);
-    setExplorer(null);
-    navigateAppRoute(locale, "qa", { base: appBase });
-    window.scrollTo(0, 0);
   }
 
   function openPlaybookFromChat(id: string) {
@@ -312,12 +287,27 @@ export default function App() {
             setRouteDetail(nextDetail);
             navigateAppRoute(locale, "basics", { detail: nextDetail, base: appBase });
           }}
+          onOpenSentences={(focus) => {
+            setPractice("sentences");
+            setRouteDetail(focus);
+            setExplorer(null);
+            navigateAppRoute(locale, "sentences", { detail: focus, base: appBase });
+            window.scrollTo(0, 0);
+          }}
         />
       )}
       {(practice === "sentences" || explorer?.from === "sentences") && (
         <div style={{display: practice === "sentences" ? "contents" : "none"}}>
           <SentencePractice
             onExplore={openExplorer}
+            onOpenTopic={(topic) => {
+              const detail = topic === "all" ? undefined : topic;
+              setPractice("basics");
+              setRouteDetail(detail);
+              setExplorer(null);
+              navigateAppRoute(locale, "basics", { detail, base: appBase });
+              window.scrollTo(0, 0);
+            }}
             routeActive={practice === "sentences"}
             routeFocus={practice === "sentences" && isSentenceFocusId(routeDetail) ? routeDetail : undefined}
             onFocusChange={(focus) => {
@@ -339,7 +329,7 @@ export default function App() {
           onBack={exitExplorer}
         />
       ) : practice === "sentences" || practice === "basics" ? null : practice === "about" ? <AboutPage /> : practice === "playbooks" ? (
-        <PlaybookPractice initialPlaybookId={isPlaybookId(routeDetail) ? routeDetail : undefined} onStartRoleplay={openRoleplayFromPlaybook}
+        <PlaybookPractice initialPlaybookId={isPlaybookId(routeDetail) ? routeDetail : undefined}
           onSelectPlaybook={(id) => {
             setRouteDetail(id);
             navigateAppRoute(locale, "playbooks", { detail: id, base: appBase });
@@ -364,7 +354,7 @@ export default function App() {
       ) : practice === "story" ? (
         <StoryChallengePractice />
       ) : (
-        <QAPractice initialStarterId={qaStarterId} onOpenPlaybook={openPlaybookFromChat} />
+        <QAPractice onOpenPlaybook={openPlaybookFromChat} />
       )}
 
       <InstallPrompt showInstall={!desktop} />
