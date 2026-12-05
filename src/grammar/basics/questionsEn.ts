@@ -16,6 +16,11 @@ export const BASICS_QUESTIONS_EN: Record<string, BasicsQuestionEn> = {
 };
 
 export function resolveBasicsQuestion(q: BasicsQuestion, locale: Locale = "id"): BasicsQuestion {
+  const feedback = q.localizations?.[locale];
+  if (feedback) {
+    if (q.rule === feedback.rule && q.hint === feedback.hint && q.explanation === feedback.explanation) return q;
+    return { ...q, ...feedback };
+  }
   if (locale === "id") return q;
   const en = BASICS_QUESTIONS_EN[q.id];
   if (!en) return q;

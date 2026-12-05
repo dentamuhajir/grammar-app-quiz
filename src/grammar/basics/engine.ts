@@ -26,6 +26,8 @@ export interface BasicsQuestion {
   answer: string;
   acceptedAnswers?: readonly string[];
   explanation: string;
+  /** Template feedback for generated questions; prompt and answer stay unchanged. */
+  localizations?: Readonly<Record<Locale, { rule: string; hint: string; explanation: string }>>;
 }
 
 /** Explicit sound/article metadata avoids guessing pronunciation from spelling. */

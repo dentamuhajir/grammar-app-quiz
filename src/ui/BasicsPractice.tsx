@@ -1,17 +1,16 @@
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import { BASICS_LABELS, getBasicsSublabel } from "../grammar/labels";
 import {
   checkBasicsAnswer,
   completedSentence,
-  createDeck,
   mistakeHint,
   NO_WORD,
   type BasicsFilter,
-  type BasicsQuestion,
   type BasicsTopic,
 } from "../grammar/basics/engine";
 import { getBasicsTopicGuide } from "../grammar/basics/topicGuidesEn";
 import { resolveBasicsQuestion } from "../grammar/basics/questionsEn";
+import { createTopicQuestionCycle } from "../grammar/basics/topicCycle";
 import { BottomSheet } from "./BottomSheet";
 import { SuccessBadge, CheckIcon } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
@@ -49,8 +48,10 @@ export function getTopicGroups(locale: Locale = "id") {
 export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
-  const [deck, setDeck] = useState<BasicsQuestion[]>(() => createDeck(filter));
-  const [index, setIndex] = useState(0);
+  const [source, setSource] = useState(() => {
+    const next = createTopicQuestionCycle(filter);
+    return { next, question: next() };
+  });
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<
     "empty" | "correct" | "incorrect" | "revealed" | null
@@ -62,13 +63,13 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   const [studyView, setStudyView] = useState<SentenceStudyView>("material");
   const studyOpenButton = useRef<HTMLButtonElement>(null);
   const [session, recordSession] = useReducer(sentenceSessionReducer, INITIAL_SENTENCE_SESSION);
-  const question = resolveBasicsQuestion(deck[index], locale);
+  const question = useMemo(() => resolveBasicsQuestion(source.question, locale), [source.question, locale]);
   const topicGuide = getBasicsTopicGuide(question.topic, locale);
   const finished = status === "correct" || status === "revealed";
 
   function record(outcome: "correct" | "incorrect" | "revealed") {
     setStatus(outcome);
-    recordSession({ type: outcome, question });
+    recordSession({ type: outcome, question: source.question });
     if (outcome === "incorrect") setHasIncorrectAttempt(true);
   }
 
@@ -96,11 +97,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   }, [desktop, hintOpen, topicGuideOpen, finished]);
 
   function next() {
-    if (index + 1 < deck.length) setIndex(index + 1);
-    else {
-      setDeck(createDeck(filter, question.id));
-      setIndex(0);
-    }
+    setSource({ next: source.next, question: source.next() });
     setInput("");
     setStatus(null);
     setHintOpen(false);
@@ -116,7 +113,7 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   }
 
   function skip() {
-    recordSession({ type: "skipped", question });
+    recordSession({ type: "skipped", question: source.question });
     next();
   }
 
