@@ -7,6 +7,7 @@ export function AboutPage({ base = getAppBase() }: { base?: string }) {
   const copy = ABOUT_CONTENT[locale];
   return <main className="about-page">
     <nav className="about-page-nav" aria-label={t({ en: "About page navigation", id: "Navigasi halaman Tentang" })}>
+      <a href={buildAppHref(locale, "changelog", base)}>{t({ en: "What's new · Changelog", id: "Apa yang baru · Changelog" })}</a>
       <a href={buildAppHref(locale, "sentences", base)}>← {copy.start}</a>
       <a href={buildAppHref(locale === "en" ? "id" : "en", "about", base)} hrefLang={locale === "en" ? "id" : "en"}>{locale === "en" ? "Bahasa Indonesia" : "English"}</a>
     </nav>

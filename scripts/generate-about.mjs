@@ -20,7 +20,7 @@ const bundled = await build({
     export function render(locale, base) {
       return renderToStaticMarkup(<LocaleProvider initialLocale={locale}><div className="page page-about"><AboutPage base={base} /></div></LocaleProvider>);
     }`, loader: "tsx", resolveDir: root },
-  bundle: true, write: false, format: "esm", platform: "node", packages: "external", jsx: "automatic",
+  bundle: true, write: false, format: "esm", platform: "node", packages: "external", jsx: "automatic", loader: { ".md": "text" },
 });
 const escape = value => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 try {

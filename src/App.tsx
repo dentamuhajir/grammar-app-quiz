@@ -15,6 +15,7 @@ import { LanguageToggle } from "./ui/LanguageToggle";
 import { ModeIcon } from "./ui/ModeIcon";
 import { AboutDialog } from "./ui/AboutDialog";
 import { AboutPage } from "./ui/AboutPage";
+import { ChangelogPage } from "./ui/ChangelogPage";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useLocale } from "./i18n/LocaleContext";
 import type { LocalizedText } from "./i18n";
@@ -35,7 +36,7 @@ import {
 } from "./routing";
 
 type ExtraPracticeMode = "playbooks" | "articles" | "explorer";
-const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks", "articles", "about"]);
+const EN_READY_MODES: ReadonlySet<PracticeMode> = new Set(["explorer", "sentences", "basics", "playbooks", "articles", "about", "changelog"]);
 
 function isExtraPracticeMode(mode: PracticeMode): mode is ExtraPracticeMode {
   return mode === "playbooks" || mode === "articles" || mode === "explorer";
@@ -227,10 +228,11 @@ function AppContent() {
       return;
     }
     if (practice === mode && !routeDetail) return;
-    if (mode === "basics" || mode === "about") {
+    if (mode === "basics" || mode === "about" || mode === "changelog") {
       setExplorer(null);
       setPractice(mode);
       setRouteDetail(undefined);
+      setRouteOptions(undefined);
       navigateAppRoute(locale, mode, { base: appBase });
     } else if (isExtraPracticeMode(mode)) {
       selectExtraMode(mode);
@@ -244,6 +246,12 @@ function AppContent() {
     setRouteDetail(id);
     setExplorer(null);
     navigateAppRoute(locale, "playbooks", { detail: id, base: appBase });
+    window.scrollTo(0, 0);
+  }
+
+  function openChangelog() {
+    setAboutOpen(false); setExtraOpen(false);
+    selectMode("changelog");
     window.scrollTo(0, 0);
   }
 
@@ -288,7 +296,7 @@ function AppContent() {
   </nav>;
 
   return (
-    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : practice === "about" ? " page-about" : ""}`}>
+    <div className={`page${practice === "sentences" ? " page-sentences" : practice === "basics" ? " page-topics" : practice === "playbooks" ? " page-playbooks" : practice === "explorer" ? " page-explorer" : practice === "qa" ? " page-chat" : practice === "story" ? " page-stories" : practice === "articles" ? " page-articles" : practice === "about" ? " page-about" : practice === "changelog" ? " page-changelog" : ""}`}>
       <header className="header">
         <a
           className="brand"
@@ -380,7 +388,7 @@ function AppContent() {
           }}
           onBack={exitExplorer}
         />
-      ) : practice === "sentences" || practice === "basics" ? null : practice === "about" ? <AboutPage /> : practice === "playbooks" || practice === "articles" ? null : practice === "story" ? (
+      ) : practice === "sentences" || practice === "basics" ? null : practice === "about" ? <AboutPage /> : practice === "changelog" ? <ChangelogPage onBack={() => selectMode("sentences")} /> : practice === "playbooks" || practice === "articles" ? null : practice === "story" ? (
         <StoryChallengePractice />
       ) : (
         <QAPractice onOpenPlaybook={openPlaybookFromChat} />
@@ -396,13 +404,14 @@ function AppContent() {
       </div>}
 
       <InstallPrompt showInstall={!desktop} />
-      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} onOpenChangelog={openChangelog} />
       {!desktop && navigation}
 
       <BottomSheet
         open={!desktop && extraOpen}
         onClose={() => setExtraOpen(false)}
         title={t({ en: "Explore more", id: "Jelajahi fitur lain" })}
+        footer={<a className="changelog-link" href={buildAppHref(locale, "changelog", appBase)} onClick={event => { if (!isPlainLeftClick(event)) return; event.preventDefault(); openChangelog(); }}>{t({ en: "What's new · Changelog", id: "Apa yang baru · Changelog" })} →</a>}
       >
         <div className="extra-mode-list">
           {EXTRA_MODES.map((item) => {

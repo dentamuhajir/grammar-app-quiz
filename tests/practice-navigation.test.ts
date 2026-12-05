@@ -55,6 +55,30 @@ const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preven
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
 
+test("Changelog opens through About and the mobile feature menu and returns to the learner's draft", () => {
+  for (const desktop of [true, false]) {
+    const env = environment(desktop); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      edit(r, "sentence-answer", "Keep this practice draft");
+      if (desktop) click(byClass(r, "about-info-button")[0]);
+      else click(byClass(r, "bottom-nav-item").find(node => node.type === "button")!);
+      click(byClass(r, "changelog-link")[0]);
+      assert.equal(env.location.pathname, "/id/changelog");
+      assert.equal(byClass(r, "changelog-page").length, 1);
+      assert.equal(r.root.findAllByProps({ id: "sentence-answer" }).length, 0);
+      assert.equal(byClass(r, "extra-mode-list").length, 0);
+      const back = byClass(r, "changelog-page-nav")[0].findAllByType("a")[0];
+      click(back);
+      assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "Keep this practice draft");
+      act(() => env.back());
+      assert.equal(byClass(r, "changelog-page").length, 1);
+      click(r.root.findByProps({ id: "test-locale" }));
+      assert.equal(env.location.pathname, "/changelog");
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
 test("legacy Learn links open the correct material on desktop and mobile and retain guide intent across locale switching", () => {
   for (const desktop of [true, false]) for (const path of ["/id/topics/articles?view=guide", "/id/sentences/time-prepositions?view=guide"]) {
     const env = environment(desktop, path); let r: ReactTestRenderer | undefined;

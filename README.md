@@ -375,6 +375,17 @@ Riwayat pengembangan sejak versi pertama tersedia di [CHANGELOG.md](CHANGELOG.md
 
 ## Tentang proyek dan pembuat
 
+Halaman **Changelog** tersedia di `/changelog` (EN) dan `/id/changelog` (ID).
+Tautannya ada di panel Tentang, halaman Tentang, dan bagian bawah pemilih fitur
+mobile. Kembali ke Practice dari Changelog melanjutkan draft selama sesi aplikasi
+masih hidup. Catatan perubahan saat ini ditulis dalam bahasa Indonesia; antarmuka
+halaman tersedia dalam kedua bahasa.
+
+Isi halaman berasal langsung dari [CHANGELOG.md](CHANGELOG.md). Tambahkan catatan
+baru pada bagian **Belum dirilis**; pindahkan ke entri bertanggal ketika benar-benar
+dirilis. Versi aplikasi mengikuti `package.json`. Build menghasilkan HTML lengkap
+untuk kedua bahasa, sehingga riwayat tetap dapat dibaca tanpa JavaScript.
+
 Tautan info di header membuka cerita singkat pembuat atas pilihan pengguna,
 bukan otomatis. Halaman lengkap tersedia di `/about` (EN) dan `/id/about` (ID).
 Isi kedua versi berada di `src/aboutContent.ts`: pengalaman Denta Muhajir

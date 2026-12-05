@@ -10,6 +10,7 @@ export const PRACTICE_LABELS = {
   explorer: "Tenses",
   playbooks: "Playbooks",
   about: "About Grammar Drill",
+  changelog: "Changelog",
 };
 
 export const BASICS_LABELS = {

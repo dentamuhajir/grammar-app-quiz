@@ -1,7 +1,48 @@
 # Riwayat Perubahan Grammar Drill
 
-Catatan ini merangkum perkembangan berdasarkan tanggal commit Git.
+Catatan terbaru menunggu rilis. Entri bertanggal merangkum riwayat pengembangan
+berdasarkan tanggal commit Git.
 Versi pada `package.json` saat ini adalah `0.1.0`.
+
+## Belum dirilis
+
+### Latihan grammar dalam satu tempat
+
+- Menyatukan latihan Isian dan Susun kalimat di **Practice**, dengan 28 topik dalam
+  enam kategori, Latihan Tense, dan Campuran Topik.
+- Menampilkan pilihan jenis latihan sesuai dukungan setiap topik, termasuk pintasan
+  latihan passive voice dan pertanyaan dengan filter yang sesuai.
+- Mempertahankan soal, draft jawaban, hasil pemeriksaan, dan pilihan latihan saat
+  berpindah topik, jenis latihan, atau bahasa selama sesi aplikasi tetap terbuka.
+
+### Materi yang saling terhubung
+
+- Tautan **Pelajari** dari Reading Lab dan Playbooks langsung membuka materi terkait;
+  tautan **Latihan** membuka soal yang sesuai.
+- Tombol kembali mempertahankan bacaan dan kalimat terpilih di Reading Lab, serta
+  pilihan Playbook asal.
+- Memindahkan alamat topik ke `/sentences/.../fill-in` dan `/sentences/.../build`.
+  Tautan Topics serta fokus lama tetap dapat dibuka.
+- Mempertahankan filter dan pola pertanyaan melalui URL, termasuk saat reload,
+  berganti bahasa, atau menggunakan tombol back/forward.
+
+### Tampilan yang lebih ringkas
+
+- Mengurutkan menu menjadi **Practice, Tenses, Playbooks, Reading Lab**.
+- Mengganti nama Articles menjadi **Reading Lab** dan ikonnya menjadi dokumen dengan
+  kaca pembesar. Materi grammar **Articles (a/an/the)** tetap tersedia di Practice.
+- Menyembunyikan Chat dan Stories dari navigasi utama dan tautan roleplay Playbooks.
+  Latihan inline **Coba pakai sendiri · AI** tetap tersedia setelah soal selesai.
+- Menghapus tampilan hitungan **completed/streak** dan kontrol musik latar.
+
+### Navigasi dan aksesibilitas
+
+- Memperbaiki fokus keyboard pada panel: Tab/Shift+Tab tetap berada di dialog,
+  Escape menutup panel, dan fokus kembali ke tombol pembuka.
+- Memperbaiki pembukaan tautan langsung dan reload pada hosting GitHub Pages,
+  termasuk bahasa, filter, dan posisi tautan.
+- Menambahkan halaman **Changelog** untuk membaca perubahan terbaru dan arsip
+  pengembangan langsung dari aplikasi.
 
 ## 2026-11-28
 

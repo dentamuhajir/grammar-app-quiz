@@ -13,6 +13,7 @@ import type { Tense } from "./grammar/types";
 import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
 import { aboutStructuredData, getAboutMeta } from "./aboutContent";
+import { getChangelogMeta } from "./changelog";
 import { parsePracticePath, parsePracticeQuery, practicePath, practiceQuery, PRACTICE_QUERY_KEYS, type PracticeRouteOptions } from "./practiceRoutes";
 export type { PracticeRouteOptions } from "./practiceRoutes";
 
@@ -31,6 +32,7 @@ export const MODE_SLUGS: Record<PracticeMode, string> = {
   story: "stories",
   qa: "chat",
   about: "about",
+  changelog: "changelog",
 };
 
 const SLUG_TO_MODE: Record<string, PracticeMode> = {
@@ -47,6 +49,7 @@ const SLUG_TO_MODE: Record<string, PracticeMode> = {
   chat: "qa",
   qa: "qa",
   about: "about",
+  changelog: "changelog",
 };
 
 function camelToKebab(value: string): string {
@@ -114,6 +117,10 @@ export function isSentenceFocusId(value: unknown): value is SentenceFocus {
 }
 
 export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description: LocalizedText }> = {
+  changelog: {
+    title: { en: getChangelogMeta("en").title, id: getChangelogMeta("id").title },
+    description: { en: getChangelogMeta("en").description, id: getChangelogMeta("id").description },
+  },
   about: {
     title: { en: getAboutMeta("en").title, id: getAboutMeta("id").title },
     description: { en: getAboutMeta("en").description, id: getAboutMeta("id").description },

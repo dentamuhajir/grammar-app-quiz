@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 // Pass suite names to bundle and run only the relevant tests: npm test -- qa i18n.
-const bundledSuites = ["practice-navigation", "topic-catalog", "agreement", "topics-interaction", "sentence-interaction", "apply", "articles", "basics", "feedback", "i18n", "qa", "sentence", "story", "theme"];
+const bundledSuites = ["changelog", "practice-navigation", "topic-catalog", "agreement", "topics-interaction", "sentence-interaction", "apply", "articles", "basics", "feedback", "i18n", "qa", "sentence", "story", "theme"];
 const directSuites = ["roleplay", "story-tutor", "apply-tutor"];
 const requested = [...new Set(process.argv.slice(2))];
 for (const suite of requested) {
@@ -18,7 +18,7 @@ const temporary = await mkdtemp(join(process.platform === "win32" ? process.cwd(
 try {
   // Keep React's Node scheduling intact for async act(); bundling its CJS loader
   // into ESM falls back to a MessageChannel that keeps the test process alive.
-  if (bundled.length) await build({ entryPoints: bundled.map(suite => `tests/${suite}.test.ts`), outdir: temporary, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", jsx: "automatic", external: ["react", "react-dom", "react-test-renderer"] });
+  if (bundled.length) await build({ entryPoints: bundled.map(suite => `tests/${suite}.test.ts`), outdir: temporary, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", jsx: "automatic", loader: { ".md": "text" }, external: ["react", "react-dom", "react-test-renderer"] });
   const files = [
     ...directSuites.filter(suite => selected.includes(suite)).map(suite => `tests/${suite}.test.mjs`),
     ...bundled.map(suite => join(temporary, `${suite}.test.mjs`)),
