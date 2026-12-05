@@ -41,6 +41,8 @@ Versi pada `package.json` saat ini adalah `0.1.0`.
   Escape menutup panel, dan fokus kembali ke tombol pembuka.
 - Memperbaiki pembukaan tautan langsung dan reload pada hosting GitHub Pages,
   termasuk bahasa, filter, dan posisi tautan.
+- Memperbaiki error 404 saat refresh atau membuka langsung halaman seperti
+  `/tenses` pada hosting Vercel.
 - Menambahkan halaman **Changelog** untuk membaca perubahan terbaru dan arsip
   pengembangan langsung dari aplikasi.
 

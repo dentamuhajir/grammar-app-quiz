@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 
 // Pass suite names to bundle and run only the relevant tests: npm test -- qa i18n.
 const bundledSuites = ["changelog", "practice-navigation", "topic-catalog", "agreement", "topics-interaction", "sentence-interaction", "apply", "articles", "basics", "feedback", "i18n", "qa", "sentence", "story", "theme"];
-const directSuites = ["roleplay", "story-tutor", "apply-tutor"];
+const directSuites = ["deployment", "roleplay", "story-tutor", "apply-tutor"];
 const requested = [...new Set(process.argv.slice(2))];
 for (const suite of requested) {
   if (![...bundledSuites, ...directSuites].includes(suite)) throw new Error(`Unknown test suite: ${suite}`);

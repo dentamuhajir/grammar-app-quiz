@@ -5,10 +5,6 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/about", "destination": "/about/index.html" },
-    { "source": "/id/about", "destination": "/id/about/index.html" },
-    { "source": "/changelog", "destination": "/changelog/index.html" },
-    { "source": "/id/changelog", "destination": "/id/changelog/index.html" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api(?:/|$)|assets(?:/|$)|audio(?:/|$)|.*[.][^/]+$).*)", "destination": "/" }
   ]
 }

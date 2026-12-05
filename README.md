@@ -339,6 +339,9 @@ Build GitHub Pages memakai `DEPLOY_TARGET=ghpages`. Build ini menghasilkan
 `404.html` untuk membuka ulang tautan langsung melalui root aplikasi dan
 memulihkan path, query, serta hash sebelum render pertama. Tujuan pemulihan
 dibatasi pada origin dan base aplikasi. Vercel memakai rewrite pada `vercel.json`.
+Saat `cleanUrls: true`, fallback SPA Vercel harus menuju `/`, bukan `/index.html`.
+Halaman statis Tentang/Changelog dilayani dari hasil build sebelum fallback;
+API dan permintaan aset tidak diarahkan ke halaman aplikasi.
 
 ## Offline, suara, dan tutor AI
 
