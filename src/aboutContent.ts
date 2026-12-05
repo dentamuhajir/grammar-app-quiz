@@ -1,13 +1,14 @@
 import type { Locale } from "./i18n";
 
 export const CREATOR_NAME = "Denta Muhajir";
+export const CONTACT_EMAIL = "dentamuhajir@gmail.com";
 export const ABOUT_YEAR = 2026;
 export const PROJECT_REPOSITORY = "https://github.com/dentamuhajir/grammar-app-quiz";
 
 export const ABOUT_CONTENT = {
   en: {
     title: "About Grammar Drill",
-    badge: "Free learning project",
+    badge: "Free grammar practice",
     headline: "Seeing how English fits together.",
     summary: "Grammar Drill is a free app for understanding English grammar through connected sentence patterns and interactive practice. Drill grammar topics, explore all 12 tenses live, study real-life playbooks, and analyze English passages in Reading Lab.",
     storyTitle: "Why I built this",
@@ -17,7 +18,7 @@ export const ABOUT_CONTENT = {
       "I also found it difficult to study consistently alongside work. I wanted a learning app that felt comfortable to read and easy to return to wherever I was, so I could make use of small pockets of time throughout the day.",
       "I built Grammar Drill to explore those connections: the pattern of a sentence, the meaning it expresses, and the context in which it is used. I wanted a place I could return to for short learning sessions whenever I had a little time. It began with my own need to understand, and I am sharing it freely in the hope that it helps other learners too.",
     ],
-    shortStory: "Grammar felt like scattered rules until I started focusing on real sentence patterns. Grammar Drill connects the pieces through clear guides and quick practice.",
+    shortStory: "English grammar used to feel like disconnected puzzle pieces. I understood individual rules, but struggled to see how they worked together. I built Grammar Drill to connect those pieces through real sentence patterns and short practice sessions.",
     shortPurpose: "A personal, non-profit learning project, shared freely to help others learn too.",
     approachTitle: "From separate rules to connected practice",
     approach: [
@@ -30,23 +31,23 @@ export const ABOUT_CONTENT = {
     aiTitle: "A learning aid, still growing",
     ai: "Some features use AI to analyze text and provide feedback. AI explanations can be mistaken, and these features depend on an internet connection and the availability of the service. This project will continue to improve through learning, corrections, and feedback.",
     credit: "Built by",
-    feedback: "Feedback & issues",
+    contact: "Contact me",
     fullStory: "Read the full story",
     start: "Start practicing",
   },
   id: {
     title: "Tentang Grammar Drill",
-    badge: "Proyek belajar gratis",
+    badge: "Latihan grammar gratis",
     headline: "Melihat bagaimana bahasa Inggris saling terhubung.",
     summary: "Grammar Drill adalah aplikasi gratis untuk memahami grammar bahasa Inggris melalui pola kalimat yang saling terhubung dan latihan interaktif. Latih topik grammar, eksplorasi 12 tenses secara langsung, pelajari Playbooks, dan bedah bacaan di Reading Lab.",
-    storyTitle: "Mengapa saya membuatnya",
+    storyTitle: "Kenapa saya membuatnya",
     story: [
       "Saya belajar bahasa Inggris melalui buku dan les privat. Saya mempelajari berbagai aturan, tetapi masih kesulitan melihat gambaran besarnya.",
       "Mengapa kalimat ini memakai tense ini? Bagaimana relative clause, gerund, dan struktur lainnya saling berhubungan? Saya bisa mempelajarinya satu per satu, tetapi semuanya masih terasa seperti potongan puzzle yang belum menyatu.",
       "Saya juga kesulitan belajar secara konsisten di sela pekerjaan. Saya ingin aplikasi belajar yang nyaman dibaca dan mudah dibuka kembali di mana pun saya berada, supaya waktu luang singkat sepanjang hari bisa dimanfaatkan untuk belajar.",
       "Saya membuat Grammar Drill untuk menelusuri hubungan itu: pola sebuah kalimat, makna yang ingin disampaikan, dan konteks penggunaannya. Saya ingin punya tempat belajar yang bisa dibuka kembali untuk sesi singkat ketika ada sedikit waktu luang. Proyek ini berawal dari kebutuhan saya sendiri untuk memahami, lalu saya bagikan secara gratis dengan harapan bisa membantu orang lain yang sedang belajar juga.",
     ],
-    shortStory: "Grammar terasa seperti aturan yang terpisah sampai saya fokus pada pola kalimat nyata. Grammar Drill menghubungkan semuanya lewat panduan jelas dan latihan singkat.",
+    shortStory: "Dulu, grammar bahasa Inggris terasa seperti kepingan puzzle yang terpisah. Saya memahami aturan satu per satu, tetapi sulit melihat hubungannya. Saya membuat Grammar Drill untuk menyatukan kepingan itu lewat pola kalimat nyata dan latihan singkat.",
     shortPurpose: "Proyek pembelajaran pribadi non-profit, dibagikan gratis untuk membantu orang lain belajar juga.",
     approachTitle: "Dari aturan yang terpisah menuju latihan yang terhubung",
     approach: [
@@ -59,7 +60,7 @@ export const ABOUT_CONTENT = {
     aiTitle: "Teman belajar yang terus berkembang",
     ai: "Sebagian fitur menggunakan AI untuk menganalisis teks dan memberikan umpan balik. Penjelasan AI dapat keliru, dan fitur tersebut memerlukan internet serta bergantung pada ketersediaan layanan. Proyek ini terus diperbaiki melalui proses belajar, koreksi, dan masukan.",
     credit: "Dibuat oleh",
-    feedback: "Masukan & laporan masalah",
+    contact: "Hubungi saya",
     fullStory: "Cerita & detail proyek",
     start: "Mulai berlatih",
   },

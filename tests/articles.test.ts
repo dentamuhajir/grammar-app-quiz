@@ -178,7 +178,7 @@ test("article workspace restores source and bilingual cached notes without a pro
     const empty = render("en");
     for (const pane of ["article-library", "article-reading-pane", "article-analysis-pane"]) assert.ok(empty.includes(pane));
     assert.match(empty, /Paste English text/);
-    assert.match(empty, /<details class="reader-additional">/);
+    assert.doesNotMatch(empty, /reader-additional|Additional exercises/);
     assert.doesNotMatch(empty, /Tempel|Penjelasan|Latihan tambahan/);
     assert.match(render("id"), /Tempel teks bahasa Inggris/);
     session.setItem("grammar-app-article-draft-v1", JSON.stringify({ draft: sampleArticle, text: sampleArticle, active: 1 }));

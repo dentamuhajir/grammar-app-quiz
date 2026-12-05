@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ABOUT_CONTENT, ABOUT_YEAR, CREATOR_NAME, PROJECT_REPOSITORY } from "../aboutContent";
+import { ABOUT_CONTENT, ABOUT_YEAR, CONTACT_EMAIL, CREATOR_NAME } from "../aboutContent";
 import { buildAppHref, getAppBase } from "../routing";
 
 export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -15,7 +15,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
   return <dialog ref={dialog} className="about-dialog" lang="en" aria-labelledby="about-dialog-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="about-dialog-header">
       <div className="about-dialog-brand">
-        <h2 id="about-dialog-title">Grammar Drill</h2>
+        <h2 id="about-dialog-title">Grammar <span className="about-brand-accent">Drill</span></h2>
         <span className="about-badge">{copy.badge}</span>
       </div>
       <button type="button" className="sheet-close about-dialog-close" onClick={onClose} aria-label="Close">✕</button>
@@ -24,11 +24,11 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
       <section className="about-story-card">
         <h3>{copy.storyTitle}</h3>
         <p>{copy.shortStory}</p>
-        <a className="about-full-cta" href={buildAppHref("en", "about", getAppBase())}>{copy.fullStory} →</a>
+        <a className="about-full-link" href={buildAppHref("en", "about", getAppBase())}>{copy.fullStory} →</a>
       </section>
       <footer className="about-credit-card">
         <p>{copy.credit} <strong>{CREATOR_NAME}</strong> · {ABOUT_YEAR}</p>
-        <a href={`${PROJECT_REPOSITORY}/issues`} target="_blank" rel="noopener noreferrer">{copy.feedback} ↗</a>
+        <a href={`mailto:${CONTACT_EMAIL}`} title={CONTACT_EMAIL}>{copy.contact} ↗</a>
       </footer>
     </div>
   </dialog>;

@@ -6,8 +6,15 @@ import {
 import { articleAnalysisKey, createArticleAnalysisCache } from "../grammar/articles/readerCache";
 import type { ArticleMode } from "../grammar/articles/engine";
 import { useLocale } from "../i18n/LocaleContext";
+import { BASICS_LABELS, TENSE_LABELS } from "../grammar/labels";
 import { ArticleMaterialLinks, type NavigateArticleMaterial } from "./ArticleMaterialLinks";
 import { ArticleTagPractice } from "./ArticleTagPractice";
+
+function formatNoteLabel(label: string): string {
+  if (label in BASICS_LABELS) return BASICS_LABELS[label as keyof typeof BASICS_LABELS];
+  if (label in TENSE_LABELS) return TENSE_LABELS[label as keyof typeof TENSE_LABELS];
+  return label;
+}
 
 const DRAFT_KEY = "grammar-app-article-draft-v1";
 interface DocumentState { draft: string; text: string; active: number | null; }
@@ -32,7 +39,7 @@ function PhraseHighlights({ text, highlights, selected, onSelect }: {
   </Fragment>)}{text.slice(groups.length ? groups[groups.length - 1].end : 0)}</>;
 }
 
-export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: (mode: ArticleMode) => void; onNavigateMaterial?: NavigateArticleMaterial }) {
+export function ArticleReader({ onNavigateMaterial }: { onPractice?: (mode: ArticleMode) => void; onNavigateMaterial?: NavigateArticleMaterial }) {
   const { locale, t } = useLocale();
   const [document, setDocument] = useState(restoreDocument);
   const [cache] = useState(() => createArticleAnalysisCache());
@@ -110,7 +117,7 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.error === "unconfigured"
-          ? t({ en: "AI analysis is not configured yet. Try the offline example or the additional exercises.", id: "Analisis AI belum diaktifkan. Coba teks contoh offline atau latihan tambahan." })
+          ? t({ en: "AI analysis is not configured yet. Try the offline example to explore how it works.", id: "Analisis AI belum diaktifkan. Coba teks contoh offline untuk melihat cara kerjanya." })
           : response.status === 429 ? t({ en: "The AI usage limit was reached. Saved analyses are still available; try again later.", id: "Batas penggunaan AI tercapai. Analisis tersimpan tetap bisa dibuka; coba lagi nanti." })
             : t({ en: "Analysis is unavailable. Your text is still here. Please try again.", id: "Analisis belum tersedia. Teksmu tetap tersimpan. Coba lagi." }));
       }
@@ -144,15 +151,6 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
     </div>
   </form>;
 
-  const additional = <details className="reader-additional">
-    <summary>{t({ en: "Additional exercises", id: "Latihan tambahan" })}</summary>
-    <p>{t({ en: "Practice with built-in passages. These exercises use a separate question bank, not your pasted text.", id: "Berlatih dengan bacaan bawaan. Latihan ini memakai bank soal tersendiri, bukan teks tempelanmu." })}</p>
-    <div className="reader-extra-actions">
-      <button className="btn btn-ghost" onClick={() => onPractice("breakdown")}>{t({ en: "Identify grammar (built-in)", id: "Tag grammar (soal bawaan)" })}</button>
-      <button className="btn btn-ghost" onClick={() => onPractice("findFix")}>{t({ en: "Find & fix (built-in)", id: "Cari & Perbaiki (soal bawaan)" })}</button>
-    </div>
-  </details>;
-
   return <div className="article-workspace">
     <aside className="article-library" aria-label={t({ en: "Text and sentences", id: "Teks dan daftar kalimat" })}>
       <header className="article-panel-heading"><h2>{t({ en: "Your reading", id: "Bacaanmu" })}</h2><p>{t({ en: "Read. Notice. Understand.", id: "Baca. Perhatikan. Pahami." })}</p></header>
@@ -165,12 +163,14 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
           <span>{index + 1}</span><span lang="en">{row.paragraph.slice(row.start, Math.min(row.end, row.start + 100))}{row.end - row.start > 100 ? "…" : ""}</span>
           {cache.get(row, locale, example) !== undefined && <span className="reader-saved" aria-label={t({ en: "Saved analysis", id: "Analisis tersimpan" })}>✓</span>}
         </button>)}</div>
-      </> : <div className="reader-start-guide"><ol>
-        <li>{t({ en: "Paste text or try the example.", id: "Tempel teks atau coba contohnya." })}</li>
-        <li>{t({ en: "Choose a sentence to explore.", id: "Pilih kalimat yang ingin dipahami." })}</li>
-        <li>{t({ en: "Select a highlighted phrase to learn how it works.", id: "Pilih frasa yang disorot untuk memahami penggunaannya." })}</li>
-      </ol></div>}
-      {additional}
+      </> : <div className="reader-start-guide">
+        <span className="reader-guide-label">{t({ en: "How it works", id: "Cara pakai" })}</span>
+        <ol className="reader-steps">
+          <li><span className="reader-step-num" aria-hidden="true">1</span><span>{t({ en: "Paste text or try the example.", id: "Tempel teks atau coba contohnya." })}</span></li>
+          <li><span className="reader-step-num" aria-hidden="true">2</span><span>{t({ en: "Choose a sentence to explore.", id: "Pilih kalimat yang ingin dipahami." })}</span></li>
+          <li><span className="reader-step-num" aria-hidden="true">3</span><span>{t({ en: "Select a highlighted phrase to learn how it works.", id: "Pilih frasa yang disorot untuk memahami penggunaannya." })}</span></li>
+        </ol>
+      </div>}
     </aside>
 
     <main className="article-reading-pane">
@@ -194,7 +194,14 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
           </Fragment>)}{paragraph.paragraph.slice(paragraph.rows[paragraph.rows.length - 1].sentence.end)}</p>)}
         </article>
       </> : <div className="article-welcome"><p>{t({ en: "Bring a passage you want to understand. Explore its grammar one sentence at a time.", id: "Gunakan bacaan yang ingin kamu pahami. Pelajari grammar-nya satu kalimat setiap kali." })}</p>{compose}
-        <div className="reader-preview"><strong>{t({ en: "What you will discover", id: "Contoh yang akan kamu temukan" })}</strong><p lang="en">The director <mark>has spoken</mark> about her new film.</p><small>{t({ en: "Present Perfect · how a past event connects to the present.", id: "Present Perfect · bagaimana kejadian sebelumnya berhubungan dengan sekarang." })}</small></div>
+        <div className="reader-preview">
+          <div className="reader-preview-head">
+            <strong>{t({ en: "What you will discover", id: "Contoh yang akan kamu temukan" })}</strong>
+            <span className="reader-preview-tag">Present Perfect</span>
+          </div>
+          <p className="reader-preview-sentence" lang="en">The director <mark>has spoken</mark> about her new film.</p>
+          <small>{t({ en: "How a past event connects to the present.", id: "Bagaimana kejadian sebelumnya berhubungan dengan sekarang." })}</small>
+        </div>
       </div>}
     </main>
 
@@ -211,11 +218,11 @@ export function ArticleReader({ onPractice, onNavigateMaterial }: { onPractice: 
                     <small className="reader-saved">{example ? t({ en: "Offline example notes", id: "Penjelasan contoh offline" }) : t({ en: "Saved AI analysis", id: "Analisis AI tersimpan" })}</small>
                     {view === "practice" ? <ArticleTagPractice key={`${articleAnalysisKey(sentence, locale, example)}:${JSON.stringify(notes)}`} text={text} notes={notes} onNavigateMaterial={onNavigateMaterial} /> : <>
                     <div className="reader-phrase-list">{groups.map((group, index) => <button type="button" key={group.start} className={`reader-phrase-choice ${selectedGroup === group ? "active" : ""}`} aria-pressed={selectedGroup === group} onClick={() => setPhrase(index)} lang="en">{text.slice(group.start, group.end)}</button>)}</div>
-                    {selectedGroup?.notes.map((note, index) => <section key={index} className="reader-explanation"><span className="tag">{note.label}</span><h3 lang="en">{text.slice(note.start, note.end)}</h3><p>{note.explanation}</p><ArticleMaterialLinks note={note} onNavigate={onNavigateMaterial} /></section>)}
+                    {selectedGroup?.notes.map((note, index) => <section key={index} className="reader-explanation"><span className="tag">{formatNoteLabel(note.label)}</span><h3 lang="en">{text.slice(note.start, note.end)}</h3><p>{note.explanation}</p><ArticleMaterialLinks note={note} onNavigate={onNavigateMaterial} /></section>)}
                     </>}
                     {notes.some(note => note.topicIds === undefined && note.tenseIds === undefined) && <div className="reader-legacy-update"><p>{t({ en: "Your saved explanation is still available. Update this sentence to add material links; no update runs automatically.", id: "Penjelasan lama tetap tersimpan. Perbarui kalimat ini untuk menambahkan tautan materi; pembaruan tidak berjalan otomatis." })}</p><button className="btn btn-ghost" onClick={() => void select(active!, true)}>{example ? t({ en: "Update example notes", id: "Perbarui penjelasan contoh" }) : t({ en: "Update analysis with AI", id: "Perbarui analisis dengan AI" })}</button></div>}
                   </>}
-        </> : <div className="reader-analysis-empty"><strong>{t({ en: "A closer look at real English", id: "Kenali pola dalam bahasa Inggris nyata" })}</strong><p>{t({ en: "After opening a text, choose a sentence. Its phrases and explanations will appear here.", id: "Setelah membuka teks, pilih satu kalimat. Frasa dan penjelasannya akan tampil di sini." })}</p></div>}
+        </> : <div className="reader-analysis-empty"><span className="reader-empty-icon" aria-hidden="true">📖</span><strong>{t({ en: "A closer look at real English", id: "Kenali pola dalam bahasa Inggris nyata" })}</strong><p>{t({ en: "After opening a text, choose a sentence. Its phrases and explanations will appear here.", id: "Setelah membuka teks, pilih satu kalimat. Frasa dan penjelasannya akan tampil di sini." })}</p></div>}
         <details className="reader-about"><summary>{t({ en: "About analysis and saved results", id: "Tentang analisis dan penyimpanan" })}</summary><p>{t({ en: "For your own text, the selected sentence and nearby context are sent to AI. The original text is not rewritten. Up to 40 analyses are saved in this browser and reused for the same context and language. The draft stays in this tab's session. AI explanations can be mistaken.", id: "Untuk teks sendiri, kalimat terpilih dan konteks di sekitarnya dikirim ke AI. Teks asli tidak ditulis ulang. Hingga 40 analisis disimpan di browser dan dipakai ulang untuk konteks serta bahasa yang sama. Draf tersimpan selama sesi tab ini. Penjelasan AI bisa keliru." })}</p></details>
       </div>
     </aside>
