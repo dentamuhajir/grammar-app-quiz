@@ -3,6 +3,7 @@ import { SUBJECTS } from "../data/subjects";
 import { AGREEMENT_FORMS, AGREEMENT_PATTERNS, AGREEMENT_SUBJECTS } from "./agreementBlueprint";
 import { agreementSelections, generateAgreementQuestion } from "./agreementGenerator";
 import { BASICS_POOL, type BasicsFilter, type BasicsQuestion, type BasicsTopic } from "./engine";
+import { questionPattern, type QuestionPatternFilter } from "./questionPatterns";
 
 /** Basic study/studies is covered by the pilot; all special agreement cases stay curated. */
 export const REPLACED_AGREEMENT_IDS: ReadonlySet<string> = new Set(["topic-agreement-third-person"]);
@@ -60,11 +61,13 @@ function agreementCycle(random: () => number): () => BasicsQuestion {
 }
 
 /** Session-owned stream. Call only to advance; retain its current result across renders. */
-export function createTopicQuestionCycle(filter: BasicsFilter, random: () => number = Math.random): () => BasicsQuestion {
+export function createTopicQuestionCycle(filter: BasicsFilter, random: () => number = Math.random, pattern: QuestionPatternFilter = "all"): () => BasicsQuestion {
+  if (pattern !== "all" && filter !== "questions") throw new RangeError("Question patterns require the Questions topic");
   const topics = filter === "all" ? Object.keys(BASICS_LABELS) as BasicsTopic[] : [filter];
   const nextTopic = shuffledBag(topics, random);
   const curated = new Map(topics.map(topic => [topic, shuffledBag(BASICS_POOL.filter(q =>
-    q.topic === topic && !(topic === "agreement" && REPLACED_AGREEMENT_IDS.has(q.id))), random)]));
+    q.topic === topic && !(topic === "agreement" && REPLACED_AGREEMENT_IDS.has(q.id))
+    && (pattern === "all" || questionPattern(q) === pattern)), random)]));
   const nextAgreement = agreementCycle(random);
   let dynamic = true;
   return () => {

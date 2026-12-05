@@ -24,6 +24,7 @@ import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
 import { ApplyPractice } from "./ApplyPractice";
 import { topicApplyFocus } from "../grammar/applyPractice";
+import { QUESTION_PATTERNS, questionPatternLabel, type QuestionPatternFilter } from "../grammar/basics/questionPatterns";
 
 export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
   { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
@@ -48,10 +49,24 @@ export function getTopicGroups(locale: Locale = "id") {
 }
 
 export function BasicsSession({ filter }: { filter: BasicsFilter }) {
+  const [pattern, setPattern] = useState<QuestionPatternFilter>("all");
+  const restorePatternFocus = useRef(false);
+  return <BasicsSessionContent key={`${filter}:${pattern}`} filter={filter} pattern={pattern}
+    restorePatternFocus={restorePatternFocus.current}
+    onPatternChange={value => { restorePatternFocus.current = true; setPattern(value); }} />;
+}
+
+function BasicsSessionContent({ filter, pattern, onPatternChange, restorePatternFocus }: {
+  filter: BasicsFilter; pattern: QuestionPatternFilter; onPatternChange: (pattern: QuestionPatternFilter) => void;
+  restorePatternFocus: boolean;
+}) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
+  const patternId = useId();
+  const patternPicker = useRef<HTMLSelectElement>(null);
+  useEffect(() => { if (restorePatternFocus) patternPicker.current?.focus(); }, [restorePatternFocus]);
   const [source, setSource] = useState(() => {
-    const next = createTopicQuestionCycle(filter);
+    const next = createTopicQuestionCycle(filter, Math.random, pattern);
     return { next, question: next() };
   });
   const [input, setInput] = useState("");
@@ -130,6 +145,14 @@ export function BasicsSession({ filter }: { filter: BasicsFilter }) {
   return (
     <>
       <div className="sentence-practice-column">
+      {filter === "questions" && <div className="question-pattern-picker">
+        <label htmlFor={patternId}>{t({ en: "Question pattern", id: "Pola pertanyaan" })}</label>
+        <select ref={patternPicker} id={patternId} value={pattern} onChange={event => onPatternChange(event.target.value as QuestionPatternFilter)}>
+          <option value="all">{t({ en: "All question patterns", id: "Semua pola pertanyaan" })}</option>
+          {QUESTION_PATTERNS.map(spec => <option key={spec.id} value={spec.id}>{questionPatternLabel(spec.id, locale)}</option>)}
+        </select>
+        <p className="note">{t({ en: "Practise one way of asking, then use “Try it yourself” to write your own question.", id: "Latih satu cara bertanya, lalu gunakan “Coba pakai sendiri” untuk merangkai pertanyaanmu." })}</p>
+      </div>}
       {desktop && <div className="sentence-workspace-toolbar">
         <h2 className="sentence-question-title">{t({ en: "Grammar topics drill", id: "Latihan topik grammar" })}</h2>
         <div className="sentence-session-progress" role="status" aria-label={t({ en: "Topic session progress", id: "Progres sesi topik" })} aria-atomic="true">

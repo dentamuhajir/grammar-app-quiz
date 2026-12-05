@@ -1,4 +1,5 @@
 import type { BasicsTopicGuide } from "./engine";
+import { QUESTION_GUIDE_ADDITIONS } from "./questionPatterns";
 import { example, groupedExample, token, type GuideExample, type GuideToken } from "./guideVisuals";
 
 const t = token;
@@ -74,7 +75,7 @@ export const BASICS_TOPIC_GUIDES_EN_EXTRA: Record<ExtraGuideTopic, BasicsTopicGu
   },
 
   questions: {
-    summary: "English questions invert the auxiliary and subject to ask for information, use indirect statement order in polite questions, and add question tags at the end to check confirmation.",
+    summary: "Choose a question pattern for its purpose: ask for information, check an expectation, seek an opinion or confirm news. Start with direct questions, then practise negative questions, indirect questions, tags and conversational confirmation.",
     rules: [
       rule(
         "Yes/No & WH- questions",
@@ -102,7 +103,7 @@ export const BASICS_TOPIC_GUIDES_EN_EXTRA: Record<ExtraGuideTopic, BasicsTopicGu
       ),
       rule(
         "Question tags & special exceptions",
-        "Positive statements take negative tags (She's ready, isn't she?), and negative statements take positive tags (They don't drive, do they?). Watch special tags: I am → aren't I?, Let's → shall we?, Everyone → they, and never/rarely/hardly take positive tags.",
+        "In the usual opposite-polarity pattern, positive statements take negative tags (She's ready, isn't she?), and negative statements take positive tags (They don't drive, do they?). Watch special tags: I am → aren't I?, Let's → shall we?, Everyone → they, and never/rarely/hardly take positive tags. Other conversational tag patterns can carry different meanings.",
         [t("Positive, "), t("negative tag?", "verb"), t(" · Negative, "), t("positive tag?", "verb")],
         [
           ex("correct", "Special tag for I am.", t("I'm on the list, "), t("aren't I", "verb"), t("?")),
@@ -111,13 +112,14 @@ export const BASICS_TOPIC_GUIDES_EN_EXTRA: Record<ExtraGuideTopic, BasicsTopicGu
       ),
       rule(
         "Indirect polite questions",
-        "After expressions like Could you tell me or Do you know, use statement word order (Subject + Verb) without do/does/did.",
+        "After expressions like Could you tell me or Do you know, the embedded clause uses statement word order (Subject + Verb), without question inversion. Embed yes/no questions with if or whether: Do you know if she is coming? Negative clauses can still need do-support: Do you know why she doesn't work here?",
         [t("Could you tell me + "), t("WH / if", "wh"), t(" + "), t("Subject + Verb?", "clause")],
         [
           ex("correct", "Statement order inside the clause.", t("Could you tell me "), t("where she works", "clause"), t("?")),
           ex("incorrect", "Avoid question inversion after Could you tell me.", t("Could you tell me "), t("where does she work", "error"), t("?")),
         ],
       ),
+      ...QUESTION_GUIDE_ADDITIONS.en,
     ],
     examples: [
       "Where did she go?",
@@ -125,6 +127,11 @@ export const BASICS_TOPIC_GUIDES_EN_EXTRA: Record<ExtraGuideTopic, BasicsTopicGu
       "I'm on the list, aren't I?",
       "Let's take a break, shall we?",
       "Could you tell me where she works?",
+      "Isn't she coming?",
+      "Do you know if she is coming?",
+      "Do you think she will join us?",
+      "You're moving to Bali?",
+      "Are you going to apply for the job?",
     ],
   },
 

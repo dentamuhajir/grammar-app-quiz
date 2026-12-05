@@ -11,6 +11,80 @@ import { SentenceStudyPanel } from "../src/ui/SentenceStudyPanel";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server.browser";
 import { readFileSync } from "node:fs";
+import { QUESTION_PATTERNS, QUESTION_PATTERN_QUESTIONS, questionPattern } from "../src/grammar/basics/questionPatterns";
+import { createTopicQuestionCycle } from "../src/grammar/basics/topicCycle";
+import { resolveBasicsQuestion } from "../src/grammar/basics/questionsEn";
+import { getBasicsTopicGuide } from "../src/grammar/basics/topicGuidesEn";
+import { topicApplyFocus } from "../src/grammar/applyPractice";
+
+test("Question Formation covers each pattern independently and preserves the mixed topic cycle", () => {
+  assert.equal(QUESTION_PATTERN_QUESTIONS.length, 16);
+  for (const { id } of QUESTION_PATTERNS) {
+    const expected = BASICS_POOL.filter(q => q.topic === "questions" && questionPattern(q) === id);
+    assert.ok(expected.length >= 2, id);
+    const next = createTopicQuestionCycle("questions", () => .4, id);
+    const firstCycle = Array.from({ length: expected.length }, () => next());
+    assert.deepEqual(new Set(firstCycle.map(q => q.id)), new Set(expected.map(q => q.id)), id);
+    assert.notEqual(next().id, firstCycle.at(-1)!.id, id);
+    for (const q of firstCycle) assert.equal(questionPattern(q), id);
+  }
+  assert.equal(questionPattern(question("question-formation-11")), "indirect");
+  assert.equal(questionPattern(question("ext-tag-am-i")), "tags");
+  assert.throws(() => createTopicQuestionCycle("articles", Math.random, "negative"), RangeError);
+  const nextAll = createTopicQuestionCycle("all", () => .5);
+  assert.equal(new Set(Array.from({ length: 28 }, () => nextAll().topic)).size, 28);
+});
+
+test("contextual questions accept natural alternatives but reject independent grammar and meaning errors", () => {
+  const cases: [string, string[], string[]][] = [
+    ["negative-be", ["isn't", "isn’t"], ["doesn't", "is not", "is"]],
+    ["negative-full", ["not"], ["don't", "won't"]],
+    ["indirect-if", ["if", "whether"], ["that", "where"]],
+    ["indirect-order", ["whether the train has left", "if the train has left"], ["whether has the train left", "the train has left"]],
+    ["opinion-think", ["she will"], ["will she", "if she will"]],
+    ["opinion-that", ["that", "-", "none"], ["if", "whether"]],
+    ["confirmation-moving", ["are moving"], ["moving are", "do move"]],
+    ["confirmation-negative", ["aren't", "are not"], ["don't", "isn't"]],
+    ["plans-be", ["are"], ["do", "will"]],
+    ["plans-nominal", ["be"], ["is", "being"]],
+    ["plans-wh", ["do"], ["doing", "did"]],
+  ];
+  for (const [key, accepted, rejected] of cases) for (const locale of ["id", "en"] as const) {
+    const q = resolveBasicsQuestion(question(`question-pattern-${key}`), locale);
+    assert.ok(q.context);
+    for (const value of accepted) assert.equal(checkBasicsAnswer(q, value), "correct", `${key}: ${value}`);
+    for (const value of rejected) assert.equal(checkBasicsAnswer(q, value), "incorrect", `${key}: ${value}`);
+  }
+});
+
+test("both question guides teach negative order, embedded clauses, intention and the limits of text intonation", () => {
+  for (const locale of ["id", "en"] as const) {
+    const guide = getBasicsTopicGuide("questions", locale);
+    const content = JSON.stringify(guide);
+    assert.match(content, /Isn't she coming/);
+    assert.match(content, /Is she not coming/);
+    assert.match(content, /Do you know if she is coming/);
+    assert.match(content, /Do you think/);
+    assert.match(content, /going to/);
+    assert.match(content, locale === "en" ? /does not assess spoken intonation/ : /tidak menilai intonasi lisan/);
+    assert.ok(guide.rules.every(rule => rule.visual?.examples.length));
+  }
+});
+
+test("AI application carries each Questions family and the source subtype rather than a generic answer task", () => {
+  const representatives = ["negative-be", "indirect-if", "opinion-think", "confirmation-moving", "plans-be"];
+  for (const key of representatives) {
+    const q = question(`question-pattern-${key}`);
+    const focus = topicApplyFocus(q);
+    assert.ok(focus.guidance.length <= 2000);
+    assert.ok(focus.guidance.includes(q.context!) === false); // Tutor context is localized to English.
+    assert.match(focus.guidance, /QUESTION/);
+    assert.equal(focus.reference, completedSentence(q));
+  }
+  assert.match(topicApplyFocus(question("ext-tag-am-i")).guidance, /specific tag subtype/);
+  assert.match(topicApplyFocus(question("ext-tag-am-i")).reference, /aren't I/);
+  assert.match(topicApplyFocus(question("question-pattern-confirmation-moving")).guidance, /never claim to assess spoken intonation/);
+});
 
 test("sentence structure and there/it topics provide guides and independent exercise decks", () => {
   for (const topic of ["sentenceStructure", "thereIt"] as const) {

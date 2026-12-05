@@ -5,6 +5,7 @@ import { BASICS_QUESTIONS_EN_BATCH_1 } from "./questionsEnBatch1";
 import { BASICS_QUESTIONS_EN_BATCH_2 } from "./questionsEnBatch2";
 import { BASICS_QUESTIONS_EN_BATCH_3 } from "./questionsEnBatch3";
 import { BASICS_QUESTIONS_EN_BATCH_4 } from "./questionsEnBatch4";
+import { QUESTION_PATTERN_QUESTIONS_EN } from "./questionPatterns";
 
 export type { BasicsQuestionEn } from "./questionsEnTypes";
 
@@ -13,6 +14,7 @@ export const BASICS_QUESTIONS_EN: Record<string, BasicsQuestionEn> = {
   ...BASICS_QUESTIONS_EN_BATCH_2,
   ...BASICS_QUESTIONS_EN_BATCH_3,
   ...BASICS_QUESTIONS_EN_BATCH_4,
+  ...QUESTION_PATTERN_QUESTIONS_EN,
 };
 
 export function resolveBasicsQuestion(q: BasicsQuestion, locale: Locale = "id"): BasicsQuestion {

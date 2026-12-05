@@ -4,6 +4,7 @@ import { ARTICLE_OVERRIDES, CURATED_QUESTIONS } from "./curated";
 import { EXPANSION_GUIDES, EXPANSION_QUESTIONS } from "./topicExpansion";
 import { EXTENDED_GUIDES, EXTENDED_QUESTIONS } from "./extended";
 import { STRUCTURE_GUIDES, STRUCTURE_QUESTIONS } from "./structures";
+import { QUESTION_GUIDE_ADDITIONS, QUESTION_PATTERN_QUESTIONS, type QuestionPattern } from "./questionPatterns";
 import { GERUND_GUIDE_VISUALS, type GuideVisual } from "./guideVisuals";
 import { MODAL_GUIDE_VISUALS, QUESTION_GUIDE_VISUALS } from "./foundationGuideVisuals";
 import { CONDITIONAL_GUIDE_VISUALS, CONJUNCTION_GUIDE_VISUALS, RELATIVE_GUIDE_VISUALS } from "./clauseGuideVisuals";
@@ -18,6 +19,7 @@ export const NO_WORD = "∅";
 export interface BasicsQuestion {
   id: string;
   topic: BasicsTopic;
+  questionPattern?: QuestionPattern;
   rule: string;
   prompt: string;
   context?: string;
@@ -2206,6 +2208,7 @@ export function buildQuestionPool(): BasicsQuestion[] {
 
   CURATED_QUESTIONS.forEach(add);
   EXPANSION_QUESTIONS.forEach(add);
+  QUESTION_PATTERN_QUESTIONS.forEach(add);
   return pool;
 }
 
@@ -2486,16 +2489,17 @@ export const BASICS_TOPIC_GUIDES: Record<BasicsTopic, BasicsTopicGuide> = {
     ],
   },
   questions: {
-    summary: "Pertanyaan memakai kata bantu dan kata tanya untuk meminta informasi, serta question tags di akhir kalimat untuk meminta konfirmasi.",
+    summary: "Pilih cara bertanya sesuai maksud: meminta informasi, memeriksa dugaan, meminta pendapat, atau mengonfirmasi kabar. Mulai dari pertanyaan langsung, lalu pelajari pola negatif, indirect questions, tags, dan konfirmasi dalam percakapan.",
     rules: [
-      { visual: QUESTION_GUIDE_VISUALS.tags, label: "Question tags & pengecualian khusus", detail: "Pernyataan positif diikuti tag negatif (She's ready, isn't she?) dan pernyataan negatif diikuti tag positif (They don't drive, do they?). Perhatikan bentuk khusus: I am → aren't I?, Let's → shall we?, Everyone/Someone → they (Everyone is here, aren't they?), serta kalimat dengan never/hardly/rarely memakai tag positif (He never complains, does he?)." },
       { visual: QUESTION_GUIDE_VISUALS.direct, label: "Yes/No dan Wh-", detail: "Letakkan kata bantu sebelum subjek: Does she work? Where does she work? Setelah do, does, dan did gunakan kata kerja dasar." },
       { visual: QUESTION_GUIDE_VISUALS.beModal, label: "Be dan modal", detail: "Letakkan be atau modal sebelum subjek: Are they ready? What can you do?" },
       { visual: QUESTION_GUIDE_VISUALS.who, label: "Who sebagai subjek", detail: "Who called you? menanyakan pelaku. Who did you call? menanyakan orang yang dihubungi." },
       { visual: QUESTION_GUIDE_VISUALS.prepositions, label: "Preposisi dan jumlah", detail: "Who are you waiting for? How many books? How much water?" },
-      { visual: QUESTION_GUIDE_VISUALS.indirect, label: "Indirect question", detail: "Setelah Could you tell me, gunakan urutan pernyataan: where she works." },
+      { visual: QUESTION_GUIDE_VISUALS.indirect, label: "Indirect question", detail: "Setelah Could you tell me atau Do you know, klausa di dalamnya memakai urutan pernyataan: where she works, bukan where does she work. Untuk pertanyaan yes/no gunakan if atau whether: Do you know if she is coming?" },
+      { visual: QUESTION_GUIDE_VISUALS.tags, label: "Question tags & pengecualian khusus", detail: "Pada pola konfirmasi awal, pernyataan positif diikuti tag negatif (She's ready, isn't she?) dan pernyataan negatif diikuti tag positif (They don't drive, do they?). Perhatikan bentuk khusus: I am → aren't I?, Let's → shall we?, Everyone/Someone → they (Everyone is here, aren't they?), serta never/hardly/rarely memakai tag positif (He never complains, does he?). Pola tag lain dalam percakapan dapat membawa makna berbeda." },
+      ...QUESTION_GUIDE_ADDITIONS.id,
     ],
-    examples: ["Where did she go?", "Who called you?", "I'm on the list, aren't I?", "Let's take a break, shall we?", "Could you tell me where she works?"],
+    examples: ["Where did she go?", "Who called you?", "Isn't she coming?", "Do you know if she is coming?", "Do you think she will join us?", "I'm on the list, aren't I?", "Let's take a break, shall we?", "Could you tell me where she works?", "You're moving to Bali?", "Are you going to apply for the job?"],
   },
   plurals: {
     summary: "Singular & Plural mengatur perubahan kata benda dari tunggal menjadi jamak, termasuk kata benda tak terhitung (uncountable) dan kata benda yang selalu jamak.",

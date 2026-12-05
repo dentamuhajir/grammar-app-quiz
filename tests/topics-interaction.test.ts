@@ -6,6 +6,8 @@ import { LocaleProvider, useLocale } from "../src/i18n/LocaleContext";
 import { BasicsPractice } from "../src/ui/BasicsPractice";
 import { agreementSelections, generateAgreementQuestion } from "../src/grammar/basics/agreementGenerator";
 import { BASICS_POOL } from "../src/grammar/basics/engine";
+import { QUESTION_PATTERNS, questionPattern } from "../src/grammar/basics/questionPatterns";
+import { ApplyPractice } from "../src/ui/ApplyPractice";
 
 // These tests run real React components and handlers, not browser layout or native events.
 function environment(desktop: boolean) {
@@ -64,6 +66,37 @@ const answerFor = (value: string) => {
   assert.ok(q, value);
   return q.answer;
 };
+
+test("Question Formation selects each family, resets its session and keeps the chosen pattern across language changes", () => {
+  const restore = environment(true);
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    renderer = mount(); const r = renderer;
+    act(() => r.root.findByProps({ type: "radio", value: "questions" }).props.onChange());
+    for (const { id } of QUESTION_PATTERNS) {
+      const picker = () => byClass(r, "question-pattern-picker")[0].findByType("select");
+      act(() => picker().props.onChange({ target: { value: id } }));
+      assert.match(progress(r), /^0 (completed|selesai)0 streak$/);
+      assert.equal(input(r).props.value, "");
+      const before = prompt(r);
+      const q = BASICS_POOL.find(q => q.prompt === before)!;
+      assert.equal(questionPattern(q), id);
+      type(r, answerFor(before)); submit(r);
+      const focus = r.root.findByType(ApplyPractice).props.focus;
+      assert.ok(focus.guidance);
+      assert.equal(focus.reference.includes("___"), false);
+      click(r.root.findByProps({ id: "test-locale" }));
+      assert.equal(picker().props.value, id);
+      assert.equal(prompt(r), before);
+      assert.equal(input(r).props.value, q.answer);
+      assert.match(progress(r), /^1 (completed|selesai)1 streak$/);
+      assert.equal(r.root.findByType(ApplyPractice).props.focus.guidance, focus.guidance);
+    }
+  } finally {
+    if (renderer) act(() => renderer!.unmount());
+    restore();
+  }
+});
 
 test("desktop Topics preserves active exercises and progress across input, hints, locales, reveal, skip, and filters", () => {
   const restore = environment(true);

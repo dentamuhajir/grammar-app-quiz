@@ -107,9 +107,10 @@ export const QUESTION_GUIDE_VISUALS = {
   },
   indirect: {
     collapsible: true,
-    formula: [t("Could you tell me + "), t("WH", "wh"), t(" + "), t("subjek", "subject"), t(" + "), t("verb", "verb"), t("?")],
+    formula: [t("Could you tell me / Do you know + "), t("WH / if / whether", "wh"), t(" + "), t("subjek", "subject"), t(" + "), t("verb", "verb"), t("?")],
     examples: [ex("correct", "Bagian setelah where memakai urutan pernyataan she works.", t("Could you tell me "), t("where", "wh"), t(" "), t("she", "subject"), t(" "), t("works", "verb"), t("?")),
-      ex("incorrect", "Jangan gunakan inversi pertanyaan langsung dalam klausa setelah where.", t("Could you tell me where "), t("does she work", "error"), t("?"))],
+      ex("incorrect", "Jangan gunakan inversi pertanyaan langsung dalam klausa setelah where.", t("Could you tell me where "), t("does she work", "error"), t("?")),
+      ex("correct", "Pertanyaan yes/no memakai if atau whether dengan urutan pernyataan.", t("Do you know "), t("if", "connector"), t(" "), t("she is coming", "clause"), t("?"))],
   },
 } satisfies Record<string, GuideVisual>;
 

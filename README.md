@@ -125,8 +125,7 @@ sesi selama soal asal masih aktif; berpindah soal memulai sesi baru.
 ### Grammar Topics
 
 Latihan isian untuk mengenali aturan sebelum menerapkannya dalam kalimat.
-Tersedia **403 soal pada 15 topik**, yang dapat dikerjakan per topik atau dalam
-mode Campuran.
+Tersedia **28 topik**, yang dapat dikerjakan per topik atau dalam mode Campuran.
 
 Topiknya meliputi Articles, Prepositions, Singular & Plural, Pronouns & Possessives,
 Quantifiers, Comparatives & Superlatives, Adjectives & Adverbs, Gerund & Infinitive,
@@ -143,6 +142,17 @@ latihan *Common Verbs in Context* membahas makna get, have, take, dan go.
 Pengguna mengetik kata atau frasa, menekan **Periksa jawaban**, lalu membaca
 penjelasan bahasa Indonesia. Petunjuk soal tersedia setelah percobaan yang belum
 tepat. Badge topik membuka panduan aturan dan contoh materi.
+
+**Question Formation** menyediakan pilihan pola: pertanyaan langsung Yes/No & WH,
+pertanyaan negatif, indirect questions, pengantar opini, question tags,
+konfirmasi dengan urutan pernyataan, dan rencana dengan be going to. Pilih satu
+pola atau campurkan semuanya. Mengganti pola memulai sesi topik baru; mengganti
+bahasa mempertahankan soal, jawaban dan progres. Materi ID/EN dan 16 soal tambahan
+menjelaskan konteks serta makna, termasuk urutan not dan perbedaan think dengan
+know if/whether. Pertanyaan konfirmasi dalam teks tidak menilai intonasi lisan.
+Setelah soal selesai, **Coba pakai sendiri · AI** meminta pengguna menyusun
+pertanyaan sesuai pola dan subjenis soal asal, bukan sekadar menjawab pertanyaan
+tutor. Sentence Practice tetap memakai cakupan generator yang sudah ada.
 
 ### Pakai dalam kalimat
 

@@ -44,6 +44,60 @@ test("valid language without the target invites development without inventing a 
   assert.equal(review.nextHint, "");
 });
 
+test("question-writing instructions preserve the question family and never claim to hear text intonation", () => {
+  for (const label of ["Negative questions", "Indirect questions", "Question tags", "Statement questions"]) {
+    const questionFocus = { label, guidance: "Write the target question to a character in a new situation.", reference: "You are leaving?" };
+    const opening = prepareApplyPractice({ ...start, focus: questionFocus });
+    const review = prepareApplyPractice({ ...turn, focus: questionFocus });
+    for (const exercise of [opening, review]) {
+      assert.deepEqual(exercise.context.focus, questionFocus);
+      assert.match(exercise.instructions, /rather than answer a question you ask/);
+      assert.match(exercise.instructions, /another family can be a missing target, not a language error/);
+      assert.match(exercise.instructions, /never spoken intonation/);
+    }
+  }
+});
+
+test("the app fixes question-writing tasks and hints while AI supplies new situations", () => {
+  const situation = "Your friend has just announced a move to a new city, which surprises you.";
+  for (const pattern of ["direct", "negative", "indirect", "opinion", "tags", "confirmation", "plans"]) {
+    const questionFocus = { ...focus, questionPattern: pattern };
+    const opening = prepareApplyPractice({ ...start, focus: questionFocus });
+    assert.deepEqual(opening.schema.required, ["situation"]);
+    assert.equal("reference" in opening.context.focus, false);
+    assert.match(opening.instructions, /QUESTION-WRITING/);
+    const prompt = opening.parse({ situation });
+    assert.ok(prompt.question.startsWith(situation));
+    assert.match(prompt.question, /Write|Confirm/);
+    assert.ok(prompt.hint);
+    assert.throws(() => opening.parse({ situation: "Isn't she coming?" }));
+    const exercise = prepareApplyPractice({ ...turn, focus: questionFocus, ...prompt });
+    const review = exercise.parse({ ...met, nextSituation: "Your friend explains they have already arranged a job in the new city." });
+    assert.match(review.nextQuestion, /job in the new city/);
+    assert.equal(review.nextHint, prompt.hint);
+    assert.throws(() => exercise.parse({ ...met, nextSituation: "Are you leaving?" }));
+    if (pattern === "confirmation") {
+      assert.match(prompt.question, /Do not add a question tag/);
+      assert.doesNotMatch(prompt.hint, /aren't you/);
+    }
+  }
+  const tag = prepareApplyPractice({ ...start, focus: { ...focus, questionPattern: "tags", questionTagType: "amI" } }).parse({ situation });
+  assert.match(tag.question, /I am/);
+  assert.match(tag.hint, /aren't I/);
+  for (const [reference, expected] of [["Do you know if she is coming?", /indirect yes\/no.*if or whether/],
+    ["Could you tell me where she works?", /with where/]]) {
+    const prompt = prepareApplyPractice({ ...start, focus: { ...focus, reference, questionPattern: "indirect" } }).parse({ situation });
+    assert.match(prompt.question, expected);
+  }
+  for (const [reference, expected] of [["Who called you?", /Who as the subject/], ["Who did you call?", /Who and the auxiliary did/],
+    ["Does she work here?", /does before the subject/]]) {
+    const prompt = prepareApplyPractice({ ...start, focus: { ...focus, reference, questionPattern: "direct" } }).parse({ situation });
+    assert.match(prompt.question, expected);
+  }
+  for (const change of [{ questionPattern: "other" }, { questionPattern: "tags", questionTagType: "other" },
+    { questionPattern: "direct", questionTagType: "amI" }]) assert.equal(prepareApplyPractice({ ...start, focus: { ...focus, ...change } }), null);
+});
+
 test("self-repair stays on the same question and success needs actual evidence", () => {
   const exercise = prepareApplyPractice(turn);
   assert.deepEqual(exercise.parse(met), met);
