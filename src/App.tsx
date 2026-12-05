@@ -198,12 +198,6 @@ function AppContent() {
     window.scrollTo(0, 0);
   }
 
-  function openChangelog() {
-    setAboutOpen(false);
-    selectMode("changelog");
-    window.scrollTo(0, 0);
-  }
-
   const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Main navigation", id: "Navigasi utama" })}>
     <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
       {NAV_MODES.map((mode) => (
@@ -336,7 +330,7 @@ function AppContent() {
       </div>}
 
       <InstallPrompt showInstall={!desktop} />
-      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} onOpenChangelog={openChangelog} />
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       {!desktop && navigation}
     </div>
   );

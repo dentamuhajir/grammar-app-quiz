@@ -134,8 +134,8 @@ test("About tells the creator's story in both languages with direct routes and n
     const modal = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(AboutDialog, { open: true, onClose() {} })));
     assert.match(modal, /<dialog/);
     assert.match(modal, /aria-labelledby="about-dialog-title"/);
-    assert.match(modal, /Denta Muhajir/);
-    assert.ok(modal.includes(ABOUT_CONTENT[locale].shortStory.slice(0, 30)));
+    assert.match(modal, /Built by <strong>Denta Muhajir<\/strong> · 2026/);
+    assert.ok(modal.includes(ABOUT_CONTENT.en.shortStory.slice(0, 30)));
     assert.equal(renderToStaticMarkup(createElement(AboutDialog, { open: false, onClose() {} })), "");
     const schema = aboutStructuredData(locale, "https://grammardrill.online/", `https://grammardrill.online${buildAppHref(locale, "about")}`);
     assert.equal(schema["@type"], "AboutPage");

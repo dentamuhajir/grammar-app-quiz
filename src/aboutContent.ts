@@ -1,14 +1,15 @@
 import type { Locale } from "./i18n";
 
 export const CREATOR_NAME = "Denta Muhajir";
+export const ABOUT_YEAR = 2026;
 export const PROJECT_REPOSITORY = "https://github.com/dentamuhajir/grammar-app-quiz";
 
 export const ABOUT_CONTENT = {
   en: {
     title: "About Grammar Drill",
-    badge: "Non-profit learning project",
+    badge: "Free learning project",
     headline: "Seeing how English fits together.",
-    summary: "Grammar Drill is a free app for understanding English grammar through connected sentence patterns and interactive practice. Explore tenses and grammar topics, examine texts you read, and practice through writing and conversation.",
+    summary: "Grammar Drill is a free app for understanding English grammar through connected sentence patterns and interactive practice. Drill grammar topics, explore all 12 tenses live, study real-life playbooks, and analyze English passages in Reading Lab.",
     storyTitle: "Why I built this",
     story: [
       "I studied English through books and private lessons. I learned individual rules, but I still struggled to see the bigger picture.",
@@ -16,28 +17,28 @@ export const ABOUT_CONTENT = {
       "I also found it difficult to study consistently alongside work. I wanted a learning app that felt comfortable to read and easy to return to wherever I was, so I could make use of small pockets of time throughout the day.",
       "I built Grammar Drill to explore those connections: the pattern of a sentence, the meaning it expresses, and the context in which it is used. I wanted a place I could return to for short learning sessions whenever I had a little time. It began with my own need to understand, and I am sharing it freely in the hope that it helps other learners too.",
     ],
-    shortStory: "I learned grammar rule by rule, but the pieces never quite fit together. I built Grammar Drill to help connect the puzzle through clear explanations, sentence patterns, and short, practical sessions.",
+    shortStory: "Grammar felt like scattered rules until I started focusing on real sentence patterns. Grammar Drill connects the pieces through clear guides and quick practice.",
     shortPurpose: "A personal, non-profit learning project, shared freely to help others learn too.",
     approachTitle: "From separate rules to connected practice",
     approach: [
       { title: "See the connections", detail: "Explore how tenses, sentence structures, and word patterns work together instead of studying each rule in isolation." },
       { title: "Learn in context", detail: "Look at a phrase in a real passage or a practical situation, then connect it to an explanation and related material." },
-      { title: "Try it yourself", detail: "Build sentences, write stories, and practice asking and answering questions. Use feedback to revisit what is still unclear." },
+      { title: "Try it yourself", detail: "Build sentences, fill in grammar patterns, compare all 12 tenses, and test your own sentences with guided feedback." },
     ],
     purposeTitle: "Built for learning. Shared freely.",
     purpose: "Grammar Drill is a personal, non-profit project created for learning, without a commercial purpose. It is free to use, and I hope it helps anyone who has felt the same need for a clearer picture of English.",
     aiTitle: "A learning aid, still growing",
     ai: "Some features use AI to analyze text and provide feedback. AI explanations can be mistaken, and these features depend on an internet connection and the availability of the service. This project will continue to improve through learning, corrections, and feedback.",
-    credit: "Created by",
+    credit: "Built by",
     feedback: "Feedback & issues",
-    fullStory: "Full story & project details",
+    fullStory: "Read the full story",
     start: "Start practicing",
   },
   id: {
     title: "Tentang Grammar Drill",
-    badge: "Proyek pembelajaran non-profit",
+    badge: "Proyek belajar gratis",
     headline: "Melihat bagaimana bahasa Inggris saling terhubung.",
-    summary: "Grammar Drill adalah aplikasi gratis untuk memahami grammar bahasa Inggris melalui pola kalimat yang saling terhubung dan latihan interaktif. Pelajari tenses dan topik grammar, bedah teks bacaan, lalu praktikkan lewat menulis dan percakapan.",
+    summary: "Grammar Drill adalah aplikasi gratis untuk memahami grammar bahasa Inggris melalui pola kalimat yang saling terhubung dan latihan interaktif. Latih topik grammar, eksplorasi 12 tenses secara langsung, pelajari Playbooks, dan bedah bacaan di Reading Lab.",
     storyTitle: "Mengapa saya membuatnya",
     story: [
       "Saya belajar bahasa Inggris melalui buku dan les privat. Saya mempelajari berbagai aturan, tetapi masih kesulitan melihat gambaran besarnya.",
@@ -45,13 +46,13 @@ export const ABOUT_CONTENT = {
       "Saya juga kesulitan belajar secara konsisten di sela pekerjaan. Saya ingin aplikasi belajar yang nyaman dibaca dan mudah dibuka kembali di mana pun saya berada, supaya waktu luang singkat sepanjang hari bisa dimanfaatkan untuk belajar.",
       "Saya membuat Grammar Drill untuk menelusuri hubungan itu: pola sebuah kalimat, makna yang ingin disampaikan, dan konteks penggunaannya. Saya ingin punya tempat belajar yang bisa dibuka kembali untuk sesi singkat ketika ada sedikit waktu luang. Proyek ini berawal dari kebutuhan saya sendiri untuk memahami, lalu saya bagikan secara gratis dengan harapan bisa membantu orang lain yang sedang belajar juga.",
     ],
-    shortStory: "Saya mempelajari aturan grammar satu per satu, tetapi potongan-potongannya belum terasa menyatu. Saya membuat Grammar Drill untuk membantu menyatukan puzzle itu melalui penjelasan yang jelas, pola kalimat, dan sesi latihan singkat yang praktis.",
+    shortStory: "Grammar terasa seperti aturan yang terpisah sampai saya fokus pada pola kalimat nyata. Grammar Drill menghubungkan semuanya lewat panduan jelas dan latihan singkat.",
     shortPurpose: "Proyek pembelajaran pribadi non-profit, dibagikan gratis untuk membantu orang lain belajar juga.",
     approachTitle: "Dari aturan yang terpisah menuju latihan yang terhubung",
     approach: [
       { title: "Lihat hubungannya", detail: "Pelajari bagaimana tenses, struktur kalimat, dan pola kata bekerja bersama, bukan hanya mempelajari setiap aturan secara terpisah." },
       { title: "Pahami dalam konteks", detail: "Lihat frasa dalam bacaan atau situasi sehari-hari, lalu hubungkan dengan penjelasan dan materi yang sesuai." },
-      { title: "Coba sendiri", detail: "Susun kalimat, tulis cerita, serta berlatih bertanya dan menjawab. Gunakan umpan balik untuk meninjau hal yang masih belum jelas." },
+      { title: "Coba sendiri", detail: "Susun kalimat, isi pola grammar, bandingkan 12 tenses, lalu uji kalimatmu sendiri dengan masukan terarah." },
     ],
     purposeTitle: "Dibuat untuk belajar. Dibagikan secara gratis.",
     purpose: "Grammar Drill adalah proyek pribadi non-profit yang dibuat untuk pembelajaran, tanpa tujuan komersial. Aplikasi ini gratis digunakan, dengan harapan dapat membantu siapa pun yang juga ingin melihat gambaran bahasa Inggris dengan lebih jelas.",

@@ -55,25 +55,28 @@ const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preven
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
 
-test("Changelog opens through About on desktop and mobile and returns to the learner's draft", () => {
+test("About dialog hides Changelog while direct /changelog URL visits remain accessible in both locales", () => {
   for (const desktop of [true, false]) {
     const env = environment(desktop); let r: ReactTestRenderer | undefined;
     try {
       r = mountApp();
-      edit(r, "sentence-answer", "Keep this practice draft");
       click(byClass(r, "about-info-button")[0]);
-      click(byClass(r, "changelog-link")[0]);
-      assert.equal(env.location.pathname, "/id/changelog");
-      assert.equal(byClass(r, "changelog-page").length, 1);
-      assert.equal(r.root.findAllByProps({ id: "sentence-answer" }).length, 0);
-      const back = byClass(r, "changelog-page-nav")[0].findAllByType("a")[0];
-      click(back);
-      assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "Keep this practice draft");
-      act(() => env.back());
-      assert.equal(byClass(r, "changelog-page").length, 1);
-      click(r.root.findByProps({ id: "test-locale" }));
-      assert.equal(env.location.pathname, "/changelog");
+      assert.equal(byClass(r, "about-story-card").length, 1);
+      assert.equal(byClass(r, "changelog-link").length, 0);
     } finally { if (r) act(() => r!.unmount()); env.restore(); }
+
+    const directEnv = environment(desktop, "/id/changelog"); let dr: ReactTestRenderer | undefined;
+    try {
+      dr = mountApp();
+      assert.equal(directEnv.location.pathname, "/id/changelog");
+      assert.equal(byClass(dr, "changelog-page").length, 1);
+      click(dr.root.findByProps({ id: "test-locale" }));
+      assert.equal(directEnv.location.pathname, "/changelog");
+      const back = byClass(dr, "changelog-page-nav")[0].findAllByType("a")[0];
+      click(back);
+      assert.equal(directEnv.location.pathname, "/");
+      assert.ok(dr.root.findByProps({ id: "sentence-answer" }));
+    } finally { if (dr) act(() => dr!.unmount()); directEnv.restore(); }
   }
 });
 
