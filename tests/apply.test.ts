@@ -162,11 +162,9 @@ test("opening and closing a Topics follow-up preserves its answer, active questi
     const q = agreementSelections({ form: "all" }).map(s => generateAgreementQuestion(s)).find(q => q.prompt === originalPrompt)!;
     act(() => r.root.findByProps({ id: "basics-answer" }).props.onChange({ target: { value: q.answer } }));
     act(() => byClass(r, "basics-answer-form")[0].props.onSubmit({ preventDefault() {} }));
-    const progress = text(byClass(r, "sentence-session-progress")[0]);
     await click(button(r, "Coba pakai sendiri"));
     await click(r.root.findByProps({ className: "sheet-close" }));
     assert.equal(text(byClass(r, "basics-prompt")[0]), originalPrompt);
     assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, q.answer);
-    assert.equal(text(byClass(r, "sentence-session-progress")[0]), progress);
   } finally { if (renderer) act(() => renderer!.unmount()); restore(); }
 });

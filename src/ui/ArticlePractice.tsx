@@ -547,7 +547,7 @@ function ArticleQuiz({ mode, onBack }: { mode: ArticleMode; onBack: () => void }
         onClick={() => setFiltersOpen(true)}
       >
         <span className="filter-toggle-text">
-          <span className="filter-toggle-label">Filter Article Lab</span>
+          <span className="filter-toggle-label">Filter Reading Lab</span>
           <span className="filter-toggle-summary">{filterSummary(filter)}</span>
         </span>
         <span className="filter-pill-action">⚙ Pilih</span>
@@ -561,7 +561,7 @@ function ArticleQuiz({ mode, onBack }: { mode: ArticleMode; onBack: () => void }
       <BottomSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title="Filter Article Lab"
+        title="Filter Reading Lab"
       >
         <div className="sheet-form">
           <label htmlFor="article-mode-filter">

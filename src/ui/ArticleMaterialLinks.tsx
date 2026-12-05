@@ -1,10 +1,10 @@
 import type { GrammarHighlight } from "../grammar/articles/reader";
 import { normalizeMaterialReferences } from "../grammar/articles/materialCatalog.js";
 import { BASICS_LABELS, TENSE_LABELS } from "../grammar/labels";
-import { buildAppHref, getAppBase, type RouteDetail } from "../routing";
+import { buildAppHref, getAppBase, type RouteDetail, type PracticeRouteOptions } from "../routing";
 import { useLocale } from "../i18n/LocaleContext";
 
-export type NavigateArticleMaterial = (mode: "basics" | "explorer", detail: RouteDetail) => void;
+export type NavigateArticleMaterial = (mode: "basics" | "explorer", detail: RouteDetail, options?: PracticeRouteOptions) => void;
 
 export function ArticleMaterialLinks({ note, onNavigate }: { note: GrammarHighlight; onNavigate?: NavigateArticleMaterial }) {
   const { locale, t } = useLocale();
@@ -20,11 +20,12 @@ export function ArticleMaterialLinks({ note, onNavigate }: { note: GrammarHighli
     <strong>{t({ en: "Learn more", id: "Pelajari lebih lanjut" })}</strong>
     {links.map(link => {
       const mode = link.kind === "topic" ? "basics" : "explorer";
+      const options: PracticeRouteOptions | undefined = link.kind === "topic" ? { view: "guide" } : undefined;
       const name = link.kind === "topic" ? BASICS_LABELS[link.id] : TENSE_LABELS[link.id];
-      return <a key={`${link.kind}-${link.id}`} href={buildAppHref(locale, mode, getAppBase(), link.id)} onClick={event => {
+      return <a key={`${link.kind}-${link.id}`} href={buildAppHref(locale, mode, getAppBase(), link.id, options)} onClick={event => {
         if (!onNavigate || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        onNavigate(mode, link.id);
+        onNavigate(mode, link.id, options);
       }}><span>{link.kind === "topic" ? t({ en: "Grammar topic", id: "Topik grammar" }) : "Tenses Explorer"}</span>{name} →</a>;
     })}
   </nav>;

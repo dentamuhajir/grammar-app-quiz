@@ -8,22 +8,54 @@ dan menulis kalimat berdasarkan situasi baru.
 
 ## Fitur utama
 
+Chat dan Stories sementara disembunyikan dari navigasi, termasuk tombol menuju
+Chat dari Playbooks. Reading Lab (sebelumnya Articles) tetap tersedia. Latihan inline **Coba pakai sendiri · AI**
+tetap dapat digunakan setelah menyelesaikan soal.
+
+Urutan menu utama: **Practice → Tenses → Playbooks → Reading Lab**. Pada mobile,
+Practice berada di navigasi bawah dan tiga fitur lain tersedia melalui pemilih
+fitur. Reading Lab memakai ikon dokumen dengan kaca pembesar. Nama baru tetap
+memakai URL `/sentences/...` dan `/articles`; tautan lama tetap berlaku.
+
 ### Tema tampilan
 
 Ikon di kanan logo menyediakan pilihan **Ikuti perangkat**, **Terang**, dan
 **Gelap**. Tema awal mengikuti perangkat dan pilihan terakhir disimpan secara lokal.
 Tema berlaku pada seluruh fitur, kartu soal, kotak jawaban, modal, dan navigasi.
 
-### Sentence Practice
+### Practice
 
-Halaman awal untuk berlatih menulis kalimat lengkap. Generator mencakup 12 tense,
+Pusat latihan untuk isian dan penulisan kalimat lengkap. Generator mencakup 12 tense,
 jenis verbal/nominal/passive, serta bentuk positif, negatif, Yes/No, dan WH-question.
 Tersedia 32 subjek dan 80 kata kerja dengan bentuk V1/V2/V3 yang dicatat secara eksplisit.
 Subjek mencakup kata ganti, nama orang, pasangan nama, dan frasa dengan keterangan.
 
-Pengaturan dibuka melalui ringkasan di atas soal. Fokus dikelompokkan menjadi
-Kalimat dasar, Pola kata, dan Hubungan antarklausa. Pilihan paket berada di dalam
-pengaturan Latihan umum: Dasar, Sehari-hari, Lebih lengkap, dan Semua tense.
+Sidebar dan panel mobile memisahkan **Latihan Tense** (General Practice lama),
+**Campuran Topik**, dan 28 topik dalam enam kategori grammar. Jenis latihan
+**Isian** atau **Susun kalimat** mengikuti dukungan topik yang dipilih. Topik
+Passive Voice dan Question Formation juga menyediakan pintasan ke Latihan Tense
+dengan filter terkait. Menu utama memakai satu **Practice**; alamat Topics lama
+tetap dikenali untuk tautan yang sudah ada.
+
+URL topik tetap memakai jalur `/sentences`: `/sentences/articles/fill-in` untuk Isian,
+`/sentences/modals/build` untuk Susun, dan `/sentences/mixed` untuk Campuran
+Topik. Versi Indonesia memakai awalan `/id`. Tautan Topics/fokus lama otomatis
+dinormalisasi ke jalur baru. **Pelajari** dari Reading Lab/Playbooks membuka materi
+melalui `view=guide`; **Latihan** membuka soal terkait. Tombol kembali menjaga
+bacaan atau Playbook asal selama sesi aplikasi. Filter yang diterapkan dan pola
+pertanyaan dapat dipulihkan melalui URL, termasuk ketika berganti bahasa atau
+memakai back/forward. Rincian ada di [catatan migrasi](docs/migrasi-topics-sentences.md).
+
+Selama tab aplikasi tetap terbuka, soal aktif, draft, hasil pemeriksaan, hint,
+dan pilihan pola dipulihkan saat berpindah topik atau Isian/Susun. Tampilan hitungan
+completed/streak dan kontrol musik latar sudah dihapus.
+Konteks dan Terjemahkan menyimpan draft masing-masing. Kembali dari Reading Lab atau
+Playbooks melalui menu Practice melanjutkan latihan terakhir. Sesi inline AI
+juga mengikuti soal asal. Memuat ulang halaman memulai sesi baru; preferensi
+latihan tetap disimpan di browser.
+
+Pengaturan dibuka melalui ringkasan di atas soal. Paket Latihan Tense mencakup
+Dasar, Sehari-hari, Lebih lengkap, dan Semua tense.
 Paket Dasar menjadi awal dengan Present Simple verbal/nominal positif.
 Paket Sehari-hari memilih Present Simple, Past Simple, Present Continuous,
 dan Future Simple; Lebih lengkap menambahkan Present Perfect dan Past Continuous.
@@ -129,7 +161,7 @@ endpoint roleplay dan konfigurasi Groq/Gemini yang sama, memerlukan koneksi,
 dan tidak mengubah skor latihan utama. Menutup lalu membuka panel mempertahankan
 sesi selama soal asal masih aktif; berpindah soal memulai sesi baru.
 
-### Grammar Topics
+### Isian per topik
 
 Latihan isian untuk mengenali aturan sebelum menerapkannya dalam kalimat.
 Tersedia **28 topik**, yang dapat dikerjakan per topik atau dalam mode Campuran.
@@ -234,9 +266,9 @@ belajar. Misalnya, skenario kelompok belajar dimulai dengan
 Tutor AI menggunakan Groq untuk memberi koreksi dan pertanyaan lanjutan. Jika
 Groq tidak tersedia, server mencoba Gemini dengan konteks percakapan yang sama.
 
-### Article Lab
+### Reading Lab
 
-**Bedah teks sendiri** membuka Article Lab. Tempel artikel bahasa Inggris, pilih
+**Bedah teks sendiri** membuka Reading Lab. Tempel artikel bahasa Inggris, pilih
 kalimat, lalu ketuk frasa yang disorot untuk membaca penjelasannya dalam bahasa
 Indonesia. Analisis memakai endpoint `/api/article` dan `GROQ_API_KEY` di server.
 Teks contoh memiliki penjelasan bawaan dan bisa dicoba secara offline.
@@ -303,6 +335,11 @@ Buka alamat lokal yang ditampilkan Vite.
 | `npm run build` | Memeriksa TypeScript dan membuat build produksi di `dist/` |
 | `npm run preview` | Membuka build produksi secara lokal |
 
+Build GitHub Pages memakai `DEPLOY_TARGET=ghpages`. Build ini menghasilkan
+`404.html` untuk membuka ulang tautan langsung melalui root aplikasi dan
+memulihkan path, query, serta hash sebelum render pertama. Tujuan pemulihan
+dibatasi pada origin dan base aplikasi. Vercel memakai rewrite pada `vercel.json`.
+
 ## Offline, suara, dan tutor AI
 
 Pemeriksaan Sentence Practice dan Grammar Topics serta materi Tenses Explorer
@@ -337,6 +374,17 @@ Panduan menambah artikel tersedia di [Panduan Article Lab](PANDUAN_ARTICLE_LAB.m
 Riwayat pengembangan sejak versi pertama tersedia di [CHANGELOG.md](CHANGELOG.md).
 
 ## Tentang proyek dan pembuat
+
+Halaman **Changelog** tersedia di `/changelog` (EN) dan `/id/changelog` (ID).
+Tautannya ada di panel Tentang, halaman Tentang, dan bagian bawah pemilih fitur
+mobile. Kembali ke Practice dari Changelog melanjutkan draft selama sesi aplikasi
+masih hidup. Catatan perubahan saat ini ditulis dalam bahasa Indonesia; antarmuka
+halaman tersedia dalam kedua bahasa.
+
+Isi halaman berasal langsung dari [CHANGELOG.md](CHANGELOG.md). Tambahkan catatan
+baru pada bagian **Belum dirilis**; pindahkan ke entri bertanggal ketika benar-benar
+dirilis. Versi aplikasi mengikuti `package.json`. Build menghasilkan HTML lengkap
+untuk kedua bahasa, sehingga riwayat tetap dapat dibaca tanpa JavaScript.
 
 Tautan info di header membuka cerita singkat pembuat atas pilihan pengguna,
 bukan otomatis. Halaman lengkap tersedia di `/about` (EN) dan `/id/about` (ID).

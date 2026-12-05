@@ -1,0 +1,125 @@
+import type { LocalizedText } from "../i18n";
+import type { BasicsTopic } from "./basics/engine";
+import type { MultiQuizFilter } from "./generator";
+import { BASICS_LABELS } from "./labels";
+
+/** Shared topic identities; each exercise provider keeps its own question contract. */
+export type GrammarTopicId = BasicsTopic;
+export type LegacySentenceFocus = NonNullable<MultiQuizFilter["focus"]>;
+
+interface TopicCategory {
+  id: string;
+  label: LocalizedText;
+  topics: readonly GrammarTopicId[];
+}
+
+export const GRAMMAR_TOPIC_CATEGORIES = [
+  { id: "sentenceStructure", label: { id: "Struktur kalimat & pertanyaan", en: "Sentence structure & questions" },
+    topics: ["sentenceStructure", "thereIt", "questions", "reportedSpeech"] },
+  { id: "nouns", label: { id: "Kata benda & penentu", en: "Nouns & determiners" },
+    topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
+  { id: "verbs", label: { id: "Kata kerja & pola verb", en: "Verbs & verb patterns" },
+    topics: ["agreement", "modals", "gerunds", "passiveVoice", "causatives", "habits"] },
+  { id: "modifiers", label: { id: "Kata sifat, keterangan & preposisi", en: "Adjectives, adverbs & prepositions" },
+    topics: ["adjectives", "comparatives", "prepositions"] },
+  { id: "clauses", label: { id: "Klausa & pengandaian", en: "Clauses & conditionals" },
+    topics: ["conjunctions", "relatives", "nounClauses", "conditionals", "wishes"] },
+  { id: "advanced", label: { id: "Struktur lanjutan & ungkapan", en: "Advanced structures & expressions" },
+    topics: ["participles", "inversion", "ellipsis", "collocations", "phrasalVerbs"] },
+] as const satisfies readonly TopicCategory[];
+
+export type GrammarCategoryId = typeof GRAMMAR_TOPIC_CATEGORIES[number]["id"];
+export type SentenceSourceKind = "generator" | "bank" | "mixed";
+export type TenseControl = "selectable" | "modalContext" | "conditionalType";
+
+interface SentenceTopicBinding {
+  topicId: GrammarTopicId;
+  /** A focus owning the topic still need not cover its complete guide. */
+  scope: "topic" | "subtopic";
+  source: SentenceSourceKind;
+  tenseControl: TenseControl;
+  providers: readonly string[];
+}
+
+/** Keep canonical Topics IDs: Articles/API records and Playbooks already store them. */
+export const SENTENCE_TOPIC_BINDINGS: Readonly<Record<LegacySentenceFocus, SentenceTopicBinding>> = {
+  sentenceStructure: { topicId: "sentenceStructure", scope: "topic", source: "bank", tenseControl: "selectable", providers: ["structureSentences.ts"] },
+  thereIt: { topicId: "thereIt", scope: "topic", source: "bank", tenseControl: "selectable", providers: ["structureSentences.ts"] },
+  frequencyAdverbs: { topicId: "adjectives", scope: "subtopic", source: "generator", tenseControl: "selectable", providers: ["frequencySentences.ts"] },
+  modals: { topicId: "modals", scope: "topic", source: "generator", tenseControl: "modalContext", providers: ["modalSentences.ts"] },
+  timePrepositions: { topicId: "prepositions", scope: "subtopic", source: "generator", tenseControl: "selectable", providers: ["timePrepositionSentences.ts"] },
+  comparisons: { topicId: "comparatives", scope: "topic", source: "generator", tenseControl: "selectable", providers: ["comparisonSentences.ts"] },
+  gerundInfinitive: { topicId: "gerunds", scope: "topic", source: "generator", tenseControl: "selectable", providers: ["gerundSentences.ts", "gerundSentenceData.ts"] },
+  quantifiers: { topicId: "quantifiers", scope: "topic", source: "generator", tenseControl: "selectable", providers: ["focusedSentences.ts"] },
+  habits: { topicId: "habits", scope: "topic", source: "bank", tenseControl: "selectable", providers: ["structureSentences.ts"] },
+  causatives: { topicId: "causatives", scope: "topic", source: "bank", tenseControl: "selectable", providers: ["structureSentences.ts"] },
+  relativeClause: { topicId: "relatives", scope: "topic", source: "mixed", tenseControl: "selectable", providers: ["relativeSentences.ts", "structureSentences.ts"] },
+  reasonClause: { topicId: "conjunctions", scope: "topic", source: "mixed", tenseControl: "selectable", providers: ["reasonSentences.ts", "structureSentences.ts"] },
+  conditionals: { topicId: "conditionals", scope: "topic", source: "generator", tenseControl: "conditionalType", providers: ["focusedSentences.ts"] },
+  reportedSpeech: { topicId: "reportedSpeech", scope: "topic", source: "bank", tenseControl: "selectable", providers: ["structureSentences.ts"] },
+  wishes: { topicId: "wishes", scope: "topic", source: "bank", tenseControl: "selectable", providers: ["structureSentences.ts"] },
+};
+
+/** Developer-facing scope notes, not new learner-facing explanations. */
+export const TOPIC_COVERAGE_NOTES: Readonly<Record<GrammarTopicId, string>> = {
+  sentenceStructure: "Bank kalimat lengkap per pola; pilihan tense/jenis/bentuk mengikuti item yang tersedia.",
+  thereIt: "Bank keberadaan, cuaca, jam, dan evaluasi; bukan seluruh kombinasi there/it lintas tense.",
+  articles: "Isian a/an/the/tanpa artikel dengan konteks; belum ada fokus susun Articles khusus.",
+  prepositions: "Susun hanya preposisi waktu; tempat, durasi, arah, dan pasangan tetap masih ditangani bank isian.",
+  questions: "Tujuh pilihan pola pada isian; Latihan Tense hanya terkait pertanyaan langsung Yes/No dan WH yang didukung generator umum.",
+  plurals: "Isian bentuk noun dan sebagian agreement; belum ada fokus susun plural khusus.",
+  pronouns: "Isian pronoun, kepemilikan, dan reflexive; belum ada fokus susun dengan rujukan orang/benda khusus.",
+  quantifiers: "Susun much/many/some-any/a few-a little; filter bergantung pola, jenis, dan bentuk. Frasa kuantitas pada cue bukan selalu target pemilihan kata.",
+  comparatives: "Susun comparative/superlative dari data pembanding; cakupan isian lebih luas daripada dua pola susun.",
+  adjectives: "Susun hanya frequency adverbs usually/often/always; manner, adjective/adverb, dan pola lain tetap isian.",
+  gerunds: "Generator konstruksi khusus dengan keluarga, pola, template, konteks, dan alternatif; tense berlaku pada predikat utama.",
+  relatives: "Generator sisipan who/which dan bank defining clause; tense pilihan pada generator sisipan berlaku pada klausa utama.",
+  agreement: "Isian dinamis be/verb/have Present Simple, positif/negatif/Yes-No; kasus khusus tetap terkurasi. Agreement pada Latihan Tense bukan fokus khusus kasus lanjutan.",
+  passiveVoice: "Transformasi aktif-pasif sudah ada pada Latihan Tense; reporting passive dan cakupan khusus lain tetap isian.",
+  wishes: "Bank wish sekarang/lampau dan would rather/high time; bentuk lampau dapat menyatakan makna tidak nyata sekarang.",
+  ellipsis: "Isian ellipsis/substitution; belum ada fokus susun atau transformasi khusus.",
+  modals: "Fungsi dan waktu/konteks menentukan pola serta bentuk; presentSimple pada kombinasi internal bukan pilihan tense bebas.",
+  conjunctions: "Bank penghubung yang dipilih dan generator because tanpa pola; batas bentuk klausa mengikuti jalur yang digunakan.",
+  conditionals: "Generator zero/first/second/third dengan pasangan situasi terkurasi; tense internal pada penjadwalan bukan tense kedua klausa.",
+  habits: "Bank susun used to/be used to/get used to; would untuk kebiasaan masih pada isian.",
+  collocations: "Bank pasangan kata dan konteks; belum ada generator susun khusus atau pengacakan pasangan kata bebas.",
+  phrasalVerbs: "Bank makna dan pemakaian; generator baru memerlukan metadata objek, separability, dan posisi pronoun.",
+  causatives: "Bank have/get/make/let; cakupan tense/jenis/bentuk mengikuti item, bukan perkalian semua filter.",
+  determiners: "Isian determiner/demonstrative; belum ada fokus susun khusus.",
+  reportedSpeech: "Bank pernyataan, pertanyaan, dan permintaan/larangan; belum ada transformasi dinamis untuk seluruh konteks pelaporan.",
+  nounClauses: "Isian noun clauses termasuk mandative subjunctive; belum ada fokus susun khusus.",
+  participles: "Isian participles/reduced clauses; belum ada fokus susun atau transformasi khusus.",
+  inversion: "Isian inversion/emphasis; belum ada fokus susun atau transformasi khusus.",
+};
+
+/** General practice is a separate entry, not a 29th topic or a topic shuffle. */
+export const GRAMMAR_PRACTICE_ENTRIES = {
+  tensePractice: { label: { id: "Latihan Tense", en: "Tense practice" }, legacyMode: "sentences", practiceModes: ["arrange", "context", "translate"] },
+  mixedTopics: { label: { id: "Campuran Topik", en: "Mixed topics" }, legacyMode: "basics", legacyFilter: "all", practiceModes: ["cloze"] },
+} as const;
+
+/** Existing general exercises relate to these topics, without a dedicated focus. */
+export const GENERAL_TOPIC_CONNECTIONS = {
+  questions: { kind: "assembly", modes: ["verbal", "nominal", "passive"], forms: ["yesNoQuestion", "whQuestion"] },
+  passiveVoice: { kind: "transformation", modes: ["passive"], forms: ["positive", "negative", "yesNoQuestion", "whQuestion"] },
+} as const;
+
+export type GeneralGrammarTopic = keyof typeof GENERAL_TOPIC_CONNECTIONS;
+
+export function getGrammarTopic(topicId: GrammarTopicId) {
+  const category = GRAMMAR_TOPIC_CATEGORIES.find(group => (group.topics as readonly GrammarTopicId[]).includes(topicId))!;
+  return {
+    id: topicId,
+    label: BASICS_LABELS[topicId],
+    categoryId: category.id,
+    legacyTopicId: topicId,
+    sentenceFocuses: (Object.keys(SENTENCE_TOPIC_BINDINGS) as LegacySentenceFocus[])
+      .filter(focus => SENTENCE_TOPIC_BINDINGS[focus].topicId === topicId),
+    coverageNote: TOPIC_COVERAGE_NOTES[topicId],
+  };
+}
+
+/** Maps saved focus IDs without changing persisted settings or URLs in stage 1. */
+export function topicForSentenceFocus(focus: LegacySentenceFocus): GrammarTopicId {
+  return SENTENCE_TOPIC_BINDINGS[focus].topicId;
+}

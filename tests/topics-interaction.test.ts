@@ -59,7 +59,6 @@ const input = (renderer: ReactTestRenderer) => renderer.root.findByProps({ id: "
 const submit = (renderer: ReactTestRenderer) => act(() => byClass(renderer, "basics-answer-form")[0].props.onSubmit({ preventDefault() {} }));
 const type = (renderer: ReactTestRenderer, value: string) => act(() => input(renderer).props.onChange({ target: { value } }));
 const click = (node: ReactTestInstance) => act(() => node.props.onClick());
-const progress = (renderer: ReactTestRenderer) => text(byClass(renderer, "sentence-session-progress")[0]);
 const answerFor = (value: string) => {
   const candidates = [...BASICS_POOL, ...agreementSelections({ form: "all" }).map(s => generateAgreementQuestion(s))];
   const q = candidates.find(q => q.prompt === value);
@@ -76,7 +75,6 @@ test("Question Formation selects each family, resets its session and keeps the c
     for (const { id } of QUESTION_PATTERNS) {
       const picker = () => byClass(r, "question-pattern-picker")[0].findByType("select");
       act(() => picker().props.onChange({ target: { value: id } }));
-      assert.match(progress(r), /^0 (completed|selesai)0 streak$/);
       assert.equal(input(r).props.value, "");
       const before = prompt(r);
       const q = BASICS_POOL.find(q => q.prompt === before)!;
@@ -89,7 +87,6 @@ test("Question Formation selects each family, resets its session and keeps the c
       assert.equal(picker().props.value, id);
       assert.equal(prompt(r), before);
       assert.equal(input(r).props.value, q.answer);
-      assert.match(progress(r), /^1 (completed|selesai)1 streak$/);
       assert.equal(r.root.findByType(ApplyPractice).props.focus.guidance, focus.guidance);
     }
   } finally {
@@ -98,14 +95,13 @@ test("Question Formation selects each family, resets its session and keeps the c
   }
 });
 
-test("desktop Topics preserves active exercises and progress across input, hints, locales, reveal, skip, and filters", () => {
+test("desktop Topics preserves active exercises and feedback across input, hints, locales, reveal, skip, and filters", () => {
   const restore = environment(true);
   let renderer: ReactTestRenderer | undefined;
   try {
     renderer = mount();
     const r = renderer;
     const first = prompt(r);
-    assert.match(progress(r), /0.*0/);
     submit(r);
     assert.equal(prompt(r), first);
     assert.match(text(byClass(r, "basics-feedback")[0]), /Ketik jawaban/);
@@ -121,14 +117,11 @@ test("desktop Topics preserves active exercises and progress across input, hints
     assert.equal(prompt(r), first);
     assert.equal(input(r).props.value, "wrong");
     assert.equal(byClass(r, "feedback-bad").length, 1);
-    assert.match(progress(r), /0.*0/);
     type(r, answerFor(first));
     submit(r);
     assert.equal(input(r).props.readOnly, true);
-    assert.match(progress(r), /1 completed1 streak/);
     click(r.root.findByProps({ id: "test-locale" }));
     assert.equal(prompt(r), first);
-    assert.match(progress(r), /1 selesai1 streak/);
     submit(r); // Next: curated case.
     const second = prompt(r);
     assert.notEqual(second, first);
@@ -137,23 +130,17 @@ test("desktop Topics preserves active exercises and progress across input, hints
     assert.equal(byClass(r, "feedback-ok").length, 0);
     assert.equal(byClass(r, "sentence-study-open").length, 1);
     type(r, "wrong"); submit(r);
-    assert.match(progress(r), /1 selesai0 streak/);
     click(byClass(r, "inline-popup-link")[0]);
     assert.equal(byClass(r, "feedback-reveal").length, 1);
-    assert.match(progress(r), /2 selesai0 streak/);
     click(r.root.findByProps({ id: "test-locale" }));
     assert.equal(prompt(r), second);
-    assert.match(progress(r), /2 completed0 streak/);
     submit(r);
     const third = prompt(r);
     click(byClass(r, "sentence-skip-action")[0]);
     assert.notEqual(prompt(r), third);
-    assert.match(progress(r), /2 completed0 streak/);
     act(() => r.root.findByProps({ type: "radio", value: "articles" }).props.onChange());
-    assert.match(progress(r), /0 completed0 streak/);
     assert.ok(BASICS_POOL.some(q => q.topic === "articles" && q.prompt === prompt(r)));
     act(() => r.root.findByProps({ type: "radio", value: "agreement" }).props.onChange());
-    assert.match(progress(r), /0 completed0 streak/);
     assert.ok(agreementSelections({ form: "all" }).some(s => generateAgreementQuestion(s).prompt === prompt(r)));
   } finally {
     if (renderer) act(() => renderer!.unmount());
@@ -161,7 +148,7 @@ test("desktop Topics preserves active exercises and progress across input, hints
   }
 });
 
-test("live Topics completes all nine pattern/form pairs with stable scores across locale switches", () => {
+test("live Topics completes all nine pattern/form pairs with stable answers across locale switches", () => {
   const restore = environment(true);
   let renderer: ReactTestRenderer | undefined;
   try {
@@ -181,11 +168,8 @@ test("live Topics completes all nine pattern/form pairs with stable scores acros
       }
       type(r, answerFor(current)); submit(r);
       assert.equal(byClass(r, "feedback-ok").length, 1);
-      const expected = new RegExp(`^${turn + 1} (completed|selesai)${turn + 1} streak$`);
-      assert.match(progress(r), expected);
       click(r.root.findByProps({ id: "test-locale" }));
       assert.equal(prompt(r), current);
-      assert.match(progress(r), expected);
       submit(r);
     }
     assert.equal(seen.size, 9);
@@ -238,10 +222,7 @@ test("mobile Topics keeps the question through sheets and locale changes and res
     assert.equal(byClass(r, "tag-hint-btn").length, 0);
     click(byClass(r, "filter-pill-bar")[0]);
     assert.equal(byClass(r, "sheet-backdrop").length, 1);
-    const articleButton = r.root.findAll(node => node.type === "button" &&
-      String(node.props.className ?? "").split(" ").includes("topic-pill") && text(node).startsWith("Articles"))[0];
-    assert.ok(articleButton);
-    click(articleButton);
+    act(() => r.root.findByProps({ type: "radio", value: "articles" }).props.onChange());
     assert.equal(byClass(r, "sheet-backdrop").length, 0);
     assert.ok(BASICS_POOL.some(q => q.topic === "articles" && q.prompt === prompt(r)));
   } finally {

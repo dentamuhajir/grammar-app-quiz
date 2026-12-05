@@ -1,0 +1,460 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
+import App from "../src/App";
+import { LocaleProvider, useLocale } from "../src/i18n/LocaleContext";
+import { GrammarPracticePicker, type GrammarPracticeSelection } from "../src/ui/GrammarPracticePicker";
+import { BASICS_LABELS } from "../src/grammar/labels";
+import { quizCombinations } from "../src/grammar/generator";
+import { selectGeneralTopic, STARTER_SENTENCE_FILTER } from "../src/grammar/sentenceSettings";
+import { loadSentenceSettings } from "../src/grammar/sentencePreferences";
+import { BASICS_POOL } from "../src/grammar/basics/engine";
+import { resolveBasicsQuestion } from "../src/grammar/basics/questionsEn";
+import { SentenceMaterial } from "../src/ui/SentenceMaterial";
+import { ApplyPractice } from "../src/ui/ApplyPractice";
+import { PracticeWorkspace, sentencePracticeKey } from "../src/ui/PracticeWorkspace";
+import { parseAppRoute } from "../src/routing";
+
+// Real React handlers; environment stubs do not verify browser layout/native focus.
+function environment(desktop: boolean, pathname = "/id") {
+  const names = ["window", "document", "localStorage", "navigator", "HTMLElement", "requestAnimationFrame"] as const;
+  const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  const events = new EventTarget();
+  const storage = new Map<string, string>();
+  const initialUrl = new URL(pathname, "https://grammar.test");
+  const location = { pathname: initialUrl.pathname, search: initialUrl.search, hash: initialUrl.hash, assign(path: string) { const url = new URL(path, "https://grammar.test"); this.pathname = url.pathname; this.search = url.search; this.hash = url.hash; } };
+  const historyEntries = [pathname];
+  let historyIndex = 0;
+  const scrolls: number[] = [];
+  function moveHistory(delta: number) {
+    historyIndex = Math.max(0, Math.min(historyEntries.length - 1, historyIndex + delta));
+    location.assign(historyEntries[historyIndex]);
+    events.dispatchEvent(new Event("popstate"));
+  }
+  const globals = {
+    window: { location, history: {
+      pushState(_: unknown, __: string, path: string) { location.assign(path); historyEntries.splice(++historyIndex, Infinity, path); },
+      replaceState(_: unknown, __: string, path: string) { location.assign(path); historyEntries[historyIndex] = path; },
+    }, scrollY: 0, scrollTo(_x: number, y: number) { scrolls.push(y); globals.window.scrollY = y; }, setTimeout, clearTimeout,
+    matchMedia: (query: string) => ({ matches: query.includes("min-width") ? desktop : query.includes("reduced-motion"), addEventListener() {}, removeEventListener() {} }),
+    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events) },
+    document: { documentElement: { lang: "id", dataset: {}, style: {} }, querySelector: () => null },
+    localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
+    navigator: { onLine: true }, HTMLElement: class {}, requestAnimationFrame: (callback: () => void) => { callback(); return 0; },
+  };
+  for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: globals[name] });
+  return { location, scrolls, storage, back: () => moveHistory(-1), forward: () => moveHistory(1), restore() { for (const [name, descriptor] of saved) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name);
+  } } };
+}
+
+const text = (node: ReactTestInstance | string): string => typeof node === "string" ? node : node.children.map(text).join("");
+const byClass = (r: ReactTestRenderer, token: string) => r.root.findAll(node => typeof node.type === "string" && String(node.props.className ?? "").split(" ").includes(token));
+const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preventDefault() {}, button: 0 }));
+const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
+const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
+
+test("Changelog opens through About and the mobile feature menu and returns to the learner's draft", () => {
+  for (const desktop of [true, false]) {
+    const env = environment(desktop); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      edit(r, "sentence-answer", "Keep this practice draft");
+      if (desktop) click(byClass(r, "about-info-button")[0]);
+      else click(byClass(r, "bottom-nav-item").find(node => node.type === "button")!);
+      click(byClass(r, "changelog-link")[0]);
+      assert.equal(env.location.pathname, "/id/changelog");
+      assert.equal(byClass(r, "changelog-page").length, 1);
+      assert.equal(r.root.findAllByProps({ id: "sentence-answer" }).length, 0);
+      assert.equal(byClass(r, "extra-mode-list").length, 0);
+      const back = byClass(r, "changelog-page-nav")[0].findAllByType("a")[0];
+      click(back);
+      assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "Keep this practice draft");
+      act(() => env.back());
+      assert.equal(byClass(r, "changelog-page").length, 1);
+      click(r.root.findByProps({ id: "test-locale" }));
+      assert.equal(env.location.pathname, "/changelog");
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
+test("legacy Learn links open the correct material on desktop and mobile and retain guide intent across locale switching", () => {
+  for (const desktop of [true, false]) for (const path of ["/id/topics/articles?view=guide", "/id/sentences/time-prepositions?view=guide"]) {
+    const env = environment(desktop, path); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      assert.match(env.location.pathname, /\/sentences\/.+\/(fill-in|build\/time-prepositions)$/);
+      assert.equal(env.location.search, "?view=guide");
+      if (desktop) assert.equal(byClass(r, "is-collapsed").length, 0);
+      else assert.equal(byClass(r, "sheet-backdrop").length, 1);
+      click(r.root.findByProps({ id: "test-locale" }));
+      assert.ok(!env.location.pathname.startsWith("/id"));
+      assert.equal(env.location.search, "?view=guide");
+      click(r.root.findAllByType("button").find(node => node.props["aria-label"] === (desktop ? "Close study panel" : "Close"))!);
+      assert.equal(env.location.search, "");
+      assert.equal(desktop ? byClass(r, "is-collapsed").length : byClass(r, "sheet-backdrop").length, desktop ? 1 : 0);
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
+test("Sentence filter history and question-pattern history restore their own drafts and reloadable configuration", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp();
+    edit(r, "sentence-answer", "General draft");
+    choose(r, "modals");
+    edit(r, "sentence-answer", "Modal draft");
+    assert.equal(parseAppRoute(env.location.pathname + env.location.search).options?.filter?.focus, "modals");
+    act(() => env.back());
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "General draft");
+    act(() => env.forward());
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "Modal draft");
+    choose(r, "questions");
+    const picker = () => byClass(r!, "question-pattern-picker")[0].findByType("select");
+    edit(r, "basics-answer", "All pattern draft");
+    act(() => picker().props.onChange({ target: { value: "tags" } }));
+    edit(r, "basics-answer", "Tag pattern draft");
+    act(() => env.back());
+    assert.equal(picker().props.value, "all");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "All pattern draft");
+    act(() => env.forward());
+    assert.equal(picker().props.value, "tags");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "Tag pattern draft");
+    act(() => r!.unmount()); r = mountApp();
+    assert.equal(picker().props.value, "tags");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "");
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("Playbook Study and Practice links use distinct intent and return to the same source without remounting it", () => {
+  const env = environment(true, "/id/playbooks/shared-living"); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp();
+    const source = byClass(r, "playbooks-workspace")[0];
+    const search = byClass(r, "playbooks-search")[0].findByType("input");
+    act(() => search.props.onChange({ target: { value: "modal" } }));
+    const topicLink = byClass(r, "playbook-grammar-links").flatMap(node => node.findAllByType("a")).find(node => node.props.href.includes("/fill-in"))!;
+    assert.ok(topicLink); click(topicLink);
+    assert.equal(env.location.search, "?view=guide");
+    assert.equal(byClass(r, "is-collapsed").length, 0);
+    click(button(r, "Kembali ke Playbooks"));
+    assert.equal(env.location.pathname, "/id/playbooks/shared-living");
+    assert.equal(byClass(r, "playbooks-workspace")[0], source);
+    assert.equal(byClass(r, "playbooks-search")[0].findByType("input").props.value, "modal");
+    const practiceLink = byClass(r, "playbook-grammar-links").flatMap(node => node.findAllByType("a")).find(node => node.props.href.includes("/build"))!;
+    assert.ok(practiceLink); click(practiceLink);
+    assert.equal(env.location.search, "");
+    assert.ok(r.root.findByProps({ id: "sentence-answer" }));
+    click(button(r, "Kembali ke Playbooks"));
+    assert.equal(byClass(r, "playbooks-workspace")[0], source);
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("Article lesson navigation retains the selected reading, phrase and draft with no AI request", async () => {
+  const env = environment(true, "/id/articles"); let r: ReactTestRenderer | undefined;
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("Example must stay offline"); };
+  try {
+    r = mountApp(); click(button(r, "Coba teks contoh"));
+    const items = byClass(r, "article-sentence-item");
+    await act(async () => { await items[1].props.onClick(); });
+    const links = byClass(r, "reader-material-links").flatMap(node => node.findAllByType("a"));
+    const topic = links.find(node => node.props.href.includes("/fill-in"));
+    assert.ok(topic); const source = byClass(r, "article-workspace")[0];
+    const selected = items[1].props["aria-current"];
+    click(topic);
+    assert.equal(env.location.search, "?view=guide");
+    click(button(r, "Kembali ke Reading Lab"));
+    assert.equal(env.location.pathname, "/id/articles");
+    assert.equal(byClass(r, "article-workspace")[0], source);
+    assert.equal(byClass(r, "article-sentence-item")[1].props["aria-current"], selected);
+    assert.equal(calls, 0);
+  } finally { if (r) act(() => r!.unmount()); globalThis.fetch = originalFetch; env.restore(); }
+});
+
+function LocaleSwitch() {
+  const { toggleLocale } = useLocale();
+  return createElement("button", { id: "test-locale", onClick: toggleLocale }, "Switch locale");
+}
+function mountApp() {
+  let renderer!: ReactTestRenderer;
+  act(() => { renderer = create(createElement(LocaleProvider, { initialLocale: "id", children: [
+    createElement(LocaleSwitch, { key: "locale" }), createElement(App, { key: "app" }),
+  ] })); });
+  return renderer;
+}
+
+test("shared picker covers 28 canonical topics, six categories and separate tense/mixed entries in ID and EN", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    for (const locale of ["id", "en"] as const) {
+      act(() => { r = create(createElement(LocaleProvider, { initialLocale: locale }, createElement(GrammarPracticePicker, {
+        selection: { entry: "topic", topicId: "prepositions", exercise: "arrange" }, onTensePractice() {}, onCloze() {}, onArrange() {},
+      }))); });
+      const radios = r!.root.findAllByType("input");
+      assert.deepEqual(radios.map(node => node.props.value).sort(), ["general", "all", ...Object.keys(BASICS_LABELS)].sort());
+      assert.equal(byClass(r!, "topics-filter-group").length, 6);
+      assert.equal(radios.filter(node => node.props.checked).length, 1);
+      assert.equal(radios.find(node => node.props.checked)!.props.value, "prepositions");
+      assert.match(text(r!.root), locale === "id" ? /Fokus susun: Preposisi waktu/ : /Sentence focus: Time Prepositions/);
+      act(() => r!.unmount());
+    }
+  } finally { env.restore(); }
+});
+
+test("picker keeps the exercise type when supported, falls back to cloze and searches legacy focus aliases", () => {
+  const env = environment(true); let r!: ReactTestRenderer;
+  const calls: string[] = [];
+  const props = { selection: { entry: "topic", topicId: "gerunds", exercise: "arrange" } as GrammarPracticeSelection,
+    onTensePractice() { calls.push("tense"); }, onCloze(topic: string) { calls.push(`cloze:${topic}`); }, onArrange(focus: string) { calls.push(`arrange:${focus}`); } };
+  try {
+    act(() => { r = create(createElement(LocaleProvider, { initialLocale: "id" }, createElement(GrammarPracticePicker, props))); });
+    choose(r, "modals"); choose(r, "articles"); click(button(r, "Isian"));
+    assert.deepEqual(calls, ["arrange:modals", "cloze:articles", "cloze:gerunds"]);
+    act(() => r.update(createElement(LocaleProvider, { initialLocale: "id" }, createElement(GrammarPracticePicker, { ...props, query: "timePrepositions" }))));
+    assert.deepEqual(r.root.findAllByType("input").map(node => node.props.value), ["prepositions"]);
+    assert.equal(byClass(r, "topics-filter-group")[0].props.open, true);
+  } finally { act(() => r.unmount()); env.restore(); }
+});
+
+test("desktop App connects canonical topic choices to existing exercises while keeping hidden features out of navigation", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp();
+    const nav = byClass(r, "desktop-nav")[0];
+    assert.deepEqual(nav.findAllByType("a").map(text), ["Practice", "Tenses", "Playbooks", "Reading Lab"]);
+    assert.equal(byClass(r, "background-music").length, 0);
+    assert.equal(byClass(r, "sentence-session-progress").length, 0);
+    assert.ok(text(nav).includes("Reading Lab"));
+    assert.doesNotMatch(text(nav), /Topics|Chat|Stories/);
+    choose(r, "modals");
+    assert.equal(env.location.pathname, "/id/sentences/modals/build");
+    const answer = r.root.findByProps({ id: "sentence-answer" });
+    act(() => answer.props.onChange({ target: { value: "My draft" } }));
+    click(r.root.findByProps({ id: "test-locale" }));
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My draft");
+    click(button(r, "Fill in"));
+    assert.equal(env.location.pathname, "/sentences/modals/fill-in");
+    assert.ok(r.root.findByProps({ id: "basics-answer" }));
+    assert.equal(byClass(r, "desktop-nav")[0].findAllByType("a").find(node => text(node) === "Practice")!.props["aria-current"], "page");
+    click(button(r, "Build sentences"));
+    assert.equal(env.location.pathname, "/sentences/modals/build");
+    assert.equal(loadSentenceSettings().filter.focus, "modals");
+    choose(r, "articles");
+    assert.equal(env.location.pathname, "/sentences/articles/fill-in");
+    assert.equal(button(r, "Build sentences"), undefined);
+    choose(r, "all");
+    assert.equal(env.location.pathname, "/sentences/mixed");
+    choose(r, "passiveVoice");
+    click(byClass(r, "grammar-related-practice")[0]);
+    assert.equal(env.location.pathname, "/");
+    assert.deepEqual(loadSentenceSettings().filter.modes, ["passive"]);
+    assert.equal(loadSentenceSettings().practiceMode, "arrange");
+    assert.ok(r.root.findByProps({ id: "sentence-answer" }));
+    assert.match(text(byClass(r, "prompt")[0]), /passive voice/);
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+const edit = (r: ReactTestRenderer, id: string, value: string) => act(() => r.root.findByProps({ id }).props.onChange({ target: { value } }));
+const submit = (r: ReactTestRenderer, kind: "sentence" | "basics") => act(() => byClass(r, kind === "sentence" ? "sentence-composer" : "basics-answer-form")[0].props.onSubmit({ preventDefault() {} }));
+
+test("one Sentence workspace restores both drafts, hints and completed questions across exercise switches", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp(); choose(r, "modals");
+    const cues = byClass(r, "cue-strip").map(text);
+    edit(r, "sentence-answer", "My unfinished sentence");
+    click(button(r, "Isian"));
+    const prompt = text(byClass(r, "basics-prompt")[0]);
+    const q = BASICS_POOL.find(q => q.prompt === prompt)!;
+    assert.ok(q);
+    edit(r, "basics-answer", "wrong"); submit(r, "basics");
+    click(byClass(r, "tag-hint-btn")[0]);
+    click(button(r, "Susun kalimat"));
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My unfinished sentence");
+    assert.deepEqual(byClass(r, "cue-strip").map(text), cues);
+    click(button(r, "Isian"));
+    assert.equal(text(byClass(r, "basics-prompt")[0]), prompt);
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "wrong");
+    assert.equal(byClass(r, "feedback-bad").length, 1);
+    assert.equal(byClass(r, "is-collapsed").length, 0);
+    click(r.root.findByProps({ id: "test-locale" }));
+    edit(r, "basics-answer", resolveBasicsQuestion(q, "en").answer); submit(r, "basics");
+    assert.equal(byClass(r, "sentence-session-progress").length, 0);
+    click(button(r, "Build sentences"));
+    edit(r, "sentence-answer", "");
+    click(byClass(r, "sentence-skip-action")[0]);
+    edit(r, "sentence-answer", "wrong"); submit(r, "sentence");
+    click(button(r, "Show example answer"));
+    click(button(r, "Fill in"));
+    assert.equal(byClass(r, "feedback-ok").length, 1);
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.readOnly, true);
+    submit(r, "basics");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "");
+    assert.notEqual(text(byClass(r, "basics-prompt")[0]), prompt);
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("Sentence answers, main-clause questions and custom focus settings survive topic switches", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp();
+    click(byClass(r, "sentence-study-open")[0]);
+    const q = r.root.findByType(SentenceMaterial).props.question;
+    edit(r, "sentence-answer", q.answer); submit(r, "sentence");
+    choose(r, "modals");
+    click(byClass(r, "sentence-sidebar-customize-btn")[0]);
+    click(button(r, "Saran")); click(button(r, "Terapkan"));
+    assert.equal(loadSentenceSettings().filter.modalFunction, "advice");
+    edit(r, "sentence-answer", "An advice draft");
+    const cues = byClass(r, "cue-strip").map(text);
+    choose(r, "gerunds"); choose(r, "modals");
+    assert.equal(loadSentenceSettings().filter.modalFunction, "advice");
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "An advice draft");
+    assert.deepEqual(byClass(r, "cue-strip").map(text), cues);
+    choose(r, "general");
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, q.answer);
+    assert.equal(byClass(r, "feedback-ok").length, 1);
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("cloze patterns, drafts and the last exercise resume after visiting Playbooks", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp(); choose(r, "questions");
+    const picker = () => byClass(r!, "question-pattern-picker")[0].findByType("select");
+    act(() => picker().props.onChange({ target: { value: "tags" } }));
+    const prompt = text(byClass(r, "basics-prompt")[0]);
+    edit(r, "basics-answer", "My tag draft");
+    choose(r, "articles"); choose(r, "questions");
+    assert.equal(picker().props.value, "tags");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "My tag draft");
+    assert.equal(text(byClass(r, "basics-prompt")[0]), prompt);
+    const navLink = (label: string) => byClass(r!, "desktop-nav")[0].findAllByType("a").find(node => text(node) === label)!;
+    click(navLink("Playbooks")); click(navLink("Practice"));
+    assert.equal(env.location.pathname, "/id/sentences/questions/fill-in");
+    assert.equal(picker().props.value, "tags");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "My tag draft");
+    click(byClass(r, "brand")[0]);
+    assert.equal(env.location.pathname, "/id");
+    choose(r, "questions");
+    assert.equal(picker().props.value, "tags");
+    assert.equal(r.root.findByProps({ id: "basics-answer" }).props.value, "My tag draft");
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("Context and Translate retain separate drafts and applying unchanged settings does not reroll", () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp();
+    click(byClass(r, "sentence-sidebar-customize-btn")[0]);
+    click(button(r, "Sembunyikan nama tense")); click(button(r, "Terapkan"));
+    edit(r, "sentence-answer", "My context draft");
+    const cues = byClass(r, "cue-strip").map(text);
+    click(byClass(r, "sentence-sidebar-customize-btn")[0]); click(button(r, "Terapkan"));
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My context draft");
+    assert.deepEqual(byClass(r, "cue-strip").map(text), cues);
+    choose(r, "modals"); choose(r, "general");
+    assert.equal(loadSentenceSettings().practiceMode, "context");
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My context draft");
+    click(byClass(r, "sentence-sidebar-customize-btn")[0]); click(button(r, "Terjemahkan")); click(button(r, "Terapkan"));
+    edit(r, "sentence-answer", "My translation draft");
+    choose(r, "modals"); choose(r, "general");
+    assert.equal(loadSentenceSettings().practiceMode, "translate");
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My translation draft");
+    click(byClass(r, "sentence-sidebar-customize-btn")[0]); click(button(r, "Sembunyikan nama tense")); click(button(r, "Terapkan"));
+    assert.equal(r.root.findByProps({ id: "sentence-answer" }).props.value, "My context draft");
+    assert.deepEqual(byClass(r, "cue-strip").map(text), cues);
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("inline AI draft resumes on the same completed question without another opening request", async () => {
+  const env = environment(true); let r: ReactTestRenderer | undefined;
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ question: "What can you do well?", hint: "Use can." }), { status: 200 }); };
+  try {
+    r = mountApp(); choose(r, "modals"); click(button(r, "Isian"));
+    const prompt = text(byClass(r, "basics-prompt")[0]);
+    const q = BASICS_POOL.find(q => q.prompt === prompt)!;
+    edit(r, "basics-answer", q.answer); submit(r, "basics");
+    await act(async () => { button(r!, "Coba pakai sendiri").props.onClick(); });
+    const reply = () => r!.root.findByType(ApplyPractice).findByType("textarea");
+    act(() => reply().props.onChange({ target: { value: "I can swim." } }));
+    click(r.root.findByType(ApplyPractice).findAllByType("button").find(node => node.props["aria-label"] === "Tutup")!);
+    click(button(r, "Susun kalimat")); click(button(r, "Isian"));
+    await act(async () => { button(r!, "Coba pakai sendiri").props.onClick(); });
+    assert.equal(calls, 1);
+    assert.equal(reply().props.value, "I can swim.");
+  } finally { if (r) act(() => r!.unmount()); globalThis.fetch = originalFetch; env.restore(); }
+});
+
+test("workspace counts each canonical occurrence once and keys filters by meaning rather than array order", () => {
+  const workspace = new PracticeWorkspace();
+  const first = { ...BASICS_POOL[0] }, second = { ...first };
+  workspace.record({ type: "correct", question: first });
+  workspace.record({ type: "correct", question: second });
+  workspace.record({ type: "revealed", question: first });
+  workspace.record({ type: "incorrect", question: first });
+  assert.equal(workspace.read<{ completed: number }>("progress")!.completed, 2);
+  assert.equal(workspace.read<{ streak: number }>("progress")!.streak, 2);
+  assert.equal(workspace.questionKey(first), workspace.questionKey(first));
+  assert.notEqual(workspace.questionKey(first), workspace.questionKey(second));
+  const filter = { ...STARTER_SENTENCE_FILTER, forms: ["positive", "negative"] as const };
+  assert.equal(sentencePracticeKey({ ...filter, forms: [...filter.forms] }, "arrange"), sentencePracticeKey({ ...filter, forms: ["negative", "positive"] }, "arrange"));
+  assert.notEqual(sentencePracticeKey(STARTER_SENTENCE_FILTER, "arrange"), sentencePracticeKey(STARTER_SENTENCE_FILTER, "context"));
+});
+
+test("mobile App uses the same picker, applies a focused draft and hides Chat/Stories from the extra menu", () => {
+  const env = environment(false); let r: ReactTestRenderer | undefined;
+  try {
+    r = mountApp(); click(byClass(r, "filter-pill-bar")[0]);
+    choose(r, "gerunds");
+    assert.equal(env.location.pathname, "/id");
+    click(button(r, "Terapkan"));
+    assert.equal(env.location.pathname, "/id/sentences/gerunds/build");
+    click(byClass(r, "filter-pill-bar")[0]);
+    click(button(r, "Isian"));
+    assert.equal(env.location.pathname, "/id/sentences/gerunds/fill-in");
+    assert.equal(byClass(r, "sheet-backdrop").length, 0);
+    const extra = byClass(r, "bottom-nav-item").find(node => node.type === "button")!;
+    click(extra);
+    const menu = byClass(r, "extra-mode-list")[0];
+    assert.equal(byClass(r, "background-music").length, 0);
+    assert.equal(byClass(r, "sentence-session-progress").length, 0);
+    assert.deepEqual(menu.findAllByType("strong").map(text), ["Tenses", "Playbooks", "Reading Lab"]);
+    assert.equal(menu.findAllByType("a").length, 3);
+    assert.match(text(menu), /Reading Lab|Tenses|Playbooks/);
+    assert.doesNotMatch(text(menu), /Chat|Stories|Story Challenge/);
+  } finally { if (r) act(() => r!.unmount()); env.restore(); }
+});
+
+test("Playbooks hides the Chat CTA and a direct Tenses visit returns to visible Sentence practice", () => {
+  for (const path of ["/id/playbooks/job-interview", "/id/tenses"]) {
+    const env = environment(path.includes("playbooks"), path); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      assert.ok(!r.root.findAllByType("a").some(node => /\/(chat|stories)(?:$|\/)/.test(node.props.href ?? "")));
+      if (path.includes("playbooks")) assert.ok(!r.root.findAllByType("button").some(node => text(node).includes("Latih Simulasi di Chat")));
+      else {
+        const back = r.root.findAllByType("button").find(node => String(node.props.className ?? "").includes("explorer-back"))
+          ?? r.root.findAllByType("button").find(node => text(node).includes("Kembali"));
+        assert.ok(back); click(back);
+        assert.equal(env.location.pathname, "/id");
+        assert.ok(r.root.findByProps({ id: "sentence-answer" }));
+      }
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
+test("related question/passive shortcuts produce supported general filters and recover from rare-only tenses", () => {
+  for (const topic of ["questions", "passiveVoice"] as const) {
+    const filter = selectGeneralTopic({ ...STARTER_SENTENCE_FILTER, tenses: ["presentPerfectContinuous"] }, topic);
+    assert.equal(filter.focus, undefined);
+    assert.ok(quizCombinations(filter).length);
+    assert.ok(topic !== "questions" || filter.forms.every(form => form === "yesNoQuestion" || form === "whQuestion"));
+    assert.ok(topic !== "passiveVoice" || filter.modes.every(mode => mode === "passive"));
+  }
+});

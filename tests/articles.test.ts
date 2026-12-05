@@ -103,6 +103,8 @@ test("article material IDs cover real lessons and link only validated IDs in bot
       const route = parseAppRoute(match[1]);
       assert.equal(route.locale, initialLocale);
       assert.equal(route.mode, "basics");
+      assert.equal(route.options?.view, "guide");
+      assert.equal(route.needsNormalize, false);
       assert.ok(route.detail === "modals" || route.detail === "passiveVoice");
     }
     const perfect = render(sampleHighlights(0, initialLocale)[0]);

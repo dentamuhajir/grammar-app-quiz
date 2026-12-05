@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BASICS_LABELS, getBasicsSublabel } from "../grammar/labels";
 import {
   checkBasicsAnswer,
@@ -19,67 +19,74 @@ import { SwipeGuide } from "./SwipeGuide";
 import { TopicGuide } from "./TopicGuide";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { SentenceStudyPanel, type SentenceStudyView } from "./SentenceStudyPanel";
-import { INITIAL_SENTENCE_SESSION, sentenceSessionReducer } from "./sentenceSession";
+import { usePracticeProgress, usePracticeQuestionKey, usePracticeState, usePracticeWorkspace } from "./PracticeWorkspace";
 import { useLocale } from "../i18n/LocaleContext";
 import type { Locale } from "../i18n";
 import { ApplyPractice } from "./ApplyPractice";
 import { topicApplyFocus } from "../grammar/applyPractice";
 import { QUESTION_PATTERNS, questionPatternLabel, type QuestionPatternFilter } from "../grammar/basics/questionPatterns";
+import { GRAMMAR_TOPIC_CATEGORIES, type LegacySentenceFocus } from "../grammar/topicCatalog";
+import { GrammarPracticePicker } from "./GrammarPracticePicker";
+import { openSentencePractice } from "./practiceNavigation";
+import { selectGeneralTopic } from "../grammar/sentenceSettings";
+import { loadSentenceSettings, saveSentenceSettings } from "../grammar/sentencePreferences";
+import { savePracticeMode } from "../grammar/practiceMode";
 
-export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = [
-  { label: "Kata benda & penentu", topics: ["articles", "plurals", "pronouns", "determiners", "quantifiers"] },
-  { label: "Kata kerja & pola verb", topics: ["agreement", "modals", "gerunds", "passiveVoice", "causatives", "habits"] },
-  { label: "Kata sifat, keterangan & preposisi", topics: ["adjectives", "comparatives", "prepositions"] },
-  { label: "Struktur kalimat & pertanyaan", topics: ["sentenceStructure", "thereIt", "questions", "reportedSpeech"] },
-  { label: "Klausa & pengandaian", topics: ["conjunctions", "relatives", "nounClauses", "conditionals", "wishes"] },
-  { label: "Struktur lanjutan & ungkapan", topics: ["participles", "inversion", "ellipsis", "collocations", "phrasalVerbs"] },
-];
+export const TOPIC_GROUPS: { label: string; topics: BasicsTopic[] }[] = GRAMMAR_TOPIC_CATEGORIES
+  .map(group => ({ label: group.label.id, topics: [...group.topics] }));
 
-export const TOPIC_GROUPS_EN: { label: string; topics: BasicsTopic[] }[] = [
-  { label: "Nouns & determiners", topics: TOPIC_GROUPS[0].topics },
-  { label: "Verbs & verb patterns", topics: TOPIC_GROUPS[1].topics },
-  { label: "Adjectives, adverbs & prepositions", topics: TOPIC_GROUPS[2].topics },
-  { label: "Sentence structure & questions", topics: TOPIC_GROUPS[3].topics },
-  { label: "Clauses & conditionals", topics: TOPIC_GROUPS[4].topics },
-  { label: "Advanced structures & expressions", topics: TOPIC_GROUPS[5].topics },
-];
+export const TOPIC_GROUPS_EN: { label: string; topics: BasicsTopic[] }[] = GRAMMAR_TOPIC_CATEGORIES
+  .map(group => ({ label: group.label.en, topics: [...group.topics] }));
 
 export function getTopicGroups(locale: Locale = "id") {
   return locale === "en" ? TOPIC_GROUPS_EN : TOPIC_GROUPS;
 }
 
-export function BasicsSession({ filter }: { filter: BasicsFilter }) {
-  const [pattern, setPattern] = useState<QuestionPatternFilter>("all");
+export function BasicsSession({ filter, routePattern, routeGuide, onPatternRoute, onGuideChange }: {
+  filter: BasicsFilter; routePattern?: QuestionPatternFilter; routeGuide?: boolean;
+  onPatternRoute?: (pattern: QuestionPatternFilter, replace?: boolean) => void; onGuideChange?: (open: boolean) => void;
+}) {
+  const [pattern, setPattern] = usePracticeState<QuestionPatternFilter>(`cloze:${filter}`, "pattern", "all");
+  const previousPattern = useRef(routePattern);
+  useEffect(() => {
+    if (routePattern !== undefined || previousPattern.current !== routePattern) setPattern(routePattern ?? "all");
+    else if (filter === "questions" && pattern !== "all") onPatternRoute?.(pattern, true);
+    previousPattern.current = routePattern;
+  }, [routePattern]);
   const restorePatternFocus = useRef(false);
   return <BasicsSessionContent key={`${filter}:${pattern}`} filter={filter} pattern={pattern}
     restorePatternFocus={restorePatternFocus.current}
-    onPatternChange={value => { restorePatternFocus.current = true; setPattern(value); }} />;
+    routeGuide={routeGuide} onGuideChange={onGuideChange}
+    onPatternChange={value => { restorePatternFocus.current = true; setPattern(value); onPatternRoute?.(value); }} />;
 }
 
-function BasicsSessionContent({ filter, pattern, onPatternChange, restorePatternFocus }: {
+function BasicsSessionContent({ filter, pattern, onPatternChange, restorePatternFocus, routeGuide, onGuideChange }: {
   filter: BasicsFilter; pattern: QuestionPatternFilter; onPatternChange: (pattern: QuestionPatternFilter) => void;
   restorePatternFocus: boolean;
+  routeGuide?: boolean; onGuideChange?: (open: boolean) => void;
 }) {
   const desktop = useDesktopLayout();
   const { locale, t } = useLocale();
   const patternId = useId();
   const patternPicker = useRef<HTMLSelectElement>(null);
   useEffect(() => { if (restorePatternFocus) patternPicker.current?.focus(); }, [restorePatternFocus]);
-  const [source, setSource] = useState(() => {
+  const scope = `cloze:${filter}:${pattern}`;
+  const [source, setSource] = usePracticeState(scope, "source", () => {
     const next = createTopicQuestionCycle(filter, Math.random, pattern);
     return { next, question: next() };
   });
-  const [input, setInput] = useState("");
-  const [status, setStatus] = useState<
+  const [input, setInput] = usePracticeState(scope, "input", "");
+  const [status, setStatus] = usePracticeState<
     "empty" | "correct" | "incorrect" | "revealed" | null
-  >(null);
+  >(scope, "status", null);
   const [hintOpen, setHintOpen] = useState(false);
   const [topicGuideOpen, setTopicGuideOpen] = useState(false);
-  const [hasIncorrectAttempt, setHasIncorrectAttempt] = useState(false);
-  const [studyOpen, setStudyOpen] = useState(false);
-  const [studyView, setStudyView] = useState<SentenceStudyView>("material");
+  const [hasIncorrectAttempt, setHasIncorrectAttempt] = usePracticeState(scope, "attempted", false);
+  const [studyOpen, setStudyOpen] = usePracticeState(scope, "studyOpen", false);
+  const [studyView, setStudyView] = usePracticeState<SentenceStudyView>(scope, "studyView", "material");
   const studyOpenButton = useRef<HTMLButtonElement>(null);
-  const [session, recordSession] = useReducer(sentenceSessionReducer, INITIAL_SENTENCE_SESSION);
+  const [, recordSession] = usePracticeProgress();
+  const applicationKey = usePracticeQuestionKey(source.question);
   const question = useMemo(() => resolveBasicsQuestion(source.question, locale), [source.question, locale]);
   const topicGuide = getBasicsTopicGuide(question.topic, locale);
   const finished = status === "correct" || status === "revealed";
@@ -99,11 +106,22 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   }
 
   function openMaterial() {
+    onGuideChange?.(true);
     if (desktop) {
       setStudyOpen(true);
       setStudyView("material");
     } else setTopicGuideOpen(true);
   }
+
+  const previousGuide = useRef(false);
+  useEffect(() => {
+    if (routeGuide) {
+      setStudyView("material");
+      setStudyOpen(desktop);
+      setTopicGuideOpen(!desktop);
+    } else if (previousGuide.current) { setStudyOpen(false); setTopicGuideOpen(false); }
+    previousGuide.current = !!routeGuide;
+  }, [routeGuide, desktop]);
 
   useEffect(() => {
     if (!desktop || (!hintOpen && !topicGuideOpen)) return;
@@ -114,6 +132,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   }, [desktop, hintOpen, topicGuideOpen, finished]);
 
   function next() {
+    onGuideChange?.(false);
     setSource({ next: source.next, question: source.next() });
     setInput("");
     setStatus(null);
@@ -136,7 +155,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
 
   const { swipeHandlers, cardStyle, cardClass, swipeDirection, swipeProgress, swipeBlocked } = useSwipeCard({
     animated: true,
-    questionKey: question.id,
+    questionKey: applicationKey,
     canSkip: !input.trim() || finished,
     onSwipeLeft: skip,
     onSwipeRight: openMaterial,
@@ -154,11 +173,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
         <p className="note">{t({ en: "Practise one way of asking, then use “Try it yourself” to write your own question.", id: "Latih satu cara bertanya, lalu gunakan “Coba pakai sendiri” untuk merangkai pertanyaanmu." })}</p>
       </div>}
       {desktop && <div className="sentence-workspace-toolbar">
-        <h2 className="sentence-question-title">{t({ en: "Grammar topics drill", id: "Latihan topik grammar" })}</h2>
-        <div className="sentence-session-progress" role="status" aria-label={t({ en: "Topic session progress", id: "Progres sesi topik" })} aria-atomic="true">
-          <span><strong>{session.completed}</strong> {t({ en: "completed", id: "selesai" })}</span>
-          <span><strong>{session.streak}</strong> streak</span>
-        </div>
+        <h2 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h2>
       </div>}
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main
@@ -282,17 +297,17 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
               </button>
             </div>}
           </form>
-          {finished && <div className="actions"><ApplyPractice key={question.id} focus={topicApplyFocus(source.question)} /></div>}
+          {finished && <div className="actions"><ApplyPractice key={applicationKey} sessionKey={applicationKey} focus={topicApplyFocus(source.question)} /></div>}
         </main>
         {!desktop && <SwipeGuide direction={swipeDirection} progress={swipeProgress} blocked={swipeBlocked} />}
       </div>
       </div>
-      {desktop && <SentenceStudyPanel key={question.id} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
+      {desktop && <SentenceStudyPanel key={applicationKey} open={studyOpen} onOpen={openMaterial} openButtonRef={studyOpenButton}
         view={studyView} onViewChange={setStudyView} solved={finished} supportsAnalysis
         title={t({ en: "Topic guide", id: "Materi topik" })}
         emptyTitle={t({ en: "Study this topic", id: "Pelajari topik ini" })}
         emptyDescription={t({ en: "View rules, explanations, and examples for this topic.", id: "Lihat aturan, penjelasan, dan contoh untuk topik pada soal ini." })}
-        onClose={() => { setStudyOpen(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
+        onClose={() => { setStudyOpen(false); onGuideChange?.(false); requestAnimationFrame(() => studyOpenButton.current?.focus()); }}>
         <div className="sheet-content-stack">
           <div className="tags"><span className="tag tag-tense">{BASICS_LABELS[question.topic]}</span></div>
           {studyView === "analysis" && finished ? <div className="topics-answer-analysis">
@@ -335,7 +350,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
       <BottomSheet
         open={!desktop && topicGuideOpen}
         closeButtonOnly
-        onClose={() => setTopicGuideOpen(false)}
+        onClose={() => { setTopicGuideOpen(false); onGuideChange?.(false); }}
         title={t({ en: `Guide: ${BASICS_LABELS[question.topic]}`, id: `Panduan: ${BASICS_LABELS[question.topic]}` })}
       >
         <TopicGuide guide={topicGuide} />
@@ -426,13 +441,19 @@ export function BasicsTopicPicker({ filter, onChange, compact = false, query = "
 export function BasicsPractice({
   routeTopic,
   onTopicChange,
+  onOpenSentences,
+  routePattern, routeGuide, onPatternRoute, onGuideChange,
 }: {
   routeTopic?: BasicsFilter;
   onTopicChange?: (topic: BasicsFilter) => void;
+  onOpenSentences?: (focus?: LegacySentenceFocus) => void;
+  routePattern?: QuestionPatternFilter; routeGuide?: boolean;
+  onPatternRoute?: (pattern: QuestionPatternFilter, replace?: boolean) => void; onGuideChange?: (open: boolean) => void;
 } = {}) {
   const desktop = useDesktopLayout();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [filter, setFilter] = useState<BasicsFilter>(routeTopic ?? "all");
+  const workspace = usePracticeWorkspace();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => { if (desktop) setFiltersOpen(false); }, [desktop]);
@@ -452,6 +473,20 @@ export function BasicsPractice({
     filter === "all" ? t({ en: "Mixed · all topics", id: "Campuran · semua topik" }) : BASICS_LABELS[filter];
   const searchPlaceholder = t({ en: "Search topics (e.g. modals, passive, if)…", id: "Cari topik (mis. modal, pasif, if)…" });
   const searchAria = t({ en: "Search grammar topics", id: "Cari topik grammar" });
+  const picker = <GrammarPracticePicker
+    selection={filter === "all" ? { entry: "mixedTopics" } : { entry: "topic", topicId: filter, exercise: "cloze" }}
+    query={search}
+    onCloze={topic => { selectTopic(topic); setSearch(""); }}
+    onTensePractice={() => onOpenSentences ? onOpenSentences() : openSentencePractice(locale)}
+    onArrange={focus => onOpenSentences ? onOpenSentences(focus) : openSentencePractice(locale, focus)}
+    onGeneralTopic={topic => {
+      const next = selectGeneralTopic(loadSentenceSettings().generalFilter, topic);
+      saveSentenceSettings({ filter: next, generalFilter: next, practiceMode: "arrange" });
+      savePracticeMode("arrange");
+      workspace?.write("settings:general", { filter: next, generalFilter: next, practiceMode: "arrange", generalPracticeMode: "arrange" });
+      if (onOpenSentences) onOpenSentences(); else openSentencePractice(locale);
+    }}
+  />;
 
   return (
     <>
@@ -461,20 +496,20 @@ export function BasicsPractice({
         onClick={() => setFiltersOpen(true)}
       >
         <span className="filter-toggle-text">
-          <span className="filter-toggle-label">Grammar Topics</span>
+          <span className="filter-toggle-label">Practice · {t({ en: "Fill in", id: "Isian" })}</span>
           <span className="filter-toggle-summary">{summary}</span>
         </span>
         <span className="filter-pill-action">{t({ en: "⚙ Choose Topic", id: "⚙ Pilih Topik" })}</span>
       </button>}
-      <section className="sentence-workspace topics-workspace" aria-label={t({ en: "Grammar Topics practice", id: "Latihan Grammar Topics" })}>
+      <section className="sentence-workspace topics-workspace" aria-label={t({ en: "Sentence practice: fill in", id: "Latihan kalimat: isian" })}>
         {desktop && <aside className="sentence-settings-sidebar topics-settings-sidebar" aria-labelledby="topics-settings-title">
           <div className="sentence-settings-header">
             <div className="sentence-settings-title-row">
-              <h2 id="topics-settings-title">{t({ en: "Topic settings", id: "Pengaturan topik" })}</h2>
+              <h2 id="topics-settings-title">{t({ en: "Practice focus", id: "Fokus latihan" })}</h2>
               {filter !== "all" && <button type="button" className="sentence-settings-reset" title={t({ en: "Reset to all topics", id: "Reset ke semua topik" })}
                 onClick={() => selectTopic("all")}>Reset</button>}
             </div>
-            <p>{t({ en: "Choose one topic or mixed practice.", id: "Pilih satu topik atau latihan campuran." })}</p>
+            <p>{t({ en: "Choose tense practice or a grammar topic.", id: "Pilih Latihan Tense atau topik grammar." })}</p>
             <div className="topics-search-box">
               <input
                 type="search"
@@ -488,10 +523,10 @@ export function BasicsPractice({
             </div>
           </div>
           <div className="sentence-settings-body">
-            <BasicsTopicPicker compact filter={filter} query={search} onChange={selectTopic} />
+            {picker}
           </div>
         </aside>}
-        <BasicsSession key={filter} filter={filter} />
+        <BasicsSession key={filter} filter={filter} routePattern={routePattern} routeGuide={routeGuide} onPatternRoute={onPatternRoute} onGuideChange={onGuideChange} />
       </section>
 
       <BottomSheet
@@ -508,7 +543,7 @@ export function BasicsPractice({
             aria-label={searchAria}
           />
         </div>
-        <BasicsTopicPicker filter={filter} query={search} onChange={topic => { selectTopic(topic); setSearch(""); }} />
+        {picker}
       </BottomSheet>
     </>
   );

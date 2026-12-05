@@ -1,4 +1,4 @@
-import { copySentenceFilter, getSentenceFocusGroups, getSentencePresets, matchingSentencePreset, selectGerundSettings, selectSentenceFocus, STARTER_SENTENCE_FILTER } from "../grammar/sentenceSettings";
+import { copySentenceFilter, getSentenceFocusGroups, getSentencePresets, matchingSentencePreset, selectGerundSettings, selectGeneralTopic, selectSentenceFocus, STARTER_SENTENCE_FILTER } from "../grammar/sentenceSettings";
 import { TIME_PREPOSITION_TENSES } from "../grammar/timePrepositionSentences";
 import { COMPARISON_TENSES } from "../grammar/comparisonSentences";
 import { GERUND_FAMILIES, gerundCombinations, gerundFamilyInfo, gerundPatternLabel, gerundPatternRule, gerundPatterns, type GerundFamily } from "../grammar/gerundSentences";
@@ -15,6 +15,11 @@ import { MODAL_FUNCTIONS, MODAL_TIMES, modalForms, modalPatternLabel, modalPatte
 import { STRUCTURE_PATTERNS, structureItems, structurePatternLabel, usesStructureBank, type StructureFocus, type StructurePattern } from "../grammar/structureSentences";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { useLocale } from "../i18n/LocaleContext";
+import type { BasicsFilter } from "../grammar/basics/engine";
+import { topicForSentenceFocus } from "../grammar/topicCatalog";
+import { GrammarPracticePicker } from "./GrammarPracticePicker";
+import { openClozePractice } from "./practiceNavigation";
+import { usePracticeWorkspace } from "./PracticeWorkspace";
 
 function toggle<T>(selected: T[], value: T): T[] {
   return selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
@@ -34,7 +39,7 @@ function FilterSection({ title, accordion, disabled, children }: {
   </details> : fields;
 }
 
-export function SentenceFilters({ filter, generalFilter, practiceMode, generalPracticeMode = practiceMode, onClose, onApply, variant = "dialog" }: {
+export function SentenceFilters({ filter, generalFilter, practiceMode, generalPracticeMode = practiceMode, onClose, onApply, onOpenTopic, variant = "dialog" }: {
   filter: MultiQuizFilter;
   generalFilter: MultiQuizFilter;
   practiceMode: SentencePracticeMode;
@@ -42,11 +47,14 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
   onClose: () => void;
   onApply: (filter: MultiQuizFilter, practiceMode: SentencePracticeMode, generalFilter: MultiQuizFilter) => void;
   variant?: "dialog" | "sidebar";
+  onOpenTopic?: (topic: BasicsFilter) => void;
 }) {
   const { locale, t } = useLocale();
+  const workspace = usePracticeWorkspace();
   const presets = getSentencePresets(locale);
   const focusGroups = getSentenceFocusGroups(locale);
   const [draft, setDraft] = useState<MultiQuizFilter>(() => copySentenceFilter(filter));
+  const [topicQuery, setTopicQuery] = useState("");
   const [mode, setMode] = useState(practiceMode);
   const generalMode = useRef(generalPracticeMode);
   const presetGroup = useId();
@@ -63,10 +71,12 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
     setTenseExpanded(true);
   }
   function chooseFocus(focus: MultiQuizFilter["focus"]) {
+    setTopicQuery("");
     if (!draft.focus) generalMode.current = mode;
     const general = draft.focus ? generalDraft : { ...draft, focus: undefined, focusPattern: undefined };
     setGeneralDraft(general);
-    setDraft(selectSentenceFocus(draft, general, focus));
+    const remembered = focus ? workspace?.read<{ filter: MultiQuizFilter }>(`settings:${focus}`) : undefined;
+    setDraft(remembered ? copySentenceFilter(remembered.filter) : selectSentenceFocus(draft, general, focus));
     setMode(focus ? "arrange" : generalMode.current);
     setReasonTenses(undefined);
   }
@@ -185,20 +195,23 @@ export function SentenceFilters({ filter, generalFilter, practiceMode, generalPr
           {focusGroups.map(group => <optgroup key={group.label} label={group.label}>
             {group.items.map(item => <option key={item.value ?? "general"} value={item.value ?? "general"}>{item.label}</option>)}
           </optgroup>)}
-        </select> : <div className="sentence-focus-groups">
-          {focusGroups.map(group => {
-            const selected = group.items.find(item => item.value === draft.focus);
-            return <details key={group.label} className="sentence-focus-group" open={Boolean(selected)}>
-              <summary><strong>{group.label}</strong>{selected && <span>{selected.label}</span>}</summary>
-              <div className="tenses-pill-row" role="group" aria-label={group.label}>
-                {group.items.map(item => <button key={item.value ?? "general"} type="button"
-                  aria-pressed={draft.focus === item.value}
-                  className={`tenses-option-pill ${draft.focus === item.value ? "active" : ""}`}
-                  onClick={() => chooseFocus(item.value)}>{item.label}</button>)}
-              </div>
-            </details>;
-          })}
-        </div>}
+        </select> : <>
+        <div className="grammar-practice-search">
+          <input type="search" value={topicQuery} onChange={event => setTopicQuery(event.target.value)}
+            aria-label={t({ en: "Search grammar topics", id: "Cari topik grammar" })}
+            placeholder={t({ en: "Search topics…", id: "Cari topik…" })} />
+        </div>
+        <GrammarPracticePicker
+          query={topicQuery}
+          selection={draft.focus ? { entry: "topic", topicId: topicForSentenceFocus(draft.focus), exercise: "arrange" } : { entry: "tensePractice" }}
+          onTensePractice={() => chooseFocus(undefined)}
+          onArrange={chooseFocus}
+          onGeneralTopic={topic => {
+            const next = selectGeneralTopic(generalDraft, topic);
+            setDraft(next); setGeneralDraft(next); setMode("arrange"); generalMode.current = "arrange";
+          }}
+          onCloze={topic => { onClose(); if (onOpenTopic) onOpenTopic(topic); else openClozePractice(locale, topic); }}
+        /></>}
         {draft.focus === "relativeClause" && <small>{t({ en: "Selected tenses apply to the main clause.", id: "Tense yang dipilih berlaku untuk kalimat utama." })}</small>}
         {draft.focus === "relativeClause" && <div className="tenses-pill-row" aria-label={t({ en: "Relative pronoun", id: "Kata penghubung" })}>
           {([["Semua", undefined], ["who", "who"], ["which", "which"]] as const).map(([label, value]) =>

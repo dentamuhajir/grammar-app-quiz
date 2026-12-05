@@ -2,14 +2,15 @@ import type { Mode, SentenceForm, Tense } from "./types";
 import type { Locale } from "../i18n";
 
 export const PRACTICE_LABELS = {
-  sentences: "Sentence Practice",
-  basics: "Grammar Topics",
-  articles: "Article Lab",
+  sentences: "Practice",
+  basics: "Practice",
+  articles: "Reading Lab",
   story: "Story Challenge",
   qa: "Question & Answer",
-  explorer: "Tenses Explorer",
+  explorer: "Tenses",
   playbooks: "Playbooks",
   about: "About Grammar Drill",
+  changelog: "Changelog",
 };
 
 export const BASICS_LABELS = {

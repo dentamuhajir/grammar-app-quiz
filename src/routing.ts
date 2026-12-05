@@ -13,6 +13,9 @@ import type { Tense } from "./grammar/types";
 import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
 import { aboutStructuredData, getAboutMeta } from "./aboutContent";
+import { getChangelogMeta } from "./changelog";
+import { parsePracticePath, parsePracticeQuery, practicePath, practiceQuery, PRACTICE_QUERY_KEYS, type PracticeRouteOptions } from "./practiceRoutes";
+export type { PracticeRouteOptions } from "./practiceRoutes";
 
 export type PracticeMode = keyof typeof PRACTICE_LABELS;
 export type SentenceFocus = NonNullable<MultiQuizFilter["focus"]>;
@@ -29,6 +32,7 @@ export const MODE_SLUGS: Record<PracticeMode, string> = {
   story: "stories",
   qa: "chat",
   about: "about",
+  changelog: "changelog",
 };
 
 const SLUG_TO_MODE: Record<string, PracticeMode> = {
@@ -45,6 +49,7 @@ const SLUG_TO_MODE: Record<string, PracticeMode> = {
   chat: "qa",
   qa: "qa",
   about: "about",
+  changelog: "changelog",
 };
 
 function camelToKebab(value: string): string {
@@ -100,36 +105,40 @@ export function isPlaybookId(value: unknown): value is PlaybookId {
 }
 
 export function isTenseId(value: unknown): value is Tense {
-  return typeof value === "string" && value in TENSE_SLUGS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TENSE_SLUGS, value);
 }
 
 export function isBasicsTopicId(value: unknown): value is BasicsTopic {
-  return typeof value === "string" && value in TOPIC_SLUGS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TOPIC_SLUGS, value);
 }
 
 export function isSentenceFocusId(value: unknown): value is SentenceFocus {
-  return typeof value === "string" && value in FOCUS_SLUGS;
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(FOCUS_SLUGS, value);
 }
 
 export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description: LocalizedText }> = {
+  changelog: {
+    title: { en: getChangelogMeta("en").title, id: getChangelogMeta("id").title },
+    description: { en: getChangelogMeta("en").description, id: getChangelogMeta("id").description },
+  },
   about: {
     title: { en: getAboutMeta("en").title, id: getAboutMeta("id").title },
     description: { en: getAboutMeta("en").description, id: getAboutMeta("id").description },
   },
   sentences: {
     title: {
-      en: "Grammar Drill — Interactive English Sentence Practice",
-      id: "Grammar Drill — Latihan Menyusun Kalimat Bahasa Inggris",
+      en: "Grammar Drill — English Grammar Practice",
+      id: "Grammar Drill — Latihan Grammar Bahasa Inggris",
     },
     description: {
-      en: "Free English sentence practice across 12 tenses and connected grammar patterns. A non-profit learning project by Denta Muhajir.",
-      id: "Latihan menyusun kalimat bahasa Inggris gratis untuk 12 tenses dan pola grammar yang terhubung. Proyek pembelajaran non-profit karya Denta Muhajir.",
+      en: "Free English grammar practice with fill-in exercises, sentence building, 12 tenses, and connected patterns. A non-profit learning project by Denta Muhajir.",
+      id: "Latihan grammar bahasa Inggris gratis dengan isian, susun kalimat, 12 tenses, dan pola yang terhubung. Proyek pembelajaran non-profit karya Denta Muhajir.",
     },
   },
   basics: {
     title: {
-      en: "Grammar Topics — Rules, Guides & Interactive Quizzes | Grammar Drill",
-      id: "Grammar Topics — Panduan Materi & Kuis Grammar Inggris | Grammar Drill",
+      en: "Mixed Grammar Fill-in Practice | Practice | Grammar Drill",
+      id: "Latihan Isian Grammar Campuran | Practice | Grammar Drill",
     },
     description: {
       en: "Study 28 essential English grammar topics with visual guides and interactive quizzes, from articles and prepositions to conditionals and inversion.",
@@ -158,8 +167,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   articles: {
     title: {
-      en: "Article Lab — English Sentence Grammar Analyzer | Grammar Drill",
-      id: "Article Lab — Bedah Grammar Artikel Bahasa Inggris | Grammar Drill",
+      en: "Reading Lab — English Sentence Grammar Analyzer | Grammar Drill",
+      id: "Reading Lab — Bedah Grammar Bacaan Bahasa Inggris | Grammar Drill",
     },
     description: {
       en: "Paste an English article to analyze each sentence's grammar structure, or practice with curated article quizzes.",
@@ -193,6 +202,7 @@ export interface ParsedRoute {
   mode: PracticeMode;
   detail?: RouteDetail;
   needsNormalize: boolean;
+  options?: PracticeRouteOptions;
 }
 
 export function normalizeBase(base = "/"): string {
@@ -242,12 +252,13 @@ function matchDetail(
 
 /**
  * Parse a pathname into `{ locale, mode, detail, needsNormalize }`.
- * - Default English lives at root: `/`, `/topics/passive-voice`, `/tenses/present-perfect`, `/sentences/modals`, `/playbooks/shared-living`
+ * - English examples: `/`, `/sentences/articles/fill-in`, `/sentences/modals/build`, `/tenses/present-perfect`.
  * - Indonesian lives under `/id`, including `/id/playbooks/shared-living`.
  * - Explicit `/en/...`, camelCase detail aliases, trailing slashes, or unknown segments mark `needsNormalize: true`.
  */
-export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
-  const relative = stripBase(pathname, base);
+export function parseAppRoute(pathname: string, base = "/", search = ""): ParsedRoute {
+  const [path, inlineSearch = ""] = pathname.split("?");
+  const relative = stripBase(path.split("#")[0], base);
   const rawSegments = relative.split("/").filter(Boolean).map((segment) => segment.toLowerCase());
 
   let locale: Locale = "en";
@@ -264,19 +275,25 @@ export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
   }
 
   const modeSegment = rawSegments[index] ?? "";
-  const matchedMode = SLUG_TO_MODE[modeSegment];
-  const mode: PracticeMode = matchedMode ?? DEFAULT_PRACTICE_MODE;
+  const matchedMode = Object.prototype.hasOwnProperty.call(SLUG_TO_MODE, modeSegment) ? SLUG_TO_MODE[modeSegment] : undefined;
+  let mode: PracticeMode = matchedMode ?? DEFAULT_PRACTICE_MODE;
 
   if (!matchedMode && modeSegment !== "") {
     needsNormalize = true;
   }
 
   const detailSegment = matchedMode ? rawSegments[index + 1] : undefined;
-  const { detail, invalidOrAlias } = matchDetail(mode, detailSegment);
+  let { detail, invalidOrAlias } = matchDetail(mode, detailSegment);
+  if (matchedMode && (mode === "sentences" || mode === "basics")) {
+    const target = parsePracticePath(rawSegments.slice(index));
+    mode = target.mode;
+    detail = target.detail;
+    invalidOrAlias = false;
+  }
   if (invalidOrAlias) {
     needsNormalize = true;
   }
-  if (rawSegments.length > index + (detail ? 2 : 1)) {
+  if (mode !== "sentences" && mode !== "basics" && rawSegments.length > index + (detail ? 2 : 1)) {
     needsNormalize = true;
   }
 
@@ -291,28 +308,25 @@ export function parseAppRoute(pathname: string, base = "/"): ParsedRoute {
     }
   }
 
-  return detail ? { locale, mode, detail, needsNormalize } : { locale, mode, needsNormalize };
+  const query = parsePracticeQuery(mode, detail, new URLSearchParams(search || inlineSearch.split("#")[0]));
+  needsNormalize ||= query.invalid;
+  const route: ParsedRoute = detail ? { locale, mode, detail, needsNormalize } : { locale, mode, needsNormalize };
+  if (query.options) route.options = query.options;
+  return route;
 }
 
 /** Build the app-relative canonical path (without Vite `base`). */
-export function buildAppPath(locale: Locale, mode: PracticeMode, detail?: RouteDetail): string {
+export function buildAppPath(locale: Locale, mode: PracticeMode, detail?: RouteDetail, options?: PracticeRouteOptions): string {
   const localePrefix = locale === "id" ? "/id" : "";
-  if (mode === "sentences") {
-    if (isSentenceFocusId(detail)) {
-      return `${localePrefix}/sentences/${FOCUS_SLUGS[detail]}`;
-    }
-    return localePrefix || "/";
-  }
-  if (mode === "basics" && isBasicsTopicId(detail)) {
-    return `${localePrefix}/topics/${TOPIC_SLUGS[detail]}`;
-  }
-  if (mode === "explorer" && isTenseId(detail)) {
-    return `${localePrefix}/tenses/${TENSE_SLUGS[detail]}`;
-  }
-  if (mode === "playbooks" && isPlaybookId(detail)) {
-    return `${localePrefix}/playbooks/${PLAYBOOK_SLUGS[detail]}`;
-  }
-  return `${localePrefix}/${MODE_SLUGS[mode]}`;
+  let path: string;
+  if (mode === "sentences" || mode === "basics") {
+    const target = practicePath(mode, detail);
+    path = target === "/" ? localePrefix || "/" : `${localePrefix}${target}`;
+  } else if (mode === "explorer" && isTenseId(detail)) path = `${localePrefix}/tenses/${TENSE_SLUGS[detail]}`;
+  else if (mode === "playbooks" && isPlaybookId(detail)) path = `${localePrefix}/playbooks/${PLAYBOOK_SLUGS[detail]}`;
+  else path = `${localePrefix}/${MODE_SLUGS[mode]}`;
+  const query = mode === "sentences" || mode === "basics" ? practiceQuery(options).toString() : "";
+  return path + (query ? `?${query}` : "");
 }
 
 /** Build a browser-ready `href` including Vite `base`. */
@@ -321,9 +335,10 @@ export function buildAppHref(
   mode: PracticeMode,
   base = "/",
   detail?: RouteDetail,
+  options?: PracticeRouteOptions,
 ): string {
   const normalizedBase = normalizeBase(base);
-  const appPath = buildAppPath(locale, mode, detail);
+  const appPath = buildAppPath(locale, mode, detail, options);
   if (normalizedBase === "/") return appPath;
   return appPath === "/" ? normalizedBase : `${normalizedBase}${appPath.slice(1)}`;
 }
@@ -333,28 +348,45 @@ export function getAppBase(): string {
   return normalizeBase(env?.BASE_URL ?? "/");
 }
 
+/** Restore a deep link after GitHub Pages' 404 fallback has loaded the app root. */
+export function restoreStaticRoute(base = getAppBase()): void {
+  if (typeof window === "undefined") return;
+  const target = new URLSearchParams(window.location.search).get("__grammar_route");
+  if (!target || !target.startsWith("/") || target.startsWith("//")) return;
+  try {
+    const url = new URL(target, window.location.origin);
+    const scope = normalizeBase(base);
+    if (url.origin !== window.location.origin || !(url.pathname.startsWith(scope) || url.pathname === scope.slice(0, -1))) return;
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch { /* An invalid fallback URL must never stop the application loading. */ }
+}
+
 export function readCurrentRoute(base = getAppBase()): ParsedRoute {
   if (typeof window === "undefined") {
     return { locale: "en", mode: DEFAULT_PRACTICE_MODE, needsNormalize: false };
   }
-  return parseAppRoute(window.location.pathname, base);
+  return parseAppRoute(window.location.pathname, base, window.location.search);
 }
 
 export function navigateAppRoute(
   locale: Locale,
   mode: PracticeMode,
-  options?: { detail?: RouteDetail; replace?: boolean; base?: string },
+  options?: { detail?: RouteDetail; replace?: boolean; base?: string; practice?: PracticeRouteOptions; historyState?: unknown },
 ): string {
   const base = options?.base ?? getAppBase();
-  const nextHref = buildAppHref(locale, mode, base, options?.detail);
+  const nextHref = buildAppHref(locale, mode, base, options?.detail, options?.practice);
   if (typeof window !== "undefined") {
-    const current = window.location.pathname;
-    if (current !== nextHref) {
-      const nextUrl = `${nextHref}${window.location.search}${window.location.hash}`;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const [path, query = ""] = nextHref.split("?");
+    const params = new URLSearchParams(window.location.search);
+    PRACTICE_QUERY_KEYS.forEach(key => params.delete(key));
+    new URLSearchParams(query).forEach((value, key) => params.set(key, value));
+    const nextUrl = `${path}${params.size ? `?${params}` : ""}${window.location.hash}`;
+    if (current !== nextUrl) {
       if (options?.replace) {
-        window.history.replaceState(null, "", nextUrl);
+        window.history.replaceState(options.historyState ?? window.history.state ?? null, "", nextUrl);
       } else {
-        window.history.pushState(null, "", nextUrl);
+        window.history.pushState(options?.historyState ?? null, "", nextUrl);
       }
     }
   }
@@ -392,11 +424,11 @@ export function getRouteMeta(
     const sublabel = getBasicsSublabel(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} — Rules, Guide & Quiz | Grammar Drill`,
+          title: `${label} — Fill-in Practice & Guide | Practice | Grammar Drill`,
           description: `Learn ${label} (${sublabel}) with visual grammar rules and interactive practice quizzes.`,
         }
       : {
-          title: `${label} — Materi & Kuis Grammar | Grammar Drill`,
+          title: `${label} — Isian & Materi | Practice | Grammar Drill`,
           description: `Pelajari ${label} (${sublabel}) dengan panduan visual dan kuis latihan interaktif.`,
         };
   }

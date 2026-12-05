@@ -52,7 +52,7 @@ function optionalChoice<T extends string>(value: unknown, allowed: readonly T[])
 
 /** Stored settings are untrusted and may refer to patterns removed by an update.
  * Check both their shape and the engine's currently supported combinations. */
-function readFilter(value: unknown): MultiQuizFilter | undefined {
+export function readSentenceFilter(value: unknown): MultiQuizFilter | undefined {
   if (!record(value)) return;
   const tenses = choices(value.tenses, TENSE_ORDER, value.focus === "modals" || value.focus === "conditionals");
   const selectedModes = choices(value.modes, modes);
@@ -82,9 +82,9 @@ function readFilter(value: unknown): MultiQuizFilter | undefined {
 
 function readSettings(value: unknown): SentenceSettings | undefined {
   if (!record(value) || !optionalChoice(value.practiceMode, practiceModes) || value.practiceMode === undefined) return;
-  const filter = readFilter(value.filter);
+  const filter = readSentenceFilter(value.filter);
   if (!filter || filter.focus && value.practiceMode !== "arrange") return;
-  const general = readFilter(value.generalFilter);
+  const general = readSentenceFilter(value.generalFilter);
   const generalFilter = general && !general.focus ? general
     : !filter.focus ? copySentenceFilter(filter) : copySentenceFilter(STARTER_SENTENCE_FILTER);
   return { filter, generalFilter, practiceMode: value.practiceMode };
