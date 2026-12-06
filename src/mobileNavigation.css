@@ -1,8 +1,26 @@
 /* Shared dock styling comes after the individual page themes. */
-.page .bottom-nav {
+:root .page .bottom-nav {
+  --dock-glass: rgb(255 255 255 / .72);
+  --dock-edge: rgb(255 255 255 / .65);
+  --dock-highlight: rgb(255 255 255 / .7);
+  background: var(--surface);
+  border-color: var(--dock-edge);
+  box-shadow: 0 8px 28px rgb(0 0 0 / .12), inset 0 1px 0 var(--dock-highlight);
   opacity: 1;
   transform: translateY(0);
   transition: transform .22s ease, opacity .18s ease, visibility 0s;
+}
+:root[data-theme="dark"] .page .bottom-nav {
+  --dock-glass: rgb(37 38 42 / .72);
+  --dock-edge: rgb(255 255 255 / .14);
+  --dock-highlight: rgb(255 255 255 / .08);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root .page .bottom-nav {
+    background: var(--dock-glass);
+    -webkit-backdrop-filter: blur(4px) saturate(140%);
+    backdrop-filter: blur(4px) saturate(140%);
+  }
 }
 .page .bottom-nav.is-scroll-hidden {
   opacity: 0;
@@ -24,5 +42,13 @@
 :root .page .bottom-nav-item > span,
 :root[data-theme="dark"] .page .bottom-nav-item > span { color: inherit; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
-  .page .bottom-nav, .page .bottom-nav.is-scroll-hidden { transition: none; }
+  :root .page .bottom-nav, .page .bottom-nav.is-scroll-hidden { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root .page .bottom-nav {
+    background: var(--surface);
+    border-color: var(--line);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
