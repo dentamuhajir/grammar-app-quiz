@@ -39,7 +39,7 @@
 .practice-redesign .desktop-nav-item[aria-current="page"] { background: var(--practice-active); color: var(--practice-active-ink); }
 .practice-redesign .desktop-nav-item[aria-current="page"] svg { filter: grayscale(1) brightness(0) invert(1); }
 :root[data-theme="dark"] .practice-redesign .desktop-nav-item[aria-current="page"] svg { filter: grayscale(1) brightness(0); }
-.practice-redesign .brand, .practice-redesign .sentence-question-title,
+.practice-redesign .sentence-question-title,
 .practice-redesign .sentence-settings-header h2, .practice-redesign .sentence-study-header h2 { letter-spacing: -.025em; }
 .practice-redesign .sentence-workspace-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .practice-redesign .sentence-workspace-toolbar .filter-pill-bar { flex: 1; min-width: 0; }
