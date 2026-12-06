@@ -133,6 +133,14 @@
 .practice-redesign .sentence-settings-panel input:is([type="checkbox"], [type="radio"]) { accent-color: var(--brand-accent); }
 .practice-redesign .sentence-settings-panel :is(button, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .practice-redesign .sentence-formula { border: 0; border-radius: 14px; background: var(--surface-alt); color: var(--ink); box-shadow: none; padding: .85rem; }
+.practice-redesign .sentence-table-wrap { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: none; overflow: hidden; }
+.practice-redesign .sentence-table { font-size: .85rem; }
+.practice-redesign .sentence-table th,
+.practice-redesign .sentence-table td { padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+.practice-redesign .sentence-table th { background: var(--surface-alt); color: var(--muted); font-size: .76rem; font-weight: 600; letter-spacing: .01em; border-bottom: 1px solid var(--line); }
+.practice-redesign .sentence-table td { color: var(--ink-soft); }
+.practice-redesign .sentence-table td:first-child { font-weight: 600; color: var(--ink); }
+.practice-redesign .sentence-table tr:last-child td { border-bottom: 0; }
 .practice-redesign .tense-guide-card { border: 0; box-shadow: none; background: transparent; padding: 0; }
 .practice-redesign .tense-guide-bridge, .practice-redesign .tense-guide-pitfalls { border: 0; box-shadow: none; border-radius: 14px; }
 .practice-redesign .tense-guide-bridge { background: var(--brand-soft); }
@@ -161,6 +169,19 @@
 .practice-redesign :is(.sentence-study-body, .sheet-panel) .speech-pill svg { display: none; }
 .practice-redesign :is(.sentence-study-body, .sheet-panel) .speech-pill[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--focus-ring); }
 .practice-redesign .topics-filter-group { border-top: 1px solid var(--line); margin-top: .6rem; padding-top: .6rem; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker { padding: .7rem 0 .2rem; border-top: 1px solid var(--line); border-bottom: 0; gap: .45rem; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker > legend { font-size: .78rem; font-weight: 600; color: var(--muted); letter-spacing: .01em; margin-bottom: .1rem; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-pill-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--surface-alt); width: fit-content; max-width: 100%; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill { min-height: 30px; padding: .35rem .78rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); box-shadow: none; font-size: .8rem; font-weight: 500; transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 110ms ease; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill:hover:enabled:not(.active) { background: transparent; color: var(--ink); }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill.active { border-color: transparent; background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 2px 6px #0000001a; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill:active { transform: scale(0.97); }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .grammar-related-practice { align-self: flex-start; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-alt); color: var(--ink-soft); box-shadow: none; font-size: .76rem; font-weight: 500; }
+.page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .grammar-related-practice:hover { background: var(--brand-soft); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill { transition: none; }
+  .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill:active { transform: none; }
+}
 .practice-redesign .topics-group-count { background: var(--surface-alt); border: 0; color: var(--ink-soft); }
 .practice-redesign .sentence-sidebar-preset-chip { box-shadow: none; }
 .practice-redesign .sentence-sidebar-preset-chip.active { background: var(--practice-active); border-color: var(--practice-active); color: var(--practice-active-ink); }

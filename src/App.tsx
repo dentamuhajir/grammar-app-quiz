@@ -9,6 +9,7 @@ import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useMobileDock } from "./ui/useMobileDock";
 import { useLocale } from "./i18n/LocaleContext";
 import { PracticeWorkspaceProvider } from "./ui/PracticeWorkspace";
+import { runViewTransition } from "./ui/viewTransition";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function lazyMode<T extends ComponentType<any>>(loader: () => Promise<{ default: T }>) {
@@ -100,8 +101,13 @@ function AppContent() {
   }, [practice, routeDetail, routeOptions]);
 
   function goPractice(mode: "basics" | "sentences", detail?: RouteDetail, options?: PracticeRouteOptions, replace = false) {
-    setPractice(mode); setRouteDetail(detail); setRouteOptions(options); setExplorer(null);
-    navigateAppRoute(locale, mode, { detail, practice: options, replace, base: appBase });
+    const switchingMode = practice !== mode;
+    const apply = () => {
+      setPractice(mode); setRouteDetail(detail); setRouteOptions(options); setExplorer(null);
+      navigateAppRoute(locale, mode, { detail, practice: options, replace, base: appBase });
+    };
+    if (switchingMode) runViewTransition(apply, "fade");
+    else apply();
   }
 
   function changeGuide(open: boolean) {
@@ -111,20 +117,24 @@ function AppContent() {
   }
 
   function openLearningMaterial(mode: "basics" | "sentences" | "explorer", detail: RouteDetail, options?: PracticeRouteOptions) {
-    if (practice === "articles" || practice === "playbooks") {
-      setLearningOrigin({ mode: practice, detail: routeDetail, scrollY: window.scrollY });
-    }
-    setExplorer(mode === "explorer" ? { from: practice, fromDetail: routeDetail, options: routeOptions, scrollY: window.scrollY } : null);
-    setPractice(mode); setRouteDetail(detail); setRouteOptions(options);
-    navigateAppRoute(locale, mode, { detail, practice: options, base: appBase });
-    window.scrollTo(0, 0);
+    runViewTransition(() => {
+      if (practice === "articles" || practice === "playbooks") {
+        setLearningOrigin({ mode: practice, detail: routeDetail, scrollY: window.scrollY });
+      }
+      setExplorer(mode === "explorer" ? { from: practice, fromDetail: routeDetail, options: routeOptions, scrollY: window.scrollY } : null);
+      setPractice(mode); setRouteDetail(detail); setRouteOptions(options);
+      navigateAppRoute(locale, mode, { detail, practice: options, base: appBase });
+      window.scrollTo(0, 0);
+    }, "forward");
   }
 
   function returnToLearningSource() {
     if (!learningOrigin) return;
     const { mode, detail, scrollY } = learningOrigin;
-    setPractice(mode); setRouteDetail(detail); setRouteOptions(undefined); setExplorer(null);
-    navigateAppRoute(locale, mode, { detail, base: appBase });
+    runViewTransition(() => {
+      setPractice(mode); setRouteDetail(detail); setRouteOptions(undefined); setExplorer(null);
+      navigateAppRoute(locale, mode, { detail, base: appBase });
+    }, "back");
     requestAnimationFrame(() => window.scrollTo(0, scrollY));
   }
 
@@ -138,13 +148,15 @@ function AppContent() {
   useEffect(() => {
     const onPopState = () => {
       const next = readCurrentRoute(appBase);
-      setPractice(next.mode);
-      setRouteDetail(next.detail);
-      setRouteOptions(next.options);
-      if (next.needsNormalize) navigateAppRoute(next.locale, next.mode, { detail: next.detail, practice: next.options, replace: true, base: appBase });
-      if (next.mode !== "explorer") {
-        setExplorer(null);
-      }
+      runViewTransition(() => {
+        setPractice(next.mode);
+        setRouteDetail(next.detail);
+        setRouteOptions(next.options);
+        if (next.needsNormalize) navigateAppRoute(next.locale, next.mode, { detail: next.detail, practice: next.options, replace: true, base: appBase });
+        if (next.mode !== "explorer") {
+          setExplorer(null);
+        }
+      }, "fade");
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -154,43 +166,52 @@ function AppContent() {
     applyRouteMeta(locale, practice, routeDetail);
   }, [locale, practice, routeDetail]);
 
-  function openExplorer(source?: Question) {
+  function openExplorer(source?: Question, transitionKind: "fade" | "forward" = "forward") {
     const nextDetail = source?.tense;
-    setExplorer({
-      source,
-      from: practice === "explorer" || practice === "qa" || practice === "story" ? "sentences" : practice,
-      fromDetail: practice === "explorer" ? undefined : routeDetail,
-      options: routeOptions,
-      scrollY: window.scrollY,
-    });
-    setPractice("explorer");
-    setRouteOptions(undefined);
-    setRouteDetail(nextDetail);
-    navigateAppRoute(locale, "explorer", { detail: nextDetail, base: appBase });
-    window.scrollTo(0, 0);
+    runViewTransition(() => {
+      setExplorer({
+        source,
+        from: practice === "explorer" || practice === "qa" || practice === "story" ? "sentences" : practice,
+        fromDetail: practice === "explorer" ? undefined : routeDetail,
+        options: routeOptions,
+        scrollY: window.scrollY,
+      });
+      setPractice("explorer");
+      setRouteOptions(undefined);
+      setRouteDetail(nextDetail);
+      navigateAppRoute(locale, "explorer", { detail: nextDetail, base: appBase });
+      window.scrollTo(0, 0);
+    }, transitionKind);
   }
 
   function exitExplorer() {
     const previous = explorer;
     const targetMode = previous?.from ?? "sentences";
     const targetDetail = previous?.fromDetail;
-    setPractice(targetMode);
-    setRouteDetail(targetDetail);
-    setRouteOptions(previous?.options);
-    setExplorer(null);
-    navigateAppRoute(locale, targetMode, { detail: targetDetail, practice: previous?.options, base: appBase });
+    runViewTransition(() => {
+      setPractice(targetMode);
+      setRouteDetail(targetDetail);
+      setRouteOptions(previous?.options);
+      setExplorer(null);
+      navigateAppRoute(locale, targetMode, { detail: targetDetail, practice: previous?.options, base: appBase });
+    }, "back");
     requestAnimationFrame(() => window.scrollTo(0, previous?.scrollY ?? 0));
   }
 
   function selectExtraMode(mode: ExtraPracticeMode) {
-    setLearningOrigin(null);
-    setRouteOptions(undefined);
-    if (mode === "explorer") openExplorer();
-    else {
-      setPractice(mode);
-      setRouteDetail(undefined);
-      setExplorer(null);
-      navigateAppRoute(locale, mode, { base: appBase });
+    if (mode === "explorer") {
+      setLearningOrigin(null);
+      setRouteOptions(undefined);
+      openExplorer(undefined, "fade");
+    } else {
+      runViewTransition(() => {
+        setLearningOrigin(null);
+        setRouteOptions(undefined);
+        setPractice(mode);
+        setRouteDetail(undefined);
+        setExplorer(null);
+        navigateAppRoute(locale, mode, { base: appBase });
+      }, "fade");
     }
   }
 
@@ -198,20 +219,24 @@ function AppContent() {
     if (mode === "sentences") {
       if (practice === "sentences" || practice === "basics") return;
       const previous = lastPractice.current;
-      setExplorer(null);
-      setPractice(previous.mode);
-      setRouteDetail(previous.detail);
-      setRouteOptions(previous.options);
-      navigateAppRoute(locale, previous.mode, { detail: previous.detail, practice: previous.options, base: appBase });
+      runViewTransition(() => {
+        setExplorer(null);
+        setPractice(previous.mode);
+        setRouteDetail(previous.detail);
+        setRouteOptions(previous.options);
+        navigateAppRoute(locale, previous.mode, { detail: previous.detail, practice: previous.options, base: appBase });
+      }, "fade");
       return;
     }
     if (practice === mode && !routeDetail) return;
     if (mode === "basics" || mode === "about" || mode === "changelog") {
-      setExplorer(null);
-      setPractice(mode);
-      setRouteDetail(undefined);
-      setRouteOptions(undefined);
-      navigateAppRoute(locale, mode, { base: appBase });
+      runViewTransition(() => {
+        setExplorer(null);
+        setPractice(mode);
+        setRouteDetail(undefined);
+        setRouteOptions(undefined);
+        navigateAppRoute(locale, mode, { base: appBase });
+      }, "fade");
     } else if (isExtraPracticeMode(mode)) {
       selectExtraMode(mode);
     }
@@ -219,11 +244,13 @@ function AppContent() {
 
   function openPlaybookFromChat(id: string) {
     if (!isPlaybookId(id)) return;
-    setPractice("playbooks");
-    setRouteDetail(id);
-    setExplorer(null);
-    navigateAppRoute(locale, "playbooks", { detail: id, base: appBase });
-    window.scrollTo(0, 0);
+    runViewTransition(() => {
+      setPractice("playbooks");
+      setRouteDetail(id);
+      setExplorer(null);
+      navigateAppRoute(locale, "playbooks", { detail: id, base: appBase });
+      window.scrollTo(0, 0);
+    }, "forward");
   }
 
   const navigation = <nav ref={mobileDock.ref} className={desktop ? "desktop-nav" : `bottom-nav${mobileDock.hidden ? " is-scroll-hidden" : ""}`} aria-hidden={mobileDock.hidden || undefined} aria-label={t({ en: "Main navigation", id: "Navigasi utama" })}>
@@ -258,11 +285,13 @@ function AppContent() {
           onClick={(event) => {
             if (!isPlainLeftClick(event)) return;
             event.preventDefault();
-            setExplorer(null);
-            setPractice("sentences");
-            setRouteDetail(undefined);
-            setRouteOptions(undefined); setLearningOrigin(null);
-            navigateAppRoute(locale, "sentences", { base: appBase });
+            runViewTransition(() => {
+              setExplorer(null);
+              setPractice("sentences");
+              setRouteDetail(undefined);
+              setRouteOptions(undefined); setLearningOrigin(null);
+              navigateAppRoute(locale, "sentences", { base: appBase });
+            }, "fade");
           }}
         >
           Grammar{" "}

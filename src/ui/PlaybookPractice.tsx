@@ -639,7 +639,7 @@ export function PlaybookPractice({
         </aside>
 
         <main ref={mainScrollRef} className="playbooks-main-column">
-          <div className="playbooks-main-inner">
+          <div key={playbook.id} className="playbooks-main-inner view-panel-enter">
             {hero}
             {cheatSheetDisclosure}
             {situationNavigation}
@@ -780,7 +780,7 @@ export function PlaybookPractice({
         </button>
       </div>
 
-      {tab === "mapping" && <>
+      {tab === "mapping" && <div key={playbook.id} className="view-panel-enter">
         {cheatSheetDisclosure}
         {situationNavigation}
         <div className="playbook-situation-list">
@@ -788,7 +788,7 @@ export function PlaybookPractice({
             <SituationCard key={situation.id} situation={situation} index={index} highlighted={activeSituationId === situation.id} onNavigateRoute={onNavigateRoute} />
           ))}
         </div>
-      </>}
+      </div>}
 
       <div className="playbooks-companion-view" hidden={tab !== "roleplay"}><PlaybookRoleplay key={playbook.id} playbook={playbook} /></div>
     </main>
