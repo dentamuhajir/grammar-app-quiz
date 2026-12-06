@@ -28,7 +28,7 @@ export function SentenceStudyPanel({ open, onOpen, openButtonRef, view, onViewCh
 
   if (!open) return <aside className="sentence-study-panel is-collapsed" id="sentence-study-panel"
     aria-labelledby="sentence-study-empty-title">
-    <div className="sentence-study-empty">
+    <div className="sentence-study-empty view-panel-enter">
       <h2 id="sentence-study-empty-title">{resolvedEmptyTitle}</h2>
       <p>{resolvedEmptyDesc}</p>
       <button type="button" ref={openButtonRef} className="sentence-study-open" onClick={onOpen}
@@ -46,7 +46,7 @@ export function SentenceStudyPanel({ open, onOpen, openButtonRef, view, onViewCh
       {supportsAnalysis && <button type="button" aria-pressed={view === "analysis"} disabled={!solved}
         onClick={() => onViewChange("analysis")}>{t({ en: "Answer analysis", id: "Analisis jawaban" })}</button>}
     </div>
-    <div className="sentence-study-body" key={view}>
+    <div className="sentence-study-body view-panel-enter" key={view}>
       {children}
       {!solved && supportsAnalysis && <p className="sentence-study-note">{t({ en: "Answer analysis unlocks once you complete this item.", id: "Analisis jawaban tersedia setelah soal selesai." })}</p>}
     </div>

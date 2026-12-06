@@ -1,0 +1,227 @@
+/* Smooth, lightweight view transitions & micro-interactions for static SPA navigation. */
+
+@keyframes gdViewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gdViewFadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.998);
+  }
+}
+
+@keyframes gdViewSlideInForward {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gdViewSlideOutForward {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.995);
+  }
+}
+
+@keyframes gdViewSlideInBack {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gdViewSlideOutBack {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+}
+
+@keyframes gdPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Keep persistent navigation chrome steady during document view transitions. */
+.page > .header {
+  view-transition-name: app-header;
+}
+
+.page > .bottom-nav {
+  view-transition-name: app-bottom-nav;
+}
+
+::view-transition-group(app-header) {
+  z-index: 15;
+  animation-duration: 220ms;
+}
+
+::view-transition-group(app-bottom-nav) {
+  z-index: 20;
+  animation-duration: 220ms;
+}
+
+::view-transition-old(app-header),
+::view-transition-new(app-header),
+::view-transition-old(app-bottom-nav),
+::view-transition-new(app-bottom-nav) {
+  animation-duration: 220ms;
+}
+
+/* Peer tab cross-fade + subtle glide (silky deceleration). */
+:root[data-view-transition="fade"]::view-transition-old(root) {
+  animation: gdViewFadeOut 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+:root[data-view-transition="fade"]::view-transition-new(root) {
+  animation: gdViewFadeIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Forward drill-down (list -> detail, practice -> explorer/material): smooth slide + fade. */
+:root[data-view-transition="forward"]::view-transition-old(root) {
+  animation: gdViewSlideOutForward 210ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+:root[data-view-transition="forward"]::view-transition-new(root) {
+  animation: gdViewSlideInForward 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Back navigation (detail -> list, return to source): reverse smooth slide + fade. */
+:root[data-view-transition="back"]::view-transition-old(root) {
+  animation: gdViewSlideOutBack 210ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+:root[data-view-transition="back"]::view-transition-new(root) {
+  animation: gdViewSlideInBack 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Pure CSS enter-only fallback for browsers without View Transitions API. */
+@supports not (view-transition-name: none) {
+  .page.page-about > main,
+  .page.page-changelog > main,
+  .page.page-stories > main,
+  .page.page-chat > main,
+  .page.page-topics > main {
+    animation: gdViewFadeIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .page.page-explorer > .explorer-page {
+    animation: gdPanelEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Intra-view panel transitions (playbook detail switch, tab switch, quiz view). */
+.view-panel-enter {
+  animation: gdPanelEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.article-quiz-view,
+.playbooks-companion-view:not([hidden]) {
+  animation: gdPanelEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Tactile micro-interactions for nav items, pills, and clickable cards. */
+.desktop-nav-item,
+.bottom-nav-item,
+.playbooks-nav-item,
+.playbook-pill,
+.playbook-grammar-links a,
+.about-info-button,
+.tense-pill,
+.explorer-card-btn {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.desktop-nav-item:active,
+.bottom-nav-item:active,
+.about-info-button:active {
+  transform: scale(0.97);
+}
+
+.playbooks-nav-item:active,
+.playbook-pill:active,
+.playbook-grammar-links a:active,
+.tense-pill:active,
+.explorer-card-btn:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .page.page-about > main,
+  .page.page-changelog > main,
+  .page.page-stories > main,
+  .page.page-chat > main,
+  .page.page-topics > main,
+  .page.page-explorer > .explorer-page,
+  .view-panel-enter,
+  .article-quiz-view,
+  .playbooks-companion-view:not([hidden]) {
+    animation: none !important;
+  }
+
+  .desktop-nav-item,
+  .bottom-nav-item,
+  .playbooks-nav-item,
+  .playbook-pill,
+  .playbook-grammar-links a,
+  .about-info-button,
+  .tense-pill,
+  .explorer-card-btn {
+    transition: none !important;
+  }
+
+  .desktop-nav-item:active,
+  .bottom-nav-item:active,
+  .about-info-button:active,
+  .playbooks-nav-item:active,
+  .playbook-pill:active,
+  .playbook-grammar-links a:active,
+  .tense-pill:active,
+  .explorer-card-btn:active {
+    transform: none !important;
+  }
+}

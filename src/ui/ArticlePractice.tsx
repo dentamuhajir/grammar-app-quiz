@@ -20,6 +20,7 @@ import { SuccessBadge } from "./FeedbackIcons";
 import { SpokenSentence } from "./SpokenSentence";
 import { useSwipeCard } from "./useSwipeCard";
 import type { NavigateArticleMaterial } from "./ArticleMaterialLinks";
+import { runViewTransition } from "./viewTransition";
 
 const ARTICLE_IDS = Object.keys(ARTICLE_TITLES) as ArticleId[];
 const ARTICLE_MODES = Object.keys(ARTICLE_MODE_LABELS) as ArticleMode[];
@@ -624,7 +625,16 @@ function ArticleQuiz({ mode, onBack }: { mode: ArticleMode; onBack: () => void }
 export function ArticlePractice({ onNavigateMaterial }: { onNavigateMaterial?: NavigateArticleMaterial }) {
   const [quiz, setQuiz] = useState<ArticleMode | null>(null);
   return <>
-    <div style={{ display: quiz ? "none" : "contents" }}><ArticleReader onPractice={setQuiz} onNavigateMaterial={onNavigateMaterial} /></div>
-    {quiz && <div className="article-quiz-view"><ArticleQuiz mode={quiz} onBack={() => setQuiz(null)} /></div>}
+    <div style={{ display: quiz ? "none" : "contents" }}>
+      <ArticleReader
+        onPractice={(mode) => runViewTransition(() => setQuiz(mode), "forward")}
+        onNavigateMaterial={onNavigateMaterial}
+      />
+    </div>
+    {quiz && (
+      <div className="article-quiz-view">
+        <ArticleQuiz mode={quiz} onBack={() => runViewTransition(() => setQuiz(null), "back")} />
+      </div>
+    )}
   </>;
 }
