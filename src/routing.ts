@@ -12,7 +12,7 @@ import { getTenseGuide } from "./grammar/tenseGuides";
 import type { Tense } from "./grammar/types";
 import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
-import { aboutStructuredData, getAboutMeta } from "./aboutContent";
+import { aboutStructuredData, CANONICAL_ORIGIN, getAboutMeta, siteStructuredData } from "./aboutContent";
 import { getChangelogMeta } from "./changelog";
 import { parsePracticePath, parsePracticeQuery, practicePath, practiceQuery, PRACTICE_QUERY_KEYS, type PracticeRouteOptions } from "./practiceRoutes";
 export type { PracticeRouteOptions } from "./practiceRoutes";
@@ -465,23 +465,47 @@ export function applyRouteMeta(locale: Locale, mode: PracticeMode, detail?: Rout
   document
     .querySelector('meta[name="description"]')
     ?.setAttribute("content", meta.description);
-  if (typeof window === "undefined" || !window.location.origin) return;
-  const absolute = (targetLocale: Locale) => new URL(buildAppHref(targetLocale, mode, getAppBase(), detail), window.location.origin).href;
-  const link = (selector: string, attributes: Record<string, string>) => {
+  if (typeof window === "undefined" || !window.location?.origin || typeof document.createElement !== "function" || !document.head) return;
+  const base = getAppBase();
+  const origin = base === "/" ? CANONICAL_ORIGIN : (window.location.origin || CANONICAL_ORIGIN);
+  const siteUrl = new URL(base, origin).href;
+  const absolute = (targetLocale: Locale) => new URL(buildAppHref(targetLocale, mode, base, detail), origin).href;
+  const pageUrl = absolute(locale);
+  const upsertLink = (selector: string, attributes: Record<string, string>) => {
     let element = document.querySelector<HTMLLinkElement>(selector);
     if (!element) { element = document.createElement("link"); document.head.append(element); }
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   };
-  link('link[rel="canonical"]', { rel: "canonical", href: absolute(locale) });
+  const upsertMeta = (attr: "property" | "name", key: string, content: string) => {
+    let element = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+    if (!element) { element = document.createElement("meta"); element.setAttribute(attr, key); document.head.append(element); }
+    element.setAttribute("content", content);
+  };
+  upsertLink('link[rel="canonical"]', { rel: "canonical", href: pageUrl });
   for (const lang of ["en", "id", "x-default"] as const) {
-    link(`link[rel="alternate"][hreflang="${lang}"]`, { rel: "alternate", hreflang: lang, href: absolute(lang === "id" ? "id" : "en") });
+    upsertLink(`link[rel="alternate"][hreflang="${lang}"]`, { rel: "alternate", hreflang: lang, href: absolute(lang === "id" ? "id" : "en") });
   }
-  for (const [property, content] of Object.entries({ "og:title": meta.title, "og:description": meta.description, "og:url": absolute(locale) })) {
-    document.querySelector(`meta[property="${property}"]`)?.setAttribute("content", content);
+  const ogImage = new URL("og-image.png", siteUrl).href;
+  upsertMeta("property", "og:type", "website");
+  upsertMeta("property", "og:locale", locale === "id" ? "id_ID" : "en_US");
+  upsertMeta("property", "og:title", meta.title);
+  upsertMeta("property", "og:description", meta.description);
+  upsertMeta("property", "og:url", pageUrl);
+  upsertMeta("property", "og:image", ogImage);
+  upsertMeta("name", "twitter:card", "summary_large_image");
+  upsertMeta("name", "twitter:title", meta.title);
+  upsertMeta("name", "twitter:description", meta.description);
+  upsertMeta("name", "twitter:image", ogImage);
+  document.getElementById("grammar-drill-about-jsonld")?.remove();
+  let schema = document.getElementById("grammar-drill-jsonld");
+  if (!schema) {
+    schema = document.createElement("script");
+    schema.id = "grammar-drill-jsonld";
+    schema.setAttribute("type", "application/ld+json");
+    document.head.append(schema);
   }
-  let schema = document.getElementById("grammar-drill-about-jsonld");
-  if (mode === "about") {
-    if (!schema) { schema = document.createElement("script"); schema.id = "grammar-drill-about-jsonld"; schema.setAttribute("type", "application/ld+json"); document.head.append(schema); }
-    schema.textContent = JSON.stringify(aboutStructuredData(locale, new URL(getAppBase(), window.location.origin).href, absolute(locale)));
-  } else schema?.remove();
+  const data = mode === "about"
+    ? aboutStructuredData(locale, siteUrl, pageUrl)
+    : siteStructuredData(locale, siteUrl, pageUrl);
+  schema.textContent = JSON.stringify(data);
 }
