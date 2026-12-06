@@ -141,7 +141,7 @@ function environment(desktop: boolean, pathname = "/id") {
       replaceState(_: unknown, __: string, path: string) { location.assign(path); historyEntries[historyIndex] = path; },
     }, scrollY: 0, scrollTo(_x: number, y: number) { scrolls.push(y); globals.window.scrollY = y; }, setTimeout, clearTimeout,
     matchMedia: (query: string) => ({ matches: query.includes("min-width") ? desktop : query.includes("reduced-motion"), addEventListener() {}, removeEventListener() {} }),
-    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events) },
+    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events) },
     document: { documentElement: { lang: "id", dataset: {}, style: {} }, querySelector: () => null },
     localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) },
     navigator: { onLine: true }, HTMLElement: class {}, requestAnimationFrame: (callback: () => void) => { callback(); return 0; },
@@ -157,6 +157,29 @@ const byClass = (r: ReactTestRenderer, token: string) => r.root.findAll(node => 
 const click = (node: ReactTestInstance) => act(() => node.props.onClick({ preventDefault() {}, button: 0 }));
 const button = (r: ReactTestRenderer, label: string) => r.root.findAllByType("button").find(node => text(node).includes(label))!;
 const choose = (r: ReactTestRenderer, value: string) => act(() => r.root.findByProps({ type: "radio", value }).props.onChange());
+
+test("mobile dock hides during scrolling in either direction, returns after idle, and leaves desktop navigation visible", async () => {
+  for (const desktop of [false, true]) {
+    const env = environment(desktop); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      const nav = () => byClass(r!, desktop ? "desktop-nav" : "bottom-nav")[0];
+      assert.equal(nav().props["aria-hidden"], undefined);
+      act(() => { window.scrollTo(0, 300); window.dispatchEvent(new Event("scroll")); });
+      assert.equal(nav().props["aria-hidden"], desktop ? undefined : true);
+      act(() => { window.scrollTo(0, 100); window.dispatchEvent(new Event("scroll")); });
+      assert.equal(nav().props["aria-hidden"], desktop ? undefined : true);
+      if (!desktop) {
+        assert.ok(nav().findAllByType("a").every(node => node.props.tabIndex === -1));
+        await act(async () => { await new Promise(resolve => setTimeout(resolve, 700)); });
+        assert.equal(nav().props["aria-hidden"], undefined);
+        act(() => window.dispatchEvent(new Event("scroll")));
+        click(nav().findAllByType("a").find(node => text(node) === "Playbooks")!);
+        assert.equal(nav().props["aria-hidden"], undefined, "navigation reveals the dock immediately");
+      }
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
 
 test("Practice omits the mobile toolbar Guide and keeps the desktop side-panel guide without changing the draft", () => {
   for (const desktop of [true, false]) for (const pathname of ["/id", "/id/sentences/articles/fill-in"]) {

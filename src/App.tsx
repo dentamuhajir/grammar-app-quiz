@@ -15,6 +15,7 @@ import { AboutDialog } from "./ui/AboutDialog";
 import { AboutPage } from "./ui/AboutPage";
 import { ChangelogPage } from "./ui/ChangelogPage";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
+import { useMobileDock } from "./ui/useMobileDock";
 import { useLocale } from "./i18n/LocaleContext";
 import { PracticeWorkspaceProvider } from "./ui/PracticeWorkspace";
 import {
@@ -62,6 +63,7 @@ function AppContent() {
   const [practice, setPractice] = useState<PracticeMode>(() => readCurrentRoute(appBase).mode);
   const [routeDetail, setRouteDetail] = useState<RouteDetail | undefined>(() => readCurrentRoute(appBase).detail);
   const [routeOptions, setRouteOptions] = useState<PracticeRouteOptions | undefined>(() => readCurrentRoute(appBase).options);
+  const mobileDock = useMobileDock(desktop, `${locale}:${practice}:${routeDetail ?? ""}`);
   const [learningOrigin, setLearningOrigin] = useState<{ mode: "articles" | "playbooks"; detail?: RouteDetail; scrollY: number } | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [explorer, setExplorer] = useState<{source?: Question; from: PracticeMode; fromDetail?: RouteDetail; options?: PracticeRouteOptions; scrollY: number} | null>(null);
@@ -197,13 +199,14 @@ function AppContent() {
     window.scrollTo(0, 0);
   }
 
-  const navigation = <nav className={desktop ? "desktop-nav" : "bottom-nav"} aria-label={t({ en: "Main navigation", id: "Navigasi utama" })}>
+  const navigation = <nav ref={mobileDock.ref} className={desktop ? "desktop-nav" : `bottom-nav${mobileDock.hidden ? " is-scroll-hidden" : ""}`} aria-hidden={mobileDock.hidden || undefined} aria-label={t({ en: "Main navigation", id: "Navigasi utama" })}>
     <div className={desktop ? "desktop-nav-inner" : "bottom-nav-inner"}>
       {NAV_MODES.map((mode) => (
         <a
           key={mode}
           href={buildAppHref(locale, mode, appBase)}
           className={desktop ? "desktop-nav-item" : "bottom-nav-item"}
+          tabIndex={mobileDock.hidden ? -1 : undefined}
           title={PRACTICE_LABELS[mode]}
           aria-label={!desktop && mode === "articles" ? PRACTICE_LABELS[mode] : undefined}
           aria-current={practice === mode || mode === "sentences" && practice === "basics" ? "page" : undefined}

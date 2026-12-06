@@ -9,6 +9,7 @@ import "./practice.css";
 import "./tenses.css";
 import "./playbooks.css";
 import "./readingLab.css";
+import "./mobileNavigation.css";
 import { applyAppearance, loadAppearance } from "./ui/theme";
 import { applyRouteMeta, getAppBase, readCurrentRoute, restoreStaticRoute } from "./routing";
 import { LocaleProvider } from "./i18n/LocaleContext";

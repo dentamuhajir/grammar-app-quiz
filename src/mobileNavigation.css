@@ -1,0 +1,28 @@
+/* Shared dock styling comes after the individual page themes. */
+.page .bottom-nav {
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform .22s ease, opacity .18s ease, visibility 0s;
+}
+.page .bottom-nav.is-scroll-hidden {
+  opacity: 0;
+  transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom, 0px)));
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform .22s ease, opacity .18s ease, visibility 0s .22s;
+}
+:root .page .bottom-nav-item[aria-current="page"] {
+  background: #252527;
+  color: #fff;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .page .bottom-nav-item[aria-current="page"] {
+  background: #efede8;
+  color: #000;
+}
+:root .page .bottom-nav-item > span,
+:root[data-theme="dark"] .page .bottom-nav-item > span { color: inherit; text-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .page .bottom-nav, .page .bottom-nav.is-scroll-hidden { transition: none; }
+}
