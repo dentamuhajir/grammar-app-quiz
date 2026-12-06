@@ -139,8 +139,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   basics: {
     title: {
-      en: "Mixed Grammar Fill-in Practice | Practice | Grammar Drill",
-      id: "Latihan Isian Grammar Campuran | Practice | Grammar Drill",
+      en: "Mixed English Grammar Fill-in Practice | Grammar Drill",
+      id: "Latihan Isian Grammar Bahasa Inggris | Grammar Drill",
     },
     description: {
       en: "Study 28 essential English grammar topics with visual guides and interactive quizzes, from articles and prepositions to conditionals and inversion.",
@@ -149,8 +149,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   explorer: {
     title: {
-      en: "12 English Tenses Explorer — Rules, Timeline & Examples | Grammar Drill",
-      id: "12 Tenses Bahasa Inggris — Rumus, Garis Waktu & Contoh | Grammar Drill",
+      en: "12 English Tenses — Rules, Timeline & Examples | Grammar Drill",
+      id: "12 Tenses Bahasa Inggris — Rumus & Contoh | Grammar Drill",
     },
     description: {
       en: "Compare all 12 English tenses across verbal, nominal, passive, and question forms with verb changes, time signals, and a visual timeline.",
@@ -160,41 +160,41 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   playbooks: {
     title: {
       en: "Grammar Playbooks — Real-Life Language Maps | Grammar Drill",
-      id: "Grammar Playbooks — Peta Pola Kalimat Situasi Nyata | Grammar Drill",
+      id: "Grammar Playbooks — Pola Kalimat Situasi Nyata | Grammar Drill",
     },
     description: {
-      en: "Explore 20 real-life English playbooks with language patterns, common mistakes, and reflex quizzes for work, travel, study, services, health, and everyday conversations.",
-      id: "Jelajahi 20 playbook bahasa Inggris situasi nyata dengan pola kalimat, kesalahan umum, dan kuis refleks untuk kerja, perjalanan, studi, layanan, kesehatan, dan obrolan harian.",
+      en: "Explore 20 real-life English playbooks with language patterns, common mistakes, and reflex quizzes for work, travel, study, and daily conversations.",
+      id: "Jelajahi 20 playbook bahasa Inggris situasi nyata dengan pola kalimat, kesalahan umum, dan kuis refleks untuk kerja, perjalanan, studi, dan obrolan harian.",
     },
   },
   articles: {
     title: {
-      en: "Reading Lab — English Sentence Grammar Analyzer | Grammar Drill",
-      id: "Reading Lab — Bedah Grammar Bacaan Bahasa Inggris | Grammar Drill",
+      en: "Reading Lab — English Grammar Analyzer | Grammar Drill",
+      id: "Reading Lab — Bedah Grammar Bacaan | Grammar Drill",
     },
     description: {
-      en: "Paste an English article to analyze each sentence's grammar structure, or practice with curated article quizzes.",
-      id: "Tempel artikel bahasa Inggris untuk membedah struktur grammar tiap kalimat, atau kerjakan kuis artikel pilihan.",
+      en: "Paste any English article to inspect each sentence's grammar structure, clauses, and tense patterns, or practice with curated reading quizzes.",
+      id: "Tempel artikel bahasa Inggris untuk membedah struktur grammar, klausa, dan pola tenses tiap kalimat, atau kerjakan kuis bacaan pilihan.",
     },
   },
   story: {
     title: {
-      en: "Story Challenge — Guided English Writing Practice | Grammar Drill",
-      id: "Story Challenge — Latihan Menulis Cerita Bahasa Inggris | Grammar Drill",
+      en: "Story Challenge — English Writing Practice | Grammar Drill",
+      id: "Story Challenge — Latihan Menulis Cerita | Grammar Drill",
     },
     description: {
-      en: "Write short English stories around a prompt and grammar checklist with color-coded feedback.",
-      id: "Rangkai cerita bahasa Inggris bebas sesuai topik dan checklist misi grammar dengan bedah paragraf warna-warni.",
+      en: "Write short English stories around a guided prompt and grammar checklist, with instant color-coded feedback on every sentence you build.",
+      id: "Rangkai cerita bahasa Inggris bebas sesuai topik dan checklist misi grammar dengan bedah paragraf warna-warni secara langsung.",
     },
   },
   qa: {
     title: {
-      en: "Chat & Q&A Practice — Everyday English Responses | Grammar Drill",
-      id: "Latihan Chat & Q&A — Percakapan Bahasa Inggris | Grammar Drill",
+      en: "Chat & Q&A — Everyday English Practice | Grammar Drill",
+      id: "Chat & Q&A — Latihan Percakapan Inggris | Grammar Drill",
     },
     description: {
-      en: "Practice answering everyday English Yes/No and WH-questions with interactive dialogue prompts.",
-      id: "Latihan merespons pertanyaan percakapan bahasa Inggris sehari-hari (Yes/No & WH-Questions).",
+      en: "Practice answering everyday English Yes/No and WH-questions in natural chat dialogues with instant grammar guidance and example replies.",
+      id: "Latihan merespons pertanyaan percakapan bahasa Inggris sehari-hari (Yes/No & WH-Questions) dalam dialog chat interaktif dengan panduan grammar.",
     },
   },
 };
@@ -403,7 +403,9 @@ export function getRouteMeta(
   if (mode === "playbooks" && isPlaybookId(detail)) {
     const playbook = getPlaybookMetaById(detail)!;
     return {
-      title: `${playbook.title[locale]} | Grammar Playbooks | Grammar Drill`,
+      title: locale === "en"
+        ? `${playbook.title.en} — English Playbook | Grammar Drill`
+        : `${playbook.title.id} — Playbook Inggris | Grammar Drill`,
       description: playbook.subtitle[locale],
     };
   }
@@ -412,11 +414,11 @@ export function getRouteMeta(
     const guide = getTenseGuide(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} Tense — Rules, Timeline & Examples | Grammar Drill`,
+          title: `${label} — Rules & Examples | Grammar Drill`,
           description: `${label}: ${guide.summary}`,
         }
       : {
-          title: `${label} — Rumus, Garis Waktu & Contoh | Grammar Drill`,
+          title: `${label} — Rumus & Contoh | Grammar Drill`,
           description: `${label}: ${guide.summary}`,
         };
   }
@@ -426,11 +428,11 @@ export function getRouteMeta(
     const sublabel = getBasicsSublabel(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} — Fill-in Practice & Guide | Practice | Grammar Drill`,
+          title: `${label} — Grammar Guide & Quiz | Grammar Drill`,
           description: `Learn ${label} (${sublabel}) with visual grammar rules and interactive practice quizzes.`,
         }
       : {
-          title: `${label} — Isian & Materi | Practice | Grammar Drill`,
+          title: `${label} — Materi & Latihan | Grammar Drill`,
           description: `Pelajari ${label} (${sublabel}) dengan panduan visual dan kuis latihan interaktif.`,
         };
   }
@@ -442,11 +444,11 @@ export function getRouteMeta(
     if (focusItem) {
       return locale === "en"
         ? {
-            title: `${focusItem.label} — Sentence Builder Practice | Grammar Drill`,
+            title: `${focusItem.label} — Sentence Practice | Grammar Drill`,
             description: `${focusItem.sublabel}. Interactive English sentence building practice on Grammar Drill.`,
           }
         : {
-            title: `${focusItem.label} — Latihan Menyusun Kalimat | Grammar Drill`,
+            title: `${focusItem.label} — Susun Kalimat | Grammar Drill`,
             description: `${focusItem.sublabel}. Latihan menyusun kalimat bahasa Inggris interaktif di Grammar Drill.`,
           };
     }

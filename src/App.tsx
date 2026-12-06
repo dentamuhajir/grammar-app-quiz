@@ -359,34 +359,6 @@ function AppContent() {
       </div>}
       </Suspense>
 
-      {practice !== "about" && practice !== "changelog" && (
-        <footer className="site-footer">
-          <a
-            href={buildAppHref(locale, "about", appBase)}
-            onClick={(event) => {
-              if (!isPlainLeftClick(event)) return;
-              event.preventDefault();
-              selectMode("about");
-              window.scrollTo(0, 0);
-            }}
-          >
-            {t({ en: "Built by Denta Muhajir", id: "Dibuat oleh Denta Muhajir" })}
-          </a>
-          <span aria-hidden="true">·</span>
-          <a
-            href={buildAppHref(locale, "changelog", appBase)}
-            onClick={(event) => {
-              if (!isPlainLeftClick(event)) return;
-              event.preventDefault();
-              selectMode("changelog");
-              window.scrollTo(0, 0);
-            }}
-          >
-            {PRACTICE_LABELS.changelog}
-          </a>
-        </footer>
-      )}
-
       <InstallPrompt showInstall={!desktop} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       {!desktop && navigation}

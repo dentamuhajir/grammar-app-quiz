@@ -5291,6 +5291,7 @@ button:focus-visible {
   gap: 0.5rem;
 }
 
+.tenses-column-header h1,
 .tenses-column-header h3 {
   margin: 0;
   font-size: 0.96rem;
@@ -5726,6 +5727,7 @@ button:focus-visible {
   background: var(--beige-pill);
   color: var(--ink);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -6504,6 +6506,7 @@ button:focus-visible {
   gap: 0.4rem;
 }
 
+.playbook-hero h1,
 .playbook-hero h2 {
   margin: 0;
   font-size: 1.35rem;
@@ -7660,24 +7663,3 @@ button:focus-visible {
 .prompt .cue-strip { display: flex; flex-wrap: wrap; gap: .55rem; list-style: none; padding: 0; margin: 0; min-width: 0; }
 .prompt .cue-strip li { display: inline-flex; align-items: center; gap: .55rem; max-width: 100%; }
 .prompt .cue-strip .chip { min-width: 0; overflow-wrap: anywhere; }
-
-.site-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
-  margin-top: auto;
-  padding: 1.25rem 1rem .75rem;
-  font-size: .8rem;
-  color: var(--ink-soft);
-}
-.site-footer a {
-  color: inherit;
-  text-decoration: none;
-  font-weight: 600;
-}
-.site-footer a:hover,
-.site-footer a:focus-visible {
-  color: var(--brand);
-  text-decoration: underline;
-}

@@ -166,7 +166,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
         <p className="note">{t({ en: "Practise one way of asking, then use “Try it yourself” to write your own question.", id: "Latih satu cara bertanya, lalu gunakan “Coba pakai sendiri” untuk merangkai pertanyaanmu." })}</p>
       </div>}
       <div className="sentence-workspace-toolbar">
-        <h2 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h2>
+        <h1 className="sentence-question-title">{t({ en: "Sentence practice · Fill in", id: "Latihan kalimat · Isian" })}</h1>
       </div>
       <div className="swipe-card-surface" {...(desktop ? {} : swipeHandlers)}>
         <main

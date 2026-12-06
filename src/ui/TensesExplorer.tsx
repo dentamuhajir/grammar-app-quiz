@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { SUBJECTS } from "../grammar/data/subjects";
 import { sentenceGuide } from "../grammar/explanations";
 import {
@@ -20,6 +20,11 @@ import { TenseGuideCard } from "./TenseGuideCard";
 import { BottomSheet } from "./BottomSheet";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { useLocale } from "../i18n/LocaleContext";
+import { buildAppHref, getAppBase } from "../routing";
+
+function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
 
 const TIMES = ["present", "past", "future"] as const;
 const ASPECTS = [
@@ -144,15 +149,30 @@ export function TensesExplorer({
     {TENSE_ORDER.map(tense => {
       const restriction = explorerRestriction(question, tense, locale);
       const rareRow = question.mode === "passive" && isRarePassive(tense);
-      return <button key={tense} type="button" disabled={Boolean(restriction)}
-        className={`tenses-comparison-row ${question.tense === tense ? "selected" : ""}`}
-        onClick={() => update({tense})}>
+      const rowContent = <>
         <span className="tenses-comp-badge">
           {TENSE_LABELS[tense]}
           {rareRow && <span className="tenses-comp-rare">{t({ en: " · ⚠ rare", id: " · ⚠ jarang" })}</span>}
         </span>
         <span className="tenses-comp-sentence">{restriction ?? changeExplorerQuestion(question, {tense}).answer}</span>
-      </button>;
+      </>;
+      if (restriction) {
+        return <button key={tense} type="button" disabled
+          className={`tenses-comparison-row ${question.tense === tense ? "selected" : ""}`}>
+          {rowContent}
+        </button>;
+      }
+      return <a key={tense}
+        href={buildAppHref(locale, "explorer", getAppBase(), tense)}
+        aria-current={question.tense === tense ? "page" : undefined}
+        className={`tenses-comparison-row ${question.tense === tense ? "selected" : ""}`}
+        onClick={(event) => {
+          if (!isPlainLeftClick(event)) return;
+          event.preventDefault();
+          update({ tense });
+        }}>
+        {rowContent}
+      </a>;
     })}
   </div>;
 
@@ -395,7 +415,7 @@ export function TensesExplorer({
         {controlsPanel}
         <div className="tenses-explorer-column tenses-explorer-workbench">
           <div className="tenses-column-header">
-            <h3>{t({ en: "Active Sentence & Pattern", id: "Kalimat & Pola Aktif" })}</h3>
+            <h1>{TENSE_LABELS[question.tense]}</h1>
           </div>
           {sentenceCard}
           {timelineSection}
