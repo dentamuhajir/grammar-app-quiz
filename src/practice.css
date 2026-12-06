@@ -62,7 +62,17 @@
 .practice-redesign .qa-composer textarea, .practice-redesign .qa-composer input { background: transparent; color: var(--ink); border: 0; border-radius: 0; padding: 1rem 1.1rem; font-size: 1rem; box-shadow: none; }
 .practice-redesign .qa-composer textarea { min-height: 138px; line-height: 1.7; }
 .practice-redesign .basics-composer input { min-height: 78px; }
-.practice-redesign .qa-composer-tools { border-top: 1px solid var(--line); background: transparent; padding: .75rem .9rem; gap: .65rem; }
+.practice-redesign .qa-composer-tools { border-top: 1px solid var(--line); background: transparent; padding: .75rem .9rem; gap: .65rem; align-items: center; }
+.practice-redesign .qa-composer-tools .voice-mic-btn,
+.practice-redesign .qa-composer-tools .voice-aux-btn { display: inline-flex; align-items: center; justify-content: center; gap: .38rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-alt); color: var(--ink-soft); box-shadow: none; font-weight: 500; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease; }
+.practice-redesign .qa-composer-tools .voice-mic-btn.voice-mic-icon-only,
+.practice-redesign .qa-composer-tools .voice-aux-btn.voice-aux-icon-only { width: 38px; height: 38px; min-width: 38px; min-height: 38px; padding: 0; }
+.practice-redesign .qa-composer-tools .voice-mic-btn:hover:not(:disabled),
+.practice-redesign .qa-composer-tools .voice-aux-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--border); color: var(--ink); }
+.practice-redesign .qa-composer-tools .voice-mic-btn:active:not(:disabled),
+.practice-redesign .qa-composer-tools .voice-aux-btn:active:not(:disabled) { transform: scale(0.96); }
+.practice-redesign .qa-composer-tools .voice-mic-btn.listening { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); box-shadow: none; }
+.practice-redesign .qa-composer-tools .voice-mic-btn.listening:hover:not(:disabled) { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
 .practice-redesign .btn, .practice-redesign .sentence-skip-action { box-shadow: none; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
 .practice-redesign .btn-primary, .practice-redesign .qa-send { background: var(--practice-action); color: var(--practice-action-ink); border-color: transparent; box-shadow: none; }
 .practice-redesign .btn-primary:hover, .practice-redesign .qa-send:hover { filter: brightness(.96); background: var(--practice-action); }
@@ -179,8 +189,12 @@
 .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .grammar-related-practice { align-self: flex-start; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-alt); color: var(--ink-soft); box-shadow: none; font-size: .76rem; font-weight: 500; }
 .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .grammar-related-practice:hover { background: var(--brand-soft); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
-  .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill { transition: none; }
-  .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill:active { transform: none; }
+  .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill,
+  .practice-redesign .qa-composer-tools .voice-mic-btn,
+  .practice-redesign .qa-composer-tools .voice-aux-btn { transition: none; animation: none; }
+  .page.practice-redesign .grammar-practice-picker .grammar-exercise-picker .tenses-option-pill:active,
+  .practice-redesign .qa-composer-tools .voice-mic-btn:active:not(:disabled),
+  .practice-redesign .qa-composer-tools .voice-aux-btn:active:not(:disabled) { transform: none; }
 }
 .practice-redesign .topics-group-count { background: var(--surface-alt); border: 0; color: var(--ink-soft); }
 .practice-redesign .sentence-sidebar-preset-chip { box-shadow: none; }
