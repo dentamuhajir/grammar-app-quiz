@@ -10,7 +10,8 @@ import {
 import { getSentenceFocusGroups, SENTENCE_FOCUS_GROUPS } from "./grammar/sentenceSettings";
 import { getTenseGuide } from "./grammar/tenseGuides";
 import type { Tense } from "./grammar/types";
-import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
+import type { PlaybookId } from "./grammar/playbooks";
+import { PLAYBOOK_META, getPlaybookMetaById } from "./grammar/playbookMeta";
 import type { Locale, LocalizedText } from "./i18n";
 import { CANONICAL_ORIGIN, getAboutMeta } from "./aboutContent";
 import { buildRouteStructuredData, type BreadcrumbItem } from "./seoSchema";
@@ -77,7 +78,7 @@ export const FOCUS_SLUGS: Record<SentenceFocus, string> = Object.fromEntries(
 ) as Record<SentenceFocus, string>;
 
 export const PLAYBOOK_SLUGS: Record<PlaybookId, string> = Object.fromEntries(
-  PLAYBOOKS.map((playbook) => [playbook.id, playbook.id]),
+  PLAYBOOK_META.map((playbook) => [playbook.id, playbook.id]),
 ) as Record<PlaybookId, string>;
 
 function buildSlugLookup<T extends string>(map: Record<T, string>): {
@@ -400,7 +401,7 @@ export function getRouteMeta(
   detail?: RouteDetail,
 ): { title: string; description: string } {
   if (mode === "playbooks" && isPlaybookId(detail)) {
-    const playbook = getPlaybookById(detail)!;
+    const playbook = getPlaybookMetaById(detail)!;
     return {
       title: `${playbook.title[locale]} | Grammar Playbooks | Grammar Drill`,
       description: playbook.subtitle[locale],
@@ -485,7 +486,7 @@ export function getRouteStructuredData(
     breadcrumbs.push({ name: "Grammar Playbooks", url: toUrl("playbooks") });
     learningResourceType = detail ? "Real-Life Conversation Playbook" : "Conversation Playbooks Collection";
     if (isPlaybookId(detail)) {
-      breadcrumbs.push({ name: getPlaybookById(detail)!.title[locale], url: pageUrl });
+      breadcrumbs.push({ name: getPlaybookMetaById(detail)!.title[locale], url: pageUrl });
     }
   } else if (mode === "basics") {
     const hubLabel = locale === "en" ? "Grammar Topics" : "Topik Grammar";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
-import App from "../src/App";
+import App, { preloadAppModes } from "../src/App";
 import { LocaleProvider, useLocale } from "../src/i18n/LocaleContext";
 import { GrammarPracticePicker, type GrammarPracticeSelection } from "../src/ui/GrammarPracticePicker";
 import { BASICS_LABELS } from "../src/grammar/labels";
@@ -17,6 +17,8 @@ import { PracticeWorkspace, sentencePracticeKey } from "../src/ui/PracticeWorksp
 import { parseAppRoute } from "../src/routing";
 import { ArticleReader } from "../src/ui/ArticleReader";
 import { sampleArticle } from "../src/grammar/articles/reader";
+
+test.before(async () => { await preloadAppModes(); });
 
 test("Analyze text opens the pasted source and analyzes its first sentence once, including after replacing a document", async t => {
   const memoryStorage = () => { const values = new Map<string, string>(); return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } }; };
