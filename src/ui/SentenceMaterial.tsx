@@ -7,11 +7,10 @@ import type { Question } from "../grammar/types";
 import { TenseGuideCard } from "./TenseGuideCard";
 import { useLocale } from "../i18n/LocaleContext";
 
-export function SentenceMaterial({question, solved, attempted, hint, onExplore}: {
+export function SentenceMaterial({question, solved, attempted, onExplore}: {
   question: Question;
   solved: boolean;
   attempted: boolean;
-  hint?: string;
   onExplore: (question: Question) => void;
 }) {
   const { locale, t } = useLocale();
@@ -39,9 +38,6 @@ export function SentenceMaterial({question, solved, attempted, hint, onExplore}:
       <h3>{solved ? t({ en: "Example sentence", id: "Contoh kalimat" }) : t({ en: "Another example", id: "Contoh lain" })}</h3>
       <p lang="en">{example.answer}</p>
     </section>
-    {attempted && hint && <section aria-label={t({ en: "Hint for your answer", id: "Petunjuk jawaban" })}>
-      <h3>{t({ en: "Hint for your answer", id: "Petunjuk untuk jawaban Anda" })}</h3><p className="note">{hint}</p>
-    </section>}
     <section aria-label={t({ en: "Tense guide", id: "Panduan tense" })}>
       <h3 className="sheet-section-label">{t({ en: `${TENSE_LABELS[tense]} Guide`, id: `Panduan ${TENSE_LABELS[tense]}` })}</h3>
       <TenseGuideCard tense={tense} activeSignal={question.timeSignal} compact />

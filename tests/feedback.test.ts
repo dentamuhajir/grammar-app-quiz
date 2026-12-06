@@ -49,7 +49,7 @@ test("feedback scroll waits for a submitted card, repeats on retries and respect
   }
 });
 
-test("correction immediately shows both the user answer and the complete reference", () => {
+test("feedback highlights only submitted words and never renders a reference", () => {
   const q: Question = { tense: "presentContinuous", mode: "nominal", form: "negative",
     subject: { text: "the children", number: "plural", person: 3, entity: "person" },
     complement: { text: "careful", kind: "adjective" }, answer: "The children are not being careful right now." };
@@ -57,9 +57,9 @@ test("correction immediately shows both the user answer and the complete referen
   assert.equal(result.correct, false);
   const markup = renderToStaticMarkup(createElement(DiffView, { diff: result.diff }));
   assert.match(markup, /Jawabanmu/);
-  assert.match(markup, /Acuan/);
+  assert.doesNotMatch(markup, /Acuan/);
   assert.match(markup, /care: periksa kata ini/);
-  for (const word of ["are", "not", "careful"]) assert.ok(markup.includes(`>${word}</span>`), markup);
+  for (const word of ["are", "not", "careful"]) assert.ok(!markup.includes(`>${word}</span>`), markup);
   assert.doesNotMatch(markup, /Ada kata yang kurang|diff-legend|dw-gap/);
   assert.match(markup, /dw-match">the/);
 });

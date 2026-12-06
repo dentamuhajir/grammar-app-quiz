@@ -13,7 +13,7 @@ import {
   TENSE_LABELS,
   TENSE_ORDER,
 } from "../grammar/labels";
-import { implicitContextCue, sentenceGuide } from "../grammar/explanations";
+import { implicitContextCue } from "../grammar/explanations";
 import type { ClauseCues, Question } from "../grammar/types";
 import { SentenceFilters } from "./SentenceFilters";
 import { SentenceSidebar } from "./SentenceSidebar";
@@ -23,7 +23,7 @@ import { BottomSheet } from "./BottomSheet";
 import { useSwipeCard } from "./useSwipeCard";
 import { useFeedbackScroll } from "./useFeedbackScroll";
 import { DiffView } from "../ui/DiffView";
-import { BookIcon, SuccessBadge, HintIcon, LightbulbIcon } from "./FeedbackIcons";
+import { BookIcon, SuccessBadge, LightbulbIcon } from "./FeedbackIcons";
 import { SentencePlayback } from "./SentencePlayback";
 import { VoiceInputBar } from "./VoiceInputBar";
 import { loadPracticeMode, savePracticeMode, type SentencePracticeMode } from "../grammar/practiceMode";
@@ -304,7 +304,6 @@ export function SentencePractice({
   const hasWordCues = activePracticeMode !== "translate";
   const questionSeed = source.seed;
   const seed = hasWordCues && shuffle ? questionSeed : undefined;
-  const [showWordHint, setShowWordHint] = usePracticeState(scope, "wordHint", false);
   const [hasIncorrectAttempt, setHasIncorrectAttempt] = usePracticeState(scope, "attempted", false);
   const answerRef = useAutoResizeTextarea(input);
   const relative = question.relativeClause;
@@ -349,9 +348,8 @@ export function SentencePractice({
     setStudyOpen(false);
     setStudyView("material");
     setMaterialRequested(false);
-    setShowWordHint(false);
     setHasIncorrectAttempt(false);
-  }, [onGuideChange, setSource, setInput, setResult, setRevealed, setPraise, setStudyOpen, setStudyView, setMaterialRequested, setShowWordHint, setHasIncorrectAttempt]);
+  }, [onGuideChange, setSource, setInput, setResult, setRevealed, setPraise, setStudyOpen, setStudyView, setMaterialRequested, setHasIncorrectAttempt]);
 
   const solved = revealed || result?.correct === true;
   const showBadges = arrange || solved;
@@ -396,7 +394,6 @@ export function SentencePractice({
   const material = (focused?.analysis || relative || reason) && focusGuide ? <TopicGuide guide={focusGuide} />
     : focused ? <p className="note">{focused.explanation}</p>
     : <SentenceMaterial question={reviewed} solved={solved} attempted={hasIncorrectAttempt}
-      hint={result && !result.correct && !result.empty ? result.hint : undefined}
       onExplore={selected => { setMaterialOpen(false); onExplore(selected); }} />;
   const explanation = <SentenceExplanation key={applicationKey} question={reviewed} solved={solved}
     onExplore={() => { setGuideOpen(false); onExplore(question); }} />;
@@ -446,7 +443,6 @@ export function SentencePractice({
     setPracticeMode(mode);
     if (rememberGeneral) generalPracticeMode.current = mode;
     savePracticeMode(generalPracticeMode.current);
-    setShowWordHint(false);
   }
 
   useEffect(() => {
@@ -551,7 +547,7 @@ export function SentencePractice({
           <div className="sentence-exercise-header">
           <div className="tags">
             {focusLabel && ((question.focused?.analysis || relative || reason) && focusGuide ? <button type="button" className="tag tag-tense tag-clickable"
-              onClick={openMaterial} title={t({ en: "Open focus guide", id: "Buka materi fokus latihan" })}>{focusLabel} ⓘ</button>
+              onClick={openMaterial} title={t({ en: "Open focus guide", id: "Buka materi fokus latihan" })}>{focusLabel}</button>
               : <span className="tag tag-tense">{focusLabel}</span>)}
             {showBadges && !focusLabel && (
               <button
@@ -560,10 +556,7 @@ export function SentencePractice({
                 onClick={openMaterial}
                 title={t({ en: "Open tense & pattern guide", id: "Buka materi tense dan pola kalimat" })}
               >
-                {TENSE_LABELS[question.tense]}{" "}
-                <span className="tag-info-icon" aria-hidden="true">
-                  ⓘ
-                </span>
+                {TENSE_LABELS[question.tense]}
               </button>
             )}
             {showBadges && !focusLabel && (
@@ -597,17 +590,10 @@ export function SentencePractice({
             { label: t({ en: "Reason", id: "Alasan" }), detail: TENSE_LABELS[question.tense], cues: reason.cues },
           ]} /> : relative ? <RelativePrompt seed={seed} q={question} relative={relative} /> : activePracticeMode === "translate" ? <section className="translation-prompt" aria-label="Terjemahkan ke bahasa Inggris">
             <p className="basics-prompt" lang="id">
-              {translation?.text ?? "Terjemahan soal ini belum tersedia. Buka petunjuk kata untuk melanjutkan latihan."}
+              {translation?.text ?? "Terjemahan soal ini belum tersedia. Lewati soal untuk melanjutkan latihan."}
             </p>
             <p className="note">{translation?.context ?? implicitContextCue(question, locale)}</p>
             <p className="note">Gunakan {question.mode === "nominal" ? "be" : question.verb?.base} sesuai konteks kalimat.</p>
-            {!solved && hasIncorrectAttempt && <button type="button" className="btn btn-ghost" aria-expanded={showWordHint}
-              onClick={() => setShowWordHint(value => !value)}>
-              {showWordHint ? "Sembunyikan petunjuk kata" : "Petunjuk kata"}
-            </button>}
-            {showWordHint && <>
-              <PromptChips q={question} />
-            </>}
           </section> : <PromptChips q={question} seed={seed} />}
 
           <div className="sentence-answer-block">
@@ -624,7 +610,7 @@ export function SentencePractice({
                 placeholder={t({ en: "Write the sentence in English…", id: "Tulis kalimat dalam bahasa Inggris…" })}
                 readOnly={solved}
                 aria-invalid={Boolean(result && !result.correct && !result.empty)}
-                aria-describedby={result?.empty ? "sentence-empty-error" : result && !result.correct && !result.empty ? "sentence-answer-hint" : undefined}
+                aria-describedby={result?.empty ? "sentence-empty-error" : undefined}
                 spellCheck={false}
                 autoComplete="off"
                 autoCapitalize="off"
@@ -659,11 +645,6 @@ export function SentencePractice({
               </div>}
             </form>
           </div>
-
-          {!solved && hasIncorrectAttempt && !focusLabel && activePracticeMode !== "translate" && <details key={question.answer} className="sentence-start-hint">
-            <summary>{t({ en: "Hint", id: "Petunjuk" })}</summary>
-            <p className="sentence-formula">{sentenceGuide(question, locale).formula}</p>
-          </details>}
 
           {result?.correct && (
             <div ref={feedbackRef} className="feedback feedback-ok" role="status">
@@ -706,10 +687,10 @@ export function SentencePractice({
             </div>
           )}
 
-          {result && !result.correct && !result.empty && (
+          {!revealed && result && !result.correct && !result.empty && (
             <div ref={feedbackRef} className="feedback feedback-bad" role="status">
+              <strong className="feedback-title">{t({ en: "Not quite — try again.", id: "Belum tepat — coba lagi." })}</strong>
               <DiffView diff={result.diff} />
-              <p id="sentence-answer-hint" className="hint"><HintIcon /> {result.hint}</p>
             </div>
           )}
 
@@ -720,8 +701,8 @@ export function SentencePractice({
           )}
 
           {revealed && !result?.correct && (
-            <div className="feedback feedback-reveal">
-              <strong>{t({ en: "Example answer", id: "Contoh jawaban" })}</strong>
+            <div ref={feedbackRef} className="feedback feedback-reveal" role="status">
+              <strong className="feedback-title">{t({ en: "Suggested answer", id: "Saran jawaban" })}</strong>
               <SentencePlayback text={question.answer} question={question.focused ? undefined : question} />
               {focused && <p className="basics-explanation">{focused.explanation}</p>}
               {relativeFeedback}
@@ -731,13 +712,13 @@ export function SentencePractice({
                 onClick={openGuide}
               >
                 <BookIcon />
-                <span>{t({ en: "See why it is formed this way →", id: "Lihat mengapa bentuknya begitu →" })}</span>
+                <span>{t({ en: "View answer analysis →", id: "Lihat analisis jawaban →" })}</span>
               </button>}
             </div>
           )}
 
-          {!solved && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); }}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
+          {!solved && hasIncorrectAttempt && <button type="button" className="inline-popup-link show-answer-action"
+            onClick={() => { recordSession({ type: "revealed", question }); setRevealed(true); scrollToFeedback(); }}>{t({ en: "Show answer", id: "Lihat jawaban" })}</button>}
           {solved && <div className="actions">
             <button type="button" className="btn btn-primary" onClick={next}>{t({ en: "Next exercise →", id: "Soal berikutnya →" })}</button>
             <ApplyPractice key={applicationKey} sessionKey={applicationKey} focus={sentenceApplyFocus(question)} />

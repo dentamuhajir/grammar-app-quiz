@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getPracticeCue } from "../src/grammar/basics/practiceCues";
 import test from "node:test";
 import { BASICS_POOL, BASICS_TOPIC_GUIDES, checkBasicsAnswer, completedSentence, createDeck, mistakeHint, NO_WORD, type BasicsTopic } from "../src/grammar/basics/engine";
 import { BASICS_LABELS, BASICS_SUBLABELS } from "../src/grammar/labels";
@@ -16,6 +17,34 @@ import { createTopicQuestionCycle } from "../src/grammar/basics/topicCycle";
 import { resolveBasicsQuestion } from "../src/grammar/basics/questionsEn";
 import { getBasicsTopicGuide } from "../src/grammar/basics/topicGuidesEn";
 import { topicApplyFocus } from "../src/grammar/applyPractice";
+
+test("Mixed topics replace every choice list with a base form or contextual cue in both locales", () => {
+  for (const locale of ["en", "id"] as const) {
+    let choices = 0;
+    for (const source of BASICS_POOL) {
+      const q = resolveBasicsQuestion(source, locale);
+      const before = JSON.stringify(q);
+      const cue = getPracticeCue(q, locale);
+      if (q.cue?.includes("/")) {
+        choices++;
+        assert.ok(cue, q.id);
+        assert.ok(!cue.text.includes("/"), `${q.id}: ${cue.text}`);
+      }
+      if (q.topic === "prepositions") {
+        assert.equal(cue?.kind, "context", q.id);
+        assert.doesNotMatch(cue!.text, /[“”"]|\bin\s*\/\s*at\b/);
+      }
+      assert.equal(JSON.stringify(q), before, "presentation must not change the answer key or feedback");
+    }
+    assert.ok(choices > 300);
+    const order = BASICS_POOL.find(q => q.cue === "usually eats / eats usually")!;
+    assert.deepEqual(getPracticeCue(order, locale), { kind: "words", text: "eat · usually" });
+    for (const [cue, base] of [["Kept / Keeping", "keep"], ["Walking / Walked", "walk"], ["Having finished / Finishing", "finish"], ["is / are", "be"], ["to wait / wait", "wait"]]) {
+      const q = resolveBasicsQuestion(BASICS_POOL.find(q => q.cue === cue)!, locale);
+      assert.deepEqual(getPracticeCue(q, locale), { kind: "baseVerb", text: base });
+    }
+  }
+});
 
 test("Question Formation covers each pattern independently and preserves the mixed topic cycle", () => {
   assert.equal(QUESTION_PATTERN_QUESTIONS.length, 16);

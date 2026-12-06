@@ -3,13 +3,13 @@ import { BASICS_LABELS, getBasicsSublabel } from "../grammar/labels";
 import {
   checkBasicsAnswer,
   completedSentence,
-  mistakeHint,
   NO_WORD,
   type BasicsFilter,
   type BasicsTopic,
 } from "../grammar/basics/engine";
 import { getBasicsTopicGuide } from "../grammar/basics/topicGuidesEn";
 import { resolveBasicsQuestion } from "../grammar/basics/questionsEn";
+import { getPracticeCue } from "../grammar/basics/practiceCues";
 import { createTopicQuestionCycle } from "../grammar/basics/topicCycle";
 import { BottomSheet } from "./BottomSheet";
 import { SuccessBadge } from "./FeedbackIcons";
@@ -88,13 +88,14 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
   const [, recordSession] = usePracticeProgress();
   const applicationKey = usePracticeQuestionKey(source.question);
   const question = useMemo(() => resolveBasicsQuestion(source.question, locale), [source.question, locale]);
+  const practiceCue = getPracticeCue(question, locale);
   const topicGuide = getBasicsTopicGuide(question.topic, locale);
   const finished = status === "correct" || status === "revealed";
   const { feedbackRef, scrollToFeedback } = useFeedbackScroll();
 
   function record(outcome: "correct" | "incorrect" | "revealed") {
     setStatus(outcome);
-    if (outcome !== "revealed") scrollToFeedback();
+    scrollToFeedback();
     recordSession({ type: outcome, question: source.question });
     if (outcome === "incorrect") setHasIncorrectAttempt(true);
   }
@@ -179,10 +180,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
               onClick={openMaterial}
               title={t({ en: "View rules & examples for this topic", id: "Klik untuk melihat penjelasan & contoh topik ini" })}
             >
-              {BASICS_LABELS[question.topic]}{" "}
-              <span className="tag-info-icon" aria-hidden="true">
-                ⓘ
-              </span>
+              {BASICS_LABELS[question.topic]}
             </button>
 
           </div>
@@ -193,12 +191,12 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
           <p className="basics-prompt" id="basics-question">
             {question.prompt}
           </p>
-          {question.cue && (
+          {practiceCue && practiceCue.kind !== "context" && (
             <p className="basics-cue">
-              {question.cue.includes("/")
-                ? t({ en: "Choices:", id: "Pilihan:" })
-                : t({ en: "Base word:", id: "Kata dasar:" })}{" "}
-              <strong>{question.cue}</strong>
+              {practiceCue.kind === "words" ? t({ en: "Words to use:", id: "Kata yang digunakan:" })
+                : practiceCue.kind === "baseVerb" ? t({ en: "Base verb:", id: "Kata kerja dasar:" })
+                  : t({ en: "Base word:", id: "Kata dasar:" })}{" "}
+              <strong>{practiceCue.text}</strong>
             </p>
           )}
 
@@ -248,8 +246,6 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
               {status === "incorrect" && (
                 <div ref={feedbackRef} className="feedback feedback-bad basics-feedback">
                   <strong>{t({ en: "Not quite — try again.", id: "Belum tepat — coba lagi." })}</strong>
-                  <p className="hint">{mistakeHint(question, input, locale)}</p>
-                  <p className="basics-explanation">{question.explanation}</p>
                 </div>
               )}
               {finished && (
@@ -265,7 +261,7 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
                       <span>{t({ en: "Correct!", id: "Benar!" })}</span>
                     </span>
                   ) : (
-                    <strong>{t({ en: "Answer & explanation", id: "Jawaban dan penjelasan" })}</strong>
+                    <strong className="feedback-title">{t({ en: "Answer", id: "Jawaban" })}</strong>
                   )}
                   <SpokenSentence text={completedSentence(question)} />
                   {question.answer === NO_WORD && (
@@ -275,8 +271,8 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
                 </div>
               )}
             </div>
-            {!finished && hasIncorrectAttempt && <button type="button" className="inline-popup-link"
-              onClick={() => record("revealed")}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>}
+            {!finished && hasIncorrectAttempt && <button type="button" className="inline-popup-link show-answer-action"
+              onClick={() => record("revealed")}>{t({ en: "Show answer", id: "Lihat jawaban" })}</button>}
           </form>
           {finished && <div className="actions basics-actions">
               <button className="btn btn-primary" type="button" onClick={next}>
@@ -302,10 +298,6 @@ function BasicsSessionContent({ filter, pattern, onPatternChange, restorePattern
             {question.answer === NO_WORD && <p className="note">{t({ en: "No extra word needed (type -).", id: "Tanpa kata tambahan (ketik -)." })}</p>}
             <section><h3>{t({ en: "Why is it formed this way?", id: "Mengapa bentuknya begitu?" })}</h3><p>{question.explanation}</p></section>
           </div> : <>
-            {hasIncorrectAttempt && !finished && <section className="topics-question-hint">
-              <h3>{t({ en: "Question hint", id: "Petunjuk soal" })}</h3><p>{question.hint}</p>
-              <button type="button" className="inline-popup-link" onClick={() => record("revealed")}>{t({ en: "Show example answer", id: "Lihat contoh jawaban" })}</button>
-            </section>}
             <TopicGuide guide={topicGuide} />
           </>}
         </div>

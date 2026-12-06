@@ -112,7 +112,7 @@ test("context reveals labels only after revealing or a correct answer and hides 
     rememberContext(); renderer = mount(); const r = renderer;
     type(r, "wrong"); submit(r);
     assertHidden(r);
-    click(button(r, "Lihat contoh jawaban"));
+    click(button(r, "Lihat jawaban"));
     assert.equal(badges(r, "tag-tense").length, 1);
     assert.equal(badges(r, "tag-mode").length, 1);
     click(button(r, "Soal berikutnya"));

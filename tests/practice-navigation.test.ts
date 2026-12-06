@@ -181,6 +181,36 @@ test("mobile dock hides during scrolling in either direction, returns after idle
   }
 });
 
+test("Practice has no hints or reference comparison before or after revealing the answer", () => {
+  for (const desktop of [true, false]) for (const pathname of ["/id", "/id/sentences/articles/fill-in"]) {
+    const env = environment(desktop, pathname); let r: ReactTestRenderer | undefined;
+    try {
+      r = mountApp();
+      const basics = pathname.includes("fill-in");
+      edit(r, basics ? "basics-answer" : "sentence-answer", "zzzz");
+      submit(r, basics ? "basics" : "sentence");
+      const error = byClass(r, "feedback-bad");
+      assert.equal(error.length, 1);
+      assert.ok(text(error[0]).includes("Belum tepat"));
+      assert.ok(!text(error[0]).includes("Acuan"));
+      assert.equal(byClass(r, "sentence-start-hint").length, 0);
+      assert.equal(error[0].findAll(node => node.props.className === "hint").length, 0);
+      assert.equal(error[0].findAll(node => node.props.className === "basics-explanation").length, 0);
+      click(button(r, "Lihat jawaban"));
+      assert.equal(byClass(r, "feedback-bad").length, 0);
+      assert.equal(byClass(r, "feedback-ok").length, 0);
+      const answer = byClass(r, "feedback-reveal");
+      assert.equal(answer.length, 1);
+      assert.ok(text(answer[0]).includes(basics ? "Jawaban" : "Saran jawaban"));
+      assert.equal(byClass(r, "show-answer-action").length, 0);
+      assert.equal(byClass(r, "feedback-comparison").length, 0);
+      assert.equal(byClass(r, "sentence-start-hint").length, 0);
+      assert.equal(byClass(r, "topics-question-hint").length, 0);
+      assert.ok(!text(answer[0]).includes("Acuan"));
+    } finally { if (r) act(() => r!.unmount()); env.restore(); }
+  }
+});
+
 test("Practice omits the mobile toolbar Guide and keeps the desktop side-panel guide without changing the draft", () => {
   for (const desktop of [true, false]) for (const pathname of ["/id", "/id/sentences/articles/fill-in"]) {
     const env = environment(desktop, pathname); let r: ReactTestRenderer | undefined;
@@ -440,7 +470,7 @@ test("one Sentence workspace restores both drafts, hints and completed questions
     edit(r, "sentence-answer", "");
     click(byClass(r, "sentence-skip-action")[0]);
     edit(r, "sentence-answer", "wrong"); submit(r, "sentence");
-    click(button(r, "Show example answer"));
+    click(button(r, "Show answer"));
     click(button(r, "Fill in"));
     assert.equal(byClass(r, "feedback-ok").length, 1);
     assert.equal(r.root.findByProps({ id: "basics-answer" }).props.readOnly, true);

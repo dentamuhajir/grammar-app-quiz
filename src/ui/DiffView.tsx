@@ -1,11 +1,10 @@
 import type { DiffToken } from "../grammar/check";
 import { useLocale } from "../i18n/LocaleContext";
 
-// Show the user's answer and the reference together.
+// Display only the learner's submitted words; never render a reference row.
 export function DiffView({ diff }: { diff: DiffToken[] }) {
   const { t } = useLocale();
   const userRow = diff.filter(d => d.op !== "missing");
-  const correctRow = diff.filter(d => d.op !== "extra");
   return (
     <div className="diff">
       <div className="diff-row">
@@ -22,14 +21,6 @@ export function DiffView({ diff }: { diff: DiffToken[] }) {
               {d.user}
             </span>
           ))}
-        </span>
-      </div>
-      <div className="diff-row">
-        <span className="diff-label">{t({ en: "Reference", id: "Acuan" })}</span>
-        <span className="diff-words" lang="en">
-          {correctRow.map((d, i) => <span key={i} className={`dw ${d.op === "match" ? "dw-match" : "dw-fix"}`}>
-            {d.correct}
-          </span>)}
         </span>
       </div>
     </div>
