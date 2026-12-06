@@ -12,7 +12,8 @@ import { getTenseGuide } from "./grammar/tenseGuides";
 import type { Tense } from "./grammar/types";
 import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
 import type { Locale, LocalizedText } from "./i18n";
-import { aboutStructuredData, CANONICAL_ORIGIN, getAboutMeta, siteStructuredData } from "./aboutContent";
+import { CANONICAL_ORIGIN, getAboutMeta } from "./aboutContent";
+import { buildRouteStructuredData, type BreadcrumbItem } from "./seoSchema";
 import { getChangelogMeta } from "./changelog";
 import { parsePracticePath, parsePracticeQuery, practicePath, practiceQuery, PRACTICE_QUERY_KEYS, type PracticeRouteOptions } from "./practiceRoutes";
 export type { PracticeRouteOptions } from "./practiceRoutes";
@@ -457,6 +458,73 @@ export function getRouteMeta(
   };
 }
 
+export function getRouteStructuredData(
+  locale: Locale,
+  mode: PracticeMode,
+  detail: RouteDetail | undefined,
+  origin: string,
+  base = "/",
+) {
+  const siteUrl = new URL(normalizeBase(base), origin).href;
+  const toUrl = (targetMode: PracticeMode, targetDetail?: RouteDetail) =>
+    new URL(buildAppHref(locale, targetMode, base, targetDetail), origin).href;
+  const pageUrl = toUrl(mode, detail);
+  const meta = getRouteMeta(locale, mode, detail);
+  const homeLabel = locale === "en" ? "Home" : "Beranda";
+  const breadcrumbs: BreadcrumbItem[] = [{ name: homeLabel, url: toUrl("sentences") }];
+  let learningResourceType: string | undefined;
+
+  if (mode === "explorer") {
+    const hubLabel = locale === "en" ? "12 English Tenses" : "12 Tenses Bahasa Inggris";
+    breadcrumbs.push({ name: hubLabel, url: toUrl("explorer") });
+    learningResourceType = detail ? "Grammar Reference & Interactive Timeline" : "Interactive Grammar Explorer";
+    if (isTenseId(detail)) {
+      breadcrumbs.push({ name: TENSE_LABELS[detail], url: pageUrl });
+    }
+  } else if (mode === "playbooks") {
+    breadcrumbs.push({ name: "Grammar Playbooks", url: toUrl("playbooks") });
+    learningResourceType = detail ? "Real-Life Conversation Playbook" : "Conversation Playbooks Collection";
+    if (isPlaybookId(detail)) {
+      breadcrumbs.push({ name: getPlaybookById(detail)!.title[locale], url: pageUrl });
+    }
+  } else if (mode === "basics") {
+    const hubLabel = locale === "en" ? "Grammar Topics" : "Topik Grammar";
+    breadcrumbs.push({ name: hubLabel, url: toUrl("basics") });
+    learningResourceType = detail ? "Grammar Guide & Fill-in Practice" : "Mixed Grammar Practice";
+    if (isBasicsTopicId(detail)) {
+      breadcrumbs.push({ name: BASICS_LABELS[detail], url: pageUrl });
+    }
+  } else if (mode === "sentences" && isSentenceFocusId(detail)) {
+    const hubLabel = locale === "en" ? "Sentence Builder" : "Susun Kalimat";
+    const focusItem = getSentenceFocusGroups(locale)
+      .flatMap((group) => group.items)
+      .find((item) => item.value === detail);
+    breadcrumbs.push({ name: hubLabel, url: toUrl("sentences") });
+    if (focusItem) breadcrumbs.push({ name: focusItem.label, url: pageUrl });
+    learningResourceType = "Interactive Sentence Builder";
+  } else if (mode === "articles") {
+    breadcrumbs.push({ name: "Reading Lab", url: pageUrl });
+    learningResourceType = "Reading Grammar Analyzer";
+  } else if (mode === "story") {
+    breadcrumbs.push({ name: "Story Challenge", url: pageUrl });
+    learningResourceType = "Guided Writing Practice";
+  } else if (mode === "qa") {
+    breadcrumbs.push({ name: "Chat & Q&A", url: pageUrl });
+    learningResourceType = "Dialogue Practice";
+  }
+
+  return buildRouteStructuredData({
+    locale,
+    mode,
+    siteUrl,
+    pageUrl,
+    title: meta.title,
+    description: meta.description,
+    breadcrumbs,
+    learningResourceType,
+  });
+}
+
 export function applyRouteMeta(locale: Locale, mode: PracticeMode, detail?: RouteDetail): void {
   if (typeof document === "undefined") return;
   const meta = getRouteMeta(locale, mode, detail);
@@ -504,8 +572,5 @@ export function applyRouteMeta(locale: Locale, mode: PracticeMode, detail?: Rout
     schema.setAttribute("type", "application/ld+json");
     document.head.append(schema);
   }
-  const data = mode === "about"
-    ? aboutStructuredData(locale, siteUrl, pageUrl)
-    : siteStructuredData(locale, siteUrl, pageUrl);
-  schema.textContent = JSON.stringify(data);
+  schema.textContent = JSON.stringify(getRouteStructuredData(locale, mode, detail, origin, base));
 }
