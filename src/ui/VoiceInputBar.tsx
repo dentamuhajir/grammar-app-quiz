@@ -256,7 +256,18 @@ export function VoiceInputBar({
           title={micLabel}
         >
           <span className="voice-mic-dot" aria-hidden="true">
-            {listening ? "⏹" : "🎙️"}
+            {listening ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2.5" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0" />
+                <path d="M12 18v3" />
+                <path d="M9 21h6" />
+              </svg>
+            )}
           </span>
           {!compact && <span>
             {listening
@@ -281,12 +292,16 @@ export function VoiceInputBar({
         {hasText && !disabled && (
           <button
             type="button"
-            className="voice-aux-btn"
+            className={`voice-aux-btn${compact ? " voice-aux-icon-only" : ""}`}
             onClick={handleRepeatFromScratch}
             title={t({ en: "Clear all and start over", id: "Hapus semua dan ulangi dari awal" })}
             aria-label={t({ en: "Clear text and restart", id: "Hapus teks dan ulangi" })}
           >
-            {compact ? "↺" : t({ en: "↺ Restart", id: "↺ Ulangi" })}
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            {!compact && <span>{t({ en: "Restart", id: "Ulangi" })}</span>}
           </button>
         )}
       </div>
