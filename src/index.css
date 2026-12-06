@@ -5291,6 +5291,7 @@ button:focus-visible {
   gap: 0.5rem;
 }
 
+.tenses-column-header h1,
 .tenses-column-header h3 {
   margin: 0;
   font-size: 0.96rem;
@@ -5726,6 +5727,7 @@ button:focus-visible {
   background: var(--beige-pill);
   color: var(--ink);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -6504,6 +6506,7 @@ button:focus-visible {
   gap: 0.4rem;
 }
 
+.playbook-hero h1,
 .playbook-hero h2 {
   margin: 0;
   font-size: 1.35rem;

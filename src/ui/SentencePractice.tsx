@@ -526,7 +526,7 @@ export function SentencePractice({
       />}
       <div className="sentence-practice-column">
       <div className="sentence-workspace-toolbar">
-      {desktop ? <h2 className="sentence-question-title">{t({ en: "Sentence practice", id: "Latihan kalimat" })}</h2> : <button
+      {desktop ? <h1 className="sentence-question-title">{t({ en: "Sentence practice", id: "Latihan kalimat" })}</h1> : <button
         type="button"
         className="filter-pill-bar"
         onClick={() => setFiltersOpen(true)}

@@ -1,9 +1,16 @@
 import type { Locale } from "./i18n";
 
+export const CANONICAL_ORIGIN = "https://www.grammardrill.org";
 export const CREATOR_NAME = "Denta Muhajir";
 export const CONTACT_EMAIL = "dentamuhajir@gmail.com";
 export const ABOUT_YEAR = 2026;
 export const PROJECT_REPOSITORY = "https://github.com/dentamuhajir/grammar-app-quiz";
+export const CREATOR_PROFILES = [
+  "https://github.com/dentamuhajir",
+  "https://www.linkedin.com/in/denta-muhajir/",
+  "https://www.youtube.com/@dentamuhajir",
+  "https://x.com/DentaMuhajir",
+] as const;
 
 export const ABOUT_CONTENT = {
   en: {
@@ -73,6 +80,17 @@ export function getAboutMeta(locale: Locale) {
   };
 }
 
+export function creatorStructuredData(siteUrl: string) {
+  const aboutUrl = new URL("about", siteUrl).href;
+  return {
+    "@type": "Person",
+    "@id": `${aboutUrl}#creator`,
+    name: CREATOR_NAME,
+    url: aboutUrl,
+    sameAs: [...CREATOR_PROFILES],
+  };
+}
+
 export function aboutStructuredData(locale: Locale, siteUrl: string, pageUrl: string) {
   return {
     "@context": "https://schema.org",
@@ -90,7 +108,36 @@ export function aboutStructuredData(locale: Locale, siteUrl: string, pageUrl: st
       applicationCategory: "EducationalApplication",
       operatingSystem: "Web",
       isAccessibleForFree: true,
-      creator: { "@type": "Person", name: CREATOR_NAME },
+      creator: creatorStructuredData(siteUrl),
     },
+  };
+}
+
+export function siteStructuredData(locale: Locale, siteUrl: string, pageUrl: string) {
+  const creator = creatorStructuredData(siteUrl);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}#website`,
+        url: siteUrl,
+        name: "Grammar Drill",
+        inLanguage: ["en", "id"],
+        author: { "@id": creator["@id"] },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${siteUrl}#application`,
+        name: "Grammar Drill",
+        url: pageUrl,
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Web",
+        inLanguage: locale,
+        isAccessibleForFree: true,
+        creator: { "@id": creator["@id"] },
+      },
+      creator,
+    ],
   };
 }

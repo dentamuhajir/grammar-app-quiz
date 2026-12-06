@@ -466,7 +466,7 @@ export function PlaybookPractice({
             {t({ en: "situations", id: "situasi" })}
           </span>
         </div>
-        <h2>{t(playbook.title)}</h2>
+        {desktop ? <h1>{t(playbook.title)}</h1> : <h2>{t(playbook.title)}</h2>}
         <p>{t(playbook.subtitle)}</p>
       </div>
       {onStartRoleplay && roleplayStarterId && (

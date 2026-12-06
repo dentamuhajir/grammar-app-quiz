@@ -10,9 +10,11 @@ import {
 import { getSentenceFocusGroups, SENTENCE_FOCUS_GROUPS } from "./grammar/sentenceSettings";
 import { getTenseGuide } from "./grammar/tenseGuides";
 import type { Tense } from "./grammar/types";
-import { PLAYBOOKS, getPlaybookById, type PlaybookId } from "./grammar/playbooks";
+import type { PlaybookId } from "./grammar/playbooks";
+import { PLAYBOOK_META, getPlaybookMetaById } from "./grammar/playbookMeta";
 import type { Locale, LocalizedText } from "./i18n";
-import { aboutStructuredData, getAboutMeta } from "./aboutContent";
+import { CANONICAL_ORIGIN, getAboutMeta } from "./aboutContent";
+import { buildRouteStructuredData, type BreadcrumbItem } from "./seoSchema";
 import { getChangelogMeta } from "./changelog";
 import { parsePracticePath, parsePracticeQuery, practicePath, practiceQuery, PRACTICE_QUERY_KEYS, type PracticeRouteOptions } from "./practiceRoutes";
 export type { PracticeRouteOptions } from "./practiceRoutes";
@@ -76,7 +78,7 @@ export const FOCUS_SLUGS: Record<SentenceFocus, string> = Object.fromEntries(
 ) as Record<SentenceFocus, string>;
 
 export const PLAYBOOK_SLUGS: Record<PlaybookId, string> = Object.fromEntries(
-  PLAYBOOKS.map((playbook) => [playbook.id, playbook.id]),
+  PLAYBOOK_META.map((playbook) => [playbook.id, playbook.id]),
 ) as Record<PlaybookId, string>;
 
 function buildSlugLookup<T extends string>(map: Record<T, string>): {
@@ -137,8 +139,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   basics: {
     title: {
-      en: "Mixed Grammar Fill-in Practice | Practice | Grammar Drill",
-      id: "Latihan Isian Grammar Campuran | Practice | Grammar Drill",
+      en: "Mixed English Grammar Fill-in Practice | Grammar Drill",
+      id: "Latihan Isian Grammar Bahasa Inggris | Grammar Drill",
     },
     description: {
       en: "Study 28 essential English grammar topics with visual guides and interactive quizzes, from articles and prepositions to conditionals and inversion.",
@@ -147,8 +149,8 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   },
   explorer: {
     title: {
-      en: "12 English Tenses Explorer — Rules, Timeline & Examples | Grammar Drill",
-      id: "12 Tenses Bahasa Inggris — Rumus, Garis Waktu & Contoh | Grammar Drill",
+      en: "12 English Tenses — Rules, Timeline & Examples | Grammar Drill",
+      id: "12 Tenses Bahasa Inggris — Rumus & Contoh | Grammar Drill",
     },
     description: {
       en: "Compare all 12 English tenses across verbal, nominal, passive, and question forms with verb changes, time signals, and a visual timeline.",
@@ -158,41 +160,41 @@ export const ROUTE_SEO: Record<PracticeMode, { title: LocalizedText; description
   playbooks: {
     title: {
       en: "Grammar Playbooks — Real-Life Language Maps | Grammar Drill",
-      id: "Grammar Playbooks — Peta Pola Kalimat Situasi Nyata | Grammar Drill",
+      id: "Grammar Playbooks — Pola Kalimat Situasi Nyata | Grammar Drill",
     },
     description: {
-      en: "Explore 20 real-life English playbooks with language patterns, common mistakes, and reflex quizzes for work, travel, study, services, health, and everyday conversations.",
-      id: "Jelajahi 20 playbook bahasa Inggris situasi nyata dengan pola kalimat, kesalahan umum, dan kuis refleks untuk kerja, perjalanan, studi, layanan, kesehatan, dan obrolan harian.",
+      en: "Explore 20 real-life English playbooks with language patterns, common mistakes, and reflex quizzes for work, travel, study, and daily conversations.",
+      id: "Jelajahi 20 playbook bahasa Inggris situasi nyata dengan pola kalimat, kesalahan umum, dan kuis refleks untuk kerja, perjalanan, studi, dan obrolan harian.",
     },
   },
   articles: {
     title: {
-      en: "Reading Lab — English Sentence Grammar Analyzer | Grammar Drill",
-      id: "Reading Lab — Bedah Grammar Bacaan Bahasa Inggris | Grammar Drill",
+      en: "Reading Lab — English Grammar Analyzer | Grammar Drill",
+      id: "Reading Lab — Bedah Grammar Bacaan | Grammar Drill",
     },
     description: {
-      en: "Paste an English article to analyze each sentence's grammar structure, or practice with curated article quizzes.",
-      id: "Tempel artikel bahasa Inggris untuk membedah struktur grammar tiap kalimat, atau kerjakan kuis artikel pilihan.",
+      en: "Paste any English article to inspect each sentence's grammar structure, clauses, and tense patterns, or practice with curated reading quizzes.",
+      id: "Tempel artikel bahasa Inggris untuk membedah struktur grammar, klausa, dan pola tenses tiap kalimat, atau kerjakan kuis bacaan pilihan.",
     },
   },
   story: {
     title: {
-      en: "Story Challenge — Guided English Writing Practice | Grammar Drill",
-      id: "Story Challenge — Latihan Menulis Cerita Bahasa Inggris | Grammar Drill",
+      en: "Story Challenge — English Writing Practice | Grammar Drill",
+      id: "Story Challenge — Latihan Menulis Cerita | Grammar Drill",
     },
     description: {
-      en: "Write short English stories around a prompt and grammar checklist with color-coded feedback.",
-      id: "Rangkai cerita bahasa Inggris bebas sesuai topik dan checklist misi grammar dengan bedah paragraf warna-warni.",
+      en: "Write short English stories around a guided prompt and grammar checklist, with instant color-coded feedback on every sentence you build.",
+      id: "Rangkai cerita bahasa Inggris bebas sesuai topik dan checklist misi grammar dengan bedah paragraf warna-warni secara langsung.",
     },
   },
   qa: {
     title: {
-      en: "Chat & Q&A Practice — Everyday English Responses | Grammar Drill",
-      id: "Latihan Chat & Q&A — Percakapan Bahasa Inggris | Grammar Drill",
+      en: "Chat & Q&A — Everyday English Practice | Grammar Drill",
+      id: "Chat & Q&A — Latihan Percakapan Inggris | Grammar Drill",
     },
     description: {
-      en: "Practice answering everyday English Yes/No and WH-questions with interactive dialogue prompts.",
-      id: "Latihan merespons pertanyaan percakapan bahasa Inggris sehari-hari (Yes/No & WH-Questions).",
+      en: "Practice answering everyday English Yes/No and WH-questions in natural chat dialogues with instant grammar guidance and example replies.",
+      id: "Latihan merespons pertanyaan percakapan bahasa Inggris sehari-hari (Yes/No & WH-Questions) dalam dialog chat interaktif dengan panduan grammar.",
     },
   },
 };
@@ -399,9 +401,11 @@ export function getRouteMeta(
   detail?: RouteDetail,
 ): { title: string; description: string } {
   if (mode === "playbooks" && isPlaybookId(detail)) {
-    const playbook = getPlaybookById(detail)!;
+    const playbook = getPlaybookMetaById(detail)!;
     return {
-      title: `${playbook.title[locale]} | Grammar Playbooks | Grammar Drill`,
+      title: locale === "en"
+        ? `${playbook.title.en} — English Playbook | Grammar Drill`
+        : `${playbook.title.id} — Playbook Inggris | Grammar Drill`,
       description: playbook.subtitle[locale],
     };
   }
@@ -410,11 +414,11 @@ export function getRouteMeta(
     const guide = getTenseGuide(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} Tense — Rules, Timeline & Examples | Grammar Drill`,
+          title: `${label} — Rules & Examples | Grammar Drill`,
           description: `${label}: ${guide.summary}`,
         }
       : {
-          title: `${label} — Rumus, Garis Waktu & Contoh | Grammar Drill`,
+          title: `${label} — Rumus & Contoh | Grammar Drill`,
           description: `${label}: ${guide.summary}`,
         };
   }
@@ -424,11 +428,11 @@ export function getRouteMeta(
     const sublabel = getBasicsSublabel(detail, locale);
     return locale === "en"
       ? {
-          title: `${label} — Fill-in Practice & Guide | Practice | Grammar Drill`,
+          title: `${label} — Grammar Guide & Quiz | Grammar Drill`,
           description: `Learn ${label} (${sublabel}) with visual grammar rules and interactive practice quizzes.`,
         }
       : {
-          title: `${label} — Isian & Materi | Practice | Grammar Drill`,
+          title: `${label} — Materi & Latihan | Grammar Drill`,
           description: `Pelajari ${label} (${sublabel}) dengan panduan visual dan kuis latihan interaktif.`,
         };
   }
@@ -440,11 +444,11 @@ export function getRouteMeta(
     if (focusItem) {
       return locale === "en"
         ? {
-            title: `${focusItem.label} — Sentence Builder Practice | Grammar Drill`,
+            title: `${focusItem.label} — Sentence Practice | Grammar Drill`,
             description: `${focusItem.sublabel}. Interactive English sentence building practice on Grammar Drill.`,
           }
         : {
-            title: `${focusItem.label} — Latihan Menyusun Kalimat | Grammar Drill`,
+            title: `${focusItem.label} — Susun Kalimat | Grammar Drill`,
             description: `${focusItem.sublabel}. Latihan menyusun kalimat bahasa Inggris interaktif di Grammar Drill.`,
           };
     }
@@ -457,6 +461,73 @@ export function getRouteMeta(
   };
 }
 
+export function getRouteStructuredData(
+  locale: Locale,
+  mode: PracticeMode,
+  detail: RouteDetail | undefined,
+  origin: string,
+  base = "/",
+) {
+  const siteUrl = new URL(normalizeBase(base), origin).href;
+  const toUrl = (targetMode: PracticeMode, targetDetail?: RouteDetail) =>
+    new URL(buildAppHref(locale, targetMode, base, targetDetail), origin).href;
+  const pageUrl = toUrl(mode, detail);
+  const meta = getRouteMeta(locale, mode, detail);
+  const homeLabel = locale === "en" ? "Home" : "Beranda";
+  const breadcrumbs: BreadcrumbItem[] = [{ name: homeLabel, url: toUrl("sentences") }];
+  let learningResourceType: string | undefined;
+
+  if (mode === "explorer") {
+    const hubLabel = locale === "en" ? "12 English Tenses" : "12 Tenses Bahasa Inggris";
+    breadcrumbs.push({ name: hubLabel, url: toUrl("explorer") });
+    learningResourceType = detail ? "Grammar Reference & Interactive Timeline" : "Interactive Grammar Explorer";
+    if (isTenseId(detail)) {
+      breadcrumbs.push({ name: TENSE_LABELS[detail], url: pageUrl });
+    }
+  } else if (mode === "playbooks") {
+    breadcrumbs.push({ name: "Grammar Playbooks", url: toUrl("playbooks") });
+    learningResourceType = detail ? "Real-Life Conversation Playbook" : "Conversation Playbooks Collection";
+    if (isPlaybookId(detail)) {
+      breadcrumbs.push({ name: getPlaybookMetaById(detail)!.title[locale], url: pageUrl });
+    }
+  } else if (mode === "basics") {
+    const hubLabel = locale === "en" ? "Grammar Topics" : "Topik Grammar";
+    breadcrumbs.push({ name: hubLabel, url: toUrl("basics") });
+    learningResourceType = detail ? "Grammar Guide & Fill-in Practice" : "Mixed Grammar Practice";
+    if (isBasicsTopicId(detail)) {
+      breadcrumbs.push({ name: BASICS_LABELS[detail], url: pageUrl });
+    }
+  } else if (mode === "sentences" && isSentenceFocusId(detail)) {
+    const hubLabel = locale === "en" ? "Sentence Builder" : "Susun Kalimat";
+    const focusItem = getSentenceFocusGroups(locale)
+      .flatMap((group) => group.items)
+      .find((item) => item.value === detail);
+    breadcrumbs.push({ name: hubLabel, url: toUrl("sentences") });
+    if (focusItem) breadcrumbs.push({ name: focusItem.label, url: pageUrl });
+    learningResourceType = "Interactive Sentence Builder";
+  } else if (mode === "articles") {
+    breadcrumbs.push({ name: "Reading Lab", url: pageUrl });
+    learningResourceType = "Reading Grammar Analyzer";
+  } else if (mode === "story") {
+    breadcrumbs.push({ name: "Story Challenge", url: pageUrl });
+    learningResourceType = "Guided Writing Practice";
+  } else if (mode === "qa") {
+    breadcrumbs.push({ name: "Chat & Q&A", url: pageUrl });
+    learningResourceType = "Dialogue Practice";
+  }
+
+  return buildRouteStructuredData({
+    locale,
+    mode,
+    siteUrl,
+    pageUrl,
+    title: meta.title,
+    description: meta.description,
+    breadcrumbs,
+    learningResourceType,
+  });
+}
+
 export function applyRouteMeta(locale: Locale, mode: PracticeMode, detail?: RouteDetail): void {
   if (typeof document === "undefined") return;
   const meta = getRouteMeta(locale, mode, detail);
@@ -465,23 +536,44 @@ export function applyRouteMeta(locale: Locale, mode: PracticeMode, detail?: Rout
   document
     .querySelector('meta[name="description"]')
     ?.setAttribute("content", meta.description);
-  if (typeof window === "undefined" || !window.location.origin) return;
-  const absolute = (targetLocale: Locale) => new URL(buildAppHref(targetLocale, mode, getAppBase(), detail), window.location.origin).href;
-  const link = (selector: string, attributes: Record<string, string>) => {
+  if (typeof window === "undefined" || !window.location?.origin || typeof document.createElement !== "function" || !document.head) return;
+  const base = getAppBase();
+  const origin = base === "/" ? CANONICAL_ORIGIN : (window.location.origin || CANONICAL_ORIGIN);
+  const siteUrl = new URL(base, origin).href;
+  const absolute = (targetLocale: Locale) => new URL(buildAppHref(targetLocale, mode, base, detail), origin).href;
+  const pageUrl = absolute(locale);
+  const upsertLink = (selector: string, attributes: Record<string, string>) => {
     let element = document.querySelector<HTMLLinkElement>(selector);
     if (!element) { element = document.createElement("link"); document.head.append(element); }
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   };
-  link('link[rel="canonical"]', { rel: "canonical", href: absolute(locale) });
+  const upsertMeta = (attr: "property" | "name", key: string, content: string) => {
+    let element = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+    if (!element) { element = document.createElement("meta"); element.setAttribute(attr, key); document.head.append(element); }
+    element.setAttribute("content", content);
+  };
+  upsertLink('link[rel="canonical"]', { rel: "canonical", href: pageUrl });
   for (const lang of ["en", "id", "x-default"] as const) {
-    link(`link[rel="alternate"][hreflang="${lang}"]`, { rel: "alternate", hreflang: lang, href: absolute(lang === "id" ? "id" : "en") });
+    upsertLink(`link[rel="alternate"][hreflang="${lang}"]`, { rel: "alternate", hreflang: lang, href: absolute(lang === "id" ? "id" : "en") });
   }
-  for (const [property, content] of Object.entries({ "og:title": meta.title, "og:description": meta.description, "og:url": absolute(locale) })) {
-    document.querySelector(`meta[property="${property}"]`)?.setAttribute("content", content);
+  const ogImage = new URL("og-image.png", siteUrl).href;
+  upsertMeta("property", "og:type", "website");
+  upsertMeta("property", "og:locale", locale === "id" ? "id_ID" : "en_US");
+  upsertMeta("property", "og:title", meta.title);
+  upsertMeta("property", "og:description", meta.description);
+  upsertMeta("property", "og:url", pageUrl);
+  upsertMeta("property", "og:image", ogImage);
+  upsertMeta("name", "twitter:card", "summary_large_image");
+  upsertMeta("name", "twitter:title", meta.title);
+  upsertMeta("name", "twitter:description", meta.description);
+  upsertMeta("name", "twitter:image", ogImage);
+  document.getElementById("grammar-drill-about-jsonld")?.remove();
+  let schema = document.getElementById("grammar-drill-jsonld");
+  if (!schema) {
+    schema = document.createElement("script");
+    schema.id = "grammar-drill-jsonld";
+    schema.setAttribute("type", "application/ld+json");
+    document.head.append(schema);
   }
-  let schema = document.getElementById("grammar-drill-about-jsonld");
-  if (mode === "about") {
-    if (!schema) { schema = document.createElement("script"); schema.id = "grammar-drill-about-jsonld"; schema.setAttribute("type", "application/ld+json"); document.head.append(schema); }
-    schema.textContent = JSON.stringify(aboutStructuredData(locale, new URL(getAppBase(), window.location.origin).href, absolute(locale)));
-  } else schema?.remove();
+  schema.textContent = JSON.stringify(getRouteStructuredData(locale, mode, detail, origin, base));
 }

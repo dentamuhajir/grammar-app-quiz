@@ -1,23 +1,50 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { createElement, lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type ComponentType, type MouseEvent } from "react";
 import { PRACTICE_LABELS } from "./grammar/labels";
-import { ArticlePractice } from "./ui/ArticlePractice";
-import { QAPractice } from "./ui/QAPractice";
-import { BasicsPractice } from "./ui/BasicsPractice";
-import { SentencePractice } from "./ui/SentencePractice";
-import { StoryChallengePractice } from "./ui/StoryChallengePractice";
-import { InstallPrompt } from "./ui/InstallPrompt";
-import { PlaybookPractice } from "./ui/PlaybookPractice";
-import { TensesExplorer } from "./ui/TensesExplorer";
 import type { Question } from "./grammar/types";
+import { InstallPrompt } from "./ui/InstallPrompt";
 import { ThemePicker } from "./ui/ThemePicker";
 import { LanguageToggle } from "./ui/LanguageToggle";
 import { AboutDialog } from "./ui/AboutDialog";
-import { AboutPage } from "./ui/AboutPage";
-import { ChangelogPage } from "./ui/ChangelogPage";
 import { useDesktopLayout } from "./ui/useDesktopLayout";
 import { useMobileDock } from "./ui/useMobileDock";
 import { useLocale } from "./i18n/LocaleContext";
 import { PracticeWorkspaceProvider } from "./ui/PracticeWorkspace";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyMode<T extends ComponentType<any>>(loader: () => Promise<{ default: T }>) {
+  let Resolved: T | null = null;
+  const Lazy = lazy(() => loader().then(mod => { Resolved = mod.default; return mod; }));
+  function ModeComponent(props: ComponentProps<T>) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return createElement((Resolved ?? Lazy) as ComponentType<any>, props);
+  }
+  ModeComponent.preload = () => loader().then(mod => { Resolved = mod.default; });
+  return ModeComponent;
+}
+
+const ArticlePractice = lazyMode(() => import("./ui/ArticlePractice").then(m => ({ default: m.ArticlePractice })));
+const QAPractice = lazyMode(() => import("./ui/QAPractice").then(m => ({ default: m.QAPractice })));
+const BasicsPractice = lazyMode(() => import("./ui/BasicsPractice").then(m => ({ default: m.BasicsPractice })));
+const SentencePractice = lazyMode(() => import("./ui/SentencePractice").then(m => ({ default: m.SentencePractice })));
+const StoryChallengePractice = lazyMode(() => import("./ui/StoryChallengePractice").then(m => ({ default: m.StoryChallengePractice })));
+const PlaybookPractice = lazyMode(() => import("./ui/PlaybookPractice").then(m => ({ default: m.PlaybookPractice })));
+const TensesExplorer = lazyMode(() => import("./ui/TensesExplorer").then(m => ({ default: m.TensesExplorer })));
+const AboutPage = lazyMode(() => import("./ui/AboutPage").then(m => ({ default: m.AboutPage })));
+const ChangelogPage = lazyMode(() => import("./ui/ChangelogPage").then(m => ({ default: m.ChangelogPage })));
+
+export function preloadAppModes() {
+  return Promise.all([
+    ArticlePractice.preload(),
+    QAPractice.preload(),
+    BasicsPractice.preload(),
+    SentencePractice.preload(),
+    StoryChallengePractice.preload(),
+    PlaybookPractice.preload(),
+    TensesExplorer.preload(),
+    AboutPage.preload(),
+    ChangelogPage.preload(),
+  ]);
+}
 import {
   applyRouteMeta,
   buildAppHref,
@@ -269,6 +296,7 @@ function AppContent() {
       {learningOrigin && (practice === "basics" || practice === "sentences") && <div className="learning-source-return">
         <button type="button" className="btn btn-ghost" onClick={returnToLearningSource}>← {t({ en: "Back to", id: "Kembali ke" })} {NAV_LABELS[learningOrigin.mode]}</button>
       </div>}
+      <Suspense fallback={<div className="route-loading" role="status" aria-live="polite" />}>
       {practice === "basics" && (
         <BasicsPractice
           routePattern={routeOptions?.pattern}
@@ -329,6 +357,7 @@ function AppContent() {
       {(practice === "articles" || learningOrigin?.mode === "articles") && <div style={{ display: practice === "articles" ? "contents" : "none" }}>
         <ArticlePractice onNavigateMaterial={openLearningMaterial} />
       </div>}
+      </Suspense>
 
       <InstallPrompt showInstall={!desktop} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
